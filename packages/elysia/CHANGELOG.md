@@ -8,6 +8,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [0.5.1] - 2026-12-08
+
+### Changed
+
+- Updated the `@aura-stack/auth` dependency to `v0.11.1`. [#345](https://github.com/aura-stack-ts/auth/pull/345)
+
 ### Fixed
 
 - Fixed an incorrect import path for the `identity.ts` resource. The issue was introduced when the `identity`, `exports`, and `oauth` directories were moved from `src/` to `src/generated/`. [#343](https://github.com/aura-stack-ts/auth/pull/343)
@@ -18,7 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Updated the `@aura-stack/auth` dependency to `v0.12.0`. [#329](https://github.com/aura-stack-ts/auth/pull/329)
+- Updated the `@aura-stack/auth` dependency to `v0.11.0`. [#329](https://github.com/aura-stack-ts/auth/pull/329)
 
 ---
 
