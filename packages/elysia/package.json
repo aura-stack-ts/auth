@@ -18,7 +18,7 @@
     "test:stateless": "vitest --run --project stateless",
     "test:watch": "vitest",
     "test:coverage": "vitest --run --coverage",
-    "test:types": "vitest --run --project typecheck --coverage.enabled=false",
+    "test:types:local": "vitest --run --project typecheck --coverage.enabled=false",
     "test:all": "vitest --run",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
