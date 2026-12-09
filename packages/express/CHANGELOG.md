@@ -10,11 +10,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [0.5.2] - 2026-12-08
+
+### Changed
+
+- Updated the `@aura-stack/auth` dependency to `v0.11.1`. [#345](https://github.com/aura-stack-ts/auth/pull/345)
+
+---
+
 ## [0.5.0] - 2026-10-18
 
 ### Changed
 
-- Updated the `@aura-stack/auth` dependency to `v0.12.0`. [#329](https://github.com/aura-stack-ts/auth/pull/329)
+- Updated the `@aura-stack/auth` dependency to `v0.11.0`. [#329](https://github.com/aura-stack-ts/auth/pull/329)
 
 ---
 

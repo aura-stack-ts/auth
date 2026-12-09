@@ -44,7 +44,7 @@
   "imports": {
     "@/": "./src/",
     "elysia": "npm:elysia@^1.2.22",
-    "@aura-stack/auth": "npm:@aura-stack/auth@^0.11.0"
+    "@aura-stack/auth": "npm:@aura-stack/auth@^0.11.1"
   },
   "publish": {
     "include": [
