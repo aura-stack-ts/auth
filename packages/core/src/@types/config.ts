@@ -110,15 +110,21 @@ export type AuthConfig<
     secret?: JWTKey
     /**
      * Base URL of the application, used to construct the incoming request's origin.
+     * @example
+     * baseURL: "https://app.com"
      */
     baseURL?: string
     /**
      * Base path for all authentication routes. Default is `/auth`.
+     * @example
+     * basePath: "/auth"
      */
     basePath?: `/${string}`
     /**
      * Logger configuration for handling authentication-related logs and errors. It can be set to `true`,
      * `DEBUG=true`, `LOG_LEVEL=debug`, or a custom logger. It implements the syslog format.
+     * @example
+     * logger: true
      */
     logger?: boolean | Logger
     /**
@@ -252,7 +258,23 @@ export type AuthConfig<
      * }
      */
     emailChange?: EmailChangeConfig
-
+    /**
+     * Magic links configuration, including expiration time, whether sign-up is allowed,
+     * and a callback function to send the verification magic link email.
+     *
+     * @example
+     * magicLinks: {
+     *   expiresIn: 3600, // 1 hour
+     *   allowSignUp: false,
+     *   sendMagicLinkEmail: ({ email, url }) => {
+     *     sendEmail({
+     *       to: email,
+     *       subject: "Your Magic Link",
+     *       html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+     *     });
+     *   },
+     * }
+     */
     magicLinks?: MagicLinksConfig
     /**
      * Global fallback redirect destination used when a target redirect URL is untrusted or invalid.

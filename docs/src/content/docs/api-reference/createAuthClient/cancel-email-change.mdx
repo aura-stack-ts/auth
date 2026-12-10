@@ -1,0 +1,129 @@
+---
+title: cancelEmailChange
+description: Abort a pending email address change, either via a cancellation token from an email link or directly from an authenticated session, from a client-side or browser context.
+---
+
+The `cancelEmailChange` client method aborts a pending email change before it is confirmed. It supports two modes: a **token mode** where the user follows a cancellation link in their email, and a **session mode** where an authenticated user cancels the change directly.
+
+```ts title="cancel-email-change.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+// Token mode — from a cancellation link in the email
+await authClient.cancelEmailChange({
+  payload: {
+    token: "cancel-token-from-email",
+  },
+  redirectTo: "/auth/sign-in",
+})
+
+// Session mode — from an authenticated account settings page
+await authClient.cancelEmailChange({
+  redirectTo: "/settings",
+})
+```
+
+<Callout type="info">
+  `cancelEmailChange` is the safety valve of the email change flow. The pending change is initiated by
+  [`changeEmail`](/docs/api-reference/createAuthClient/change-email) and committed by
+  [`verifyEmailChange`](/docs/api-reference/createAuthClient/verify-email-change). Once confirmed, it cannot be cancelled.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                       | Required | Description                                                          |
+| --------- | -------------------------- | -------- | -------------------------------------------------------------------- |
+| options   | `CancelEmailChangeOptions` | No       | An object with an optional cancellation token and redirect behavior. |
+
+### CancelEmailChangeOptions
+
+| Option             | Type                 | Default   | Description                                                                                            |
+| ------------------ | -------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| payload            | `{ token?: string }` | No        | An optional cancellation token from the email. Omit to cancel as the authenticated user.               |
+| redirect           | `boolean`            | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`             | undefined | The URL to redirect to after the cancellation.                                                         |
+| fallbackRedirectTo | `string`             | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                                 | Description                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<CancelEmailChangeReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+This method operates in one of two modes, determined by whether `payload.token` is present:
+
+**Token mode** (`payload.token` provided):
+
+- No session or CSRF token is required. This mode works from an unauthenticated context, such as a link in an email.
+- The token is validated server-side against the pending change.
+
+**Session mode** (no `payload.token`):
+
+- An active session is required. The pending change is looked up by the authenticated user.
+- The CSRF token is fetched and sent automatically.
+
+In both modes:
+
+- Cookies are handled automatically in the browser context.
+- If there is no pending email change to cancel, or the token is invalid/expired, the call resolves with `success: false`.
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Cancel via token (email link)
+
+```ts title="cancel-via-token.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.cancelEmailChange({
+  payload: {
+    token: "cancel-token-from-email",
+  },
+  redirectTo: "/auth/sign-in",
+})
+```
+
+### Cancel from an authenticated settings page
+
+```ts title="cancel-from-settings.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.cancelEmailChange({
+  redirectTo: "/settings",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.cancelEmailChange({
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/settings?email=cancelled")
+} else {
+  console.error("No pending email change found.")
+}
+```
+
+### Reading the token from the URL (email link handler)
+
+```tsx title="CancelEmailChangePage.tsx" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const params = new URLSearchParams(window.location.search)
+const token = params.get("token") ?? undefined
+
+await authClient.cancelEmailChange({
+  payload: token ? { token } : undefined,
+  redirectTo: "/auth/sign-in",
+})
+```

@@ -1,0 +1,164 @@
+---
+title: changeEmail
+description: Complete API reference for the api.changeEmail method, initiating a two-step email change flow with confirmation and cancellation emails for the authenticated user.
+---
+
+The `api.changeEmail` method initiates an email address change for the currently authenticated user. It verifies the user's current password, then sends two emails: a confirmation email to the new address (with a token to approve the change) and a cancellation email to the current address (with a token to undo it). The change is not applied until the user confirms via [`api.verifyEmailChange`](/docs/api-reference/createAuth/api/verify-email-change).
+
+```ts title="change-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  headers: getHeaders(),
+})
+```
+
+<Callout type="warn">
+  `api.changeEmail` requires the `emailChange.sendEmailChangeVerification` callback to be configured in `createAuth`. Calling this
+  method without it configured will throw immediately with an `AuraAuthError`.
+</Callout>
+
+## Setup
+
+Configure the `emailChange` option in `createAuth` before using this method. The `sendEmailChangeVerification` callback is required — it delivers both the confirmation and cancellation links to the respective email addresses.
+
+```ts title="lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  emailChange: {
+    expiresIn: 1800, // 30 minutes (default)
+    sendEmailChangeVerification: async ({ email, newEmail, confirmToken, confirmURL, cancelToken, cancelURL }) => {
+      // Send a confirmation email to the new address
+      await sendEmail({
+        to: newEmail,
+        subject: "Confirm your new email address",
+        html: `<p>Click <a href="${confirmURL}">here</a> to confirm your new email address.</p>`,
+      })
+
+      // Send a cancellation email to the current address
+      await sendEmail({
+        to: email,
+        subject: "Email change requested",
+        html: `<p>If you did not request this, click <a href="${cancelURL}">here</a> to cancel.</p>`,
+      })
+    },
+  },
+})
+```
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                    | Required | Description                                                        |
+| --------- | ----------------------- | -------- | ------------------------------------------------------------------ |
+| options   | `ChangeEmailAPIOptions` | Yes      | An object containing the email change payload and request context. |
+
+### ChangeEmailAPIOptions
+
+| Option             | Type                                            | Default   | Description                                                                                                   |
+| ------------------ | ----------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| payload            | `{ currentPassword: string; newEmail: string }` | Yes       | The user's current password and the new email address to change to.                                           |
+| request            | `Request`                                       | undefined | The request object from the server-side context.                                                              |
+| headers            | `Headers`                                       | undefined | The headers object from the server-side context.                                                              |
+| redirect           | `boolean`                                       | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`).           |
+| redirectTo         | `string`                                        | undefined | The URL to redirect to after the change emails are sent.                                                      |
+| fallbackRedirectTo | `string`                                        | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                          |
+| ~~skipCSRFCheck~~  | `boolean`                                       | `false`   | ~~Deprecated~~. This option has been replaced by `doubleSubmitToken` and will be removed in a future release. |
+| doubleSubmitToken  | `string`                                        | undefined | Optional CSRF token used to explicitly enable Double-Submit Cookie validation for server-side API functions.  |
+
+<Callout type="info">
+  At least one of `request` or `headers` is required. The request context is used to read the session cookie and validate the
+  authenticated user.
+</Callout>
+
+### Returns
+
+| Return Type                     | Description                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<ChangeEmailAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the change emails were sent successfully, `false` otherwise.                     |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers to forward (e.g. updated session cookies).                                  |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+- An active session is required. If no valid session is found, the call resolves with `success: false`.
+- If `emailChange.sendEmailChangeVerification` is not configured, this method throws an `AuraAuthError` with code `CHANGE_EMAIL_NOT_IMPLEMENTED` immediately — it does not return `success: false`.
+- The `currentPassword` is verified before initiating the change. An incorrect password resolves with `success: false` without sending any emails.
+- Calling this method does **not** apply the email change. The new email is only committed after the user clicks the confirmation link and your app calls [`api.verifyEmailChange`](/docs/api-reference/createAuth/api/verify-email-change). The change can be undone at any time before that by calling [`api.cancelEmailChange`](/docs/api-reference/createAuth/api/cancel-email-change).
+- The `doubleSubmitToken` option enables Double-Submit Cookie validation when calling Aura Auth server-side API functions. By default, API functions execute in a trusted server environment, where browser-based CSRF attacks are not possible because requests originate from server-side code rather than from a user's browser. For that reason, Aura Auth performs the standard CSRF validation but skips the additional Double-Submit Cookie verification.
+
+  This option is intended for advanced scenarios where server-side requests should enforce the same CSRF guarantees as browser-initiated requests.
+
+  <Callout>
+    Providing `doubleSubmitToken` does not replace or disable CSRF protection. It enables the additional Double-Submit Cookie
+    validation on top of the standard CSRF checks already performed by Aura Auth.
+  </Callout>
+
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-action URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Initiate an email change
+
+```ts title="change-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  headers: getHeaders(),
+  redirectTo: "/settings?email=pending",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  headers: getHeaders(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/settings?email=pending")
+} else {
+  console.error(output.error.message)
+}
+```
+
+### Enable Double-Submit Cookie CSRF protection
+
+```ts title="double-submit.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  headers: getHeaders(),
+  doubleSubmitToken: getDoubleSubmitTokenFromRequest(),
+})
+```

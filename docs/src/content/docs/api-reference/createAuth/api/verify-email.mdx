@@ -1,0 +1,117 @@
+---
+title: verifyEmail
+description: Complete API reference for the api.verifyEmail method, completing the email verification flow by validating the token sent to the user's address.
+---
+
+The `api.verifyEmail` method completes the email verification flow. It validates the token the user received in their verification email and marks the email address as verified on their account. No active session is required — this is intended for users arriving from a verification link. This method only works with stateful session strategies.
+
+```ts title="verify-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmail("verification-token-from-email", {
+  request: getRequest(),
+  redirectTo: "/dashboard",
+})
+```
+
+<Callout type="info">
+  `api.verifyEmail` is the second step of the email verification flow. The first step is
+  [`api.sendVerificationEmail`](/docs/api-reference/createAuth/api/send-verification-email), which generates the token and
+  delivers it to the user's address.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                    | Required | Description                                                      |
+| --------- | ----------------------- | -------- | ---------------------------------------------------------------- |
+| token     | `string`                | Yes      | The verification token received from the email.                  |
+| options   | `VerifyEmailAPIOptions` | No       | An object containing additional options for the request context. |
+
+### VerifyEmailAPIOptions
+
+| Option             | Type      | Default   | Description                                                                                         |
+| ------------------ | --------- | --------- | --------------------------------------------------------------------------------------------------- |
+| request            | `Request` | undefined | The request object from the server-side context.                                                    |
+| headers            | `Headers` | undefined | The headers object from the server-side context.                                                    |
+| redirect           | `boolean` | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after successful email verification.                                         |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                |
+
+<Callout type="info">
+  `api.verifyEmail` does not require a session or a CSRF token — it is designed for unauthenticated users arriving from an email
+  link.
+</Callout>
+
+### Returns
+
+| Return Type                     | Description                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<VerifyEmailAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the email was verified successfully, `false` otherwise.                          |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers to forward.                                                                 |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+- No session or CSRF token is required. This function is safe to call from an unauthenticated context (e.g. a verification page linked from an email).
+- This method only works with stateful session strategies. Calling it with a stateless (JWT-only) session strategy will result in an error.
+- The token is validated against the value stored by the session strategy. If the token has expired, was already used, or is otherwise invalid, the call resolves with `success: false`.
+- After a successful verification, the email address is marked as verified in the database and the token is invalidated.
+- Token expiry is controlled by the `emailVerification.expiresIn` configuration option set when calling `sendVerificationEmail` (default: 1800 seconds / 30 minutes).
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-action URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Verify an email address
+
+```ts title="verify-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmail("verification-token-from-email", {
+  request: getRequest(),
+  redirectTo: "/dashboard",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmail("verification-token-from-email", {
+  request: getRequest(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/dashboard?verified=email")
+} else {
+  console.error(output.error.message)
+}
+```
+
+### Reading the token from the URL
+
+```tsx title="app/auth/verify-email/page.tsx" lineNumbers
+import { api } from "@/lib/auth"
+
+export default async function VerifyEmailPage({ searchParams }: { searchParams: { token?: string } }) {
+  if (!searchParams.token) {
+    redirect("/auth/sign-in")
+  }
+
+  const output = await api.verifyEmail(searchParams.token, {
+    request: getRequest(),
+    redirectTo: "/dashboard",
+  })
+}
+```

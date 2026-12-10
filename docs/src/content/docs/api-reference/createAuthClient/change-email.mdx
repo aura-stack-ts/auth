@@ -1,0 +1,116 @@
+---
+title: changeEmail
+description: Initiate a two-step email address change flow for the authenticated user, from a client-side or browser context.
+---
+
+The `changeEmail` client method initiates an email address change for the currently authenticated user. It verifies the user's current password, then triggers your server-side `sendEmailChangeVerification` callback to deliver a confirmation email to the new address and a cancellation email to the current address. The email is not updated until the user confirms via [`verifyEmailChange`](/docs/api-reference/createAuthClient/verify-email-change).
+
+```ts title="change-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  redirectTo: "/settings?email=pending",
+})
+```
+
+<Callout type="warn">
+  The server-side `emailChange.sendEmailChangeVerification` callback must be configured in `createAuth` before using this method.
+  Without it the server will throw immediately. See [`api.changeEmail`](/docs/api-reference/createAuth/api/change-email#setup) for
+  the required setup.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                 | Required | Description                                                                   |
+| --------- | -------------------- | -------- | ----------------------------------------------------------------------------- |
+| options   | `ChangeEmailOptions` | Yes      | An object containing the email change payload and optional redirect behavior. |
+
+### ChangeEmailOptions
+
+| Option             | Type                                            | Default   | Description                                                                                            |
+| ------------------ | ----------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| payload            | `{ currentPassword: string; newEmail: string }` | Yes       | The user's current password and the new email address to change to.                                    |
+| redirect           | `boolean`                                       | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`                                        | undefined | The URL to redirect to after the change emails are sent.                                               |
+| fallbackRedirectTo | `string`                                        | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                           | Description                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<ChangeEmailReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- Cookies and the CSRF token are handled automatically — you don't need to manage them manually.
+- An active session is required. If no valid session exists, the call resolves with `success: false`.
+- The `currentPassword` is verified before initiating the change. An incorrect password resolves with `success: false` without sending any emails.
+- Calling this method does **not** update the email address. The change is only committed after the user confirms it via [`verifyEmailChange`](/docs/api-reference/createAuthClient/verify-email-change). The user can cancel at any time before that by using [`cancelEmailChange`](/docs/api-reference/createAuthClient/cancel-email-change).
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` (or the default post-action URL) via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Initiate an email change
+
+```ts title="change-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  redirectTo: "/settings?email=pending",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.changeEmail({
+  payload: {
+    currentPassword: "current-password",
+    newEmail: "newemail@example.com",
+  },
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/settings?email=pending")
+} else {
+  console.error("Incorrect password or session expired.")
+}
+```
+
+### Inside a React form handler
+
+```tsx title="ChangeEmailForm.tsx" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  e.preventDefault()
+  const form = new FormData(e.currentTarget)
+
+  const output = await authClient.changeEmail({
+    payload: {
+      currentPassword: form.get("currentPassword") as string,
+      newEmail: form.get("newEmail") as string,
+    },
+    redirect: false,
+  })
+
+  if (!output.success) {
+    setError("Could not initiate email change. Check your password and try again.")
+  }
+}
+```

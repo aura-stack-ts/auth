@@ -1,0 +1,27 @@
+{
+  "title": "createAuthClient",
+  "pages": [
+    "sign-in",
+    "sign-in-credentials",
+    "send-magic-link",
+    "verify-magic-link",
+    "sign-up",
+    "get-session",
+    "update-session",
+    "send-verification-email",
+    "verify-email",
+    "change-email",
+    "verify-email-change",
+    "cancel-email-change",
+    "reset-password",
+    "forgot-password",
+    "change-password",
+    "is-provider-connected",
+    "get-provider-tokens",
+    "get-access-token",
+    "refresh-userinfo",
+    "disconnect-provider",
+    "revoke-token",
+    "sign-out"
+  ]
+}

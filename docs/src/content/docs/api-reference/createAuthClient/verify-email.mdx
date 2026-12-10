@@ -1,0 +1,99 @@
+---
+title: verifyEmail
+description: Complete email verification by validating the token sent to the user's address, from a client-side or browser context.
+---
+
+The `verifyEmail` client method completes the email verification flow. It submits the token the user received in their verification email and marks the email address as verified on their account. No active session is required — this is for users arriving from a verification link. This method only works with stateful session strategies.
+
+```ts title="verify-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyEmail("verification-token-from-email", {
+  redirectTo: "/dashboard",
+})
+```
+
+<Callout type="info">
+  `verifyEmail` is the second step of the email verification flow. The first step is
+  [`sendVerificationEmail`](/docs/api-reference/createAuthClient/send-verification-email), which sends the token to the user's
+  address.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                 | Required | Description                                      |
+| --------- | -------------------- | -------- | ------------------------------------------------ |
+| token     | `string`             | Yes      | The verification token received from the email.  |
+| options   | `VerifyEmailOptions` | No       | An object containing optional redirect behavior. |
+
+### VerifyEmailOptions
+
+| Option             | Type      | Default   | Description                                                                                            |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| redirect           | `boolean` | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after successful email verification.                                            |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                           | Description                                                                                                                         |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<VerifyEmailReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- No session is required — this method is safe to call from an unauthenticated context (e.g. a verification page linked from an email).
+- No CSRF token is fetched or sent for this method.
+- This method only works with stateful session strategies. Using it with a stateless (JWT-only) strategy will fail on the server.
+- The token is validated server-side. If it has expired, been used already, or is invalid, the call resolves with `success: false`.
+- After successful verification, the email address is marked as verified in the database and the token is invalidated.
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Verify an email address
+
+```ts title="verify-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyEmail("verification-token-from-email", {
+  redirectTo: "/dashboard",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.verifyEmail("verification-token-from-email", {
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/dashboard?verified=email")
+} else {
+  console.error("Token expired or already used.")
+}
+```
+
+### Reading the token from the URL
+
+```tsx title="VerifyEmailPage.tsx" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const params = new URLSearchParams(window.location.search)
+const token = params.get("token")
+
+if (!token) {
+  window.location.assign("/auth/sign-in")
+} else {
+  await authClient.verifyEmail(token, {
+    redirectTo: "/dashboard",
+  })
+}
+```
