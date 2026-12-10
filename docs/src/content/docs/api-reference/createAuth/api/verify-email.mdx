@@ -98,20 +98,3 @@ if (output.success) {
   console.error(output.error.message)
 }
 ```
-
-### Reading the token from the URL
-
-```tsx title="app/auth/verify-email/page.tsx" lineNumbers
-import { api } from "@/lib/auth"
-
-export default async function VerifyEmailPage({ searchParams }: { searchParams: { token?: string } }) {
-  if (!searchParams.token) {
-    redirect("/auth/sign-in")
-  }
-
-  const output = await api.verifyEmail(searchParams.token, {
-    request: getRequest(),
-    redirectTo: "/dashboard",
-  })
-}
-```

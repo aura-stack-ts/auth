@@ -48,8 +48,9 @@ await authClient.verifyEmailChange({
 
 ## Behavior
 
-- Cookies are handled automatically in the browser context.
-- No CSRF token is fetched — this endpoint is typically reached via a link in an email rather than a user-initiated browser action. Session-mode verification (without a token) does perform a CSRF check server-side.
+- Verification requires the email-change token in `payload.token` and a valid CSRF token in the `X-CSRF-Token` header. There is no tokenless verification mode.
+- The client fetches the CSRF token from `/csrfToken` and sends it in `X-CSRF-Token` automatically. Browser cookies are handled automatically.
+- Have the email link open a page in your app that calls `authClient.verifyEmailChange`. A normal browser navigation directly to the verification endpoint cannot add the required CSRF header.
 - An active session is required. If no valid session exists, the call resolves with `success: false`.
 - The token is validated server-side. If it has expired, been used already, or doesn't match the pending change for the current user, the call resolves with `success: false`.
 - After a successful verification, the email address is updated and the tokens are invalidated.
@@ -88,23 +89,5 @@ if (output.success) {
   window.location.assign("/settings?email=updated")
 } else {
   console.error("Token expired or invalid.")
-}
-```
-
-### Reading the token from the URL
-
-```tsx title="VerifyEmailChangePage.tsx" lineNumbers
-import { authClient } from "@/lib/auth-client"
-
-const params = new URLSearchParams(window.location.search)
-const token = params.get("token")
-
-if (!token) {
-  window.location.assign("/settings")
-} else {
-  await authClient.verifyEmailChange({
-    payload: { token },
-    redirectTo: "/settings?email=updated",
-  })
 }
 ```

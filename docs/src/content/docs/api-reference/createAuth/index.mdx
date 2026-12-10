@@ -327,11 +327,19 @@ import { sendEmail } from "@/lib/email-change"
 export const auth = createAuth({
   emailChange: {
     expiresIn: 3600, // 1 hour
-    sendEmailChangeConfirmation: async ({ email, newEmail, token, url }) => {
+    sendEmailChangeConfirmation: async ({ email, newEmail, confirmToken, confirmURL, cancelToken, cancelURL }) => {
+      // Send a confirmation email to the new address
+      await sendEmail({
+        to: newEmail,
+        subject: "Confirm your new email address",
+        html: `<p>Click <a href="${confirmURL}">here</a> to confirm your new email address.</p>`,
+      })
+
+      // Send a cancellation email to the current address
       await sendEmail({
         to: email,
-        subject: "Email Change Confirmation",
-        html: `<p>Click <a href="${url}">here</a> to confirm your email change.</p>`,
+        subject: "Email change requested",
+        html: `<p>If you did not request this, click <a href="${cancelURL}">here</a> to cancel.</p>`,
       })
     },
   },

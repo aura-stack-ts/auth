@@ -113,17 +113,3 @@ if (output.success) {
   console.error("No pending email change found.")
 }
 ```
-
-### Reading the token from the URL (email link handler)
-
-```tsx title="CancelEmailChangePage.tsx" lineNumbers
-import { authClient } from "@/lib/auth-client"
-
-const params = new URLSearchParams(window.location.search)
-const token = params.get("token") ?? undefined
-
-await authClient.cancelEmailChange({
-  payload: token ? { token } : undefined,
-  redirectTo: "/auth/sign-in",
-})
-```

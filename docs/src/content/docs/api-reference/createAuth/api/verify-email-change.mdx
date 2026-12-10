@@ -12,7 +12,7 @@ const output = await api.verifyEmailChange({
   payload: {
     token: "confirm-token-from-email",
   },
-  headers: getHeaders(),
+  request: getRequest(),
 })
 ```
 
@@ -91,7 +91,7 @@ const output = await api.verifyEmailChange({
   payload: {
     token: "confirm-token-from-email",
   },
-  headers: getHeaders(),
+  request: getRequest(),
   redirectTo: "/settings?email=updated",
 })
 ```
@@ -105,7 +105,7 @@ const output = await api.verifyEmailChange({
   payload: {
     token: "confirm-token-from-email",
   },
-  headers: getHeaders(),
+  request: getRequest(),
   redirect: false,
 })
 
@@ -113,26 +113,6 @@ if (output.success) {
   redirect("/settings?email=updated")
 } else {
   console.error(output.error.message)
-}
-```
-
-### Reading the token from the URL
-
-```tsx title="app/auth/email/change/verify/page.tsx" lineNumbers
-import { api } from "@/lib/auth"
-
-export default async function VerifyEmailChangePage({ searchParams }: { searchParams: { token?: string } }) {
-  if (!searchParams.token) {
-    redirect("/settings")
-  }
-
-  const output = await api.verifyEmailChange({
-    payload: {
-      token: searchParams.token,
-    },
-    headers: getHeaders(),
-    redirectTo: "/settings?email=updated",
-  })
 }
 ```
 
@@ -145,7 +125,7 @@ const output = await api.verifyEmailChange({
   payload: {
     token: "confirm-token-from-email",
   },
-  headers: getHeaders(),
+  request: getRequest(),
   doubleSubmitToken: getDoubleSubmitTokenFromRequest(),
 })
 ```
