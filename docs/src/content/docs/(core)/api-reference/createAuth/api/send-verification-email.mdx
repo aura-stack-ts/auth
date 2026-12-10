@@ -1,0 +1,167 @@
+---
+title: sendVerificationEmail
+description: Complete API reference for the api.sendVerificationEmail method, sending a time-limited verification email to confirm ownership of the authenticated user's email address.
+---
+
+The `api.sendVerificationEmail` method sends an email verification link to the specified address. It generates a secure, time-limited token and passes it to your configured `sendVerificationEmail` callback so you can deliver it to the user. An active session is required, and this method only works with stateful session strategies.
+
+```ts title="send-verification-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.sendVerificationEmail("user@example.com", {
+  request: getRequest(),
+})
+```
+
+<Callout type="warn">
+  `api.sendVerificationEmail` requires the `emailVerification.sendVerificationEmail` callback to be configured in `createAuth`.
+  Calling this method without it configured will throw immediately with an `AuraAuthError`. It also only works with stateful
+  session strategies.
+</Callout>
+
+<Callout type="info">
+  `api.sendVerificationEmail` only initiates the flow. To complete email verification, the user must follow the link in the email
+  and your app must call [`api.verifyEmail`](/docs/api-reference/createAuth/api/verify-email) with the token they receive.
+</Callout>
+
+## Setup
+
+Configure the `emailVerification` option in `createAuth` before using this method. The `sendVerificationEmail` callback is required — it delivers the verification link to the user.
+
+```ts title="lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  emailVerification: {
+    expiresIn: 1800, // 30 minutes (default)
+    sendVerificationEmail: async ({ email, token, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Verify your email address",
+        html: `<p>Click <a href="${url}">here</a> to verify your email address.</p>`,
+      })
+    },
+  },
+})
+```
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                              | Required | Description                                                      |
+| --------- | --------------------------------- | -------- | ---------------------------------------------------------------- |
+| email     | `string`                          | Yes      | The email address to send the verification link to.              |
+| options   | `SendVerificationEmailAPIOptions` | No       | An object containing additional options for the request context. |
+
+### SendVerificationEmailAPIOptions
+
+| Option             | Type      | Default   | Description                                                                                                   |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| request            | `Request` | undefined | The request object from the server-side context.                                                              |
+| headers            | `Headers` | undefined | The headers object from the server-side context.                                                              |
+| redirect           | `boolean` | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`).           |
+| redirectTo         | `string`  | undefined | The URL to redirect to after the verification email is sent.                                                  |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                          |
+| ~~skipCSRFCheck~~  | `boolean` | `false`   | ~~Deprecated~~. This option has been replaced by `doubleSubmitToken` and will be removed in a future release. |
+| doubleSubmitToken  | `string`  | undefined | Optional CSRF token used to explicitly enable Double-Submit Cookie validation for server-side API functions.  |
+
+<Callout type="info">
+  At least one of `request` or `headers` is required to read the session cookie and validate the authenticated user.
+</Callout>
+
+### Returns
+
+| Return Type                               | Description                                                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<SendVerificationEmailAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the verification email was dispatched successfully, `false` otherwise.           |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers to forward (e.g. updated session cookies).                                  |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+- An active session is required. If no valid session is found, the call resolves with `success: false`.
+- If `emailVerification.sendVerificationEmail` is not configured, this method throws an `AuraAuthError` with code `SEND_VERIFICATION_EMAIL_NOT_IMPLEMENTED` immediately — it does not return `success: false`.
+- This method only works with stateful session strategies. Calling it with a stateless (JWT-only) session strategy will result in an error.
+- The function calls your configured `emailVerification.sendVerificationEmail` callback with `{ email, token, url }`. The token TTL is controlled by `emailVerification.expiresIn` (default: 1800 seconds / 30 minutes).
+- The `doubleSubmitToken` option enables Double-Submit Cookie validation when calling Aura Auth server-side API functions. By default, API functions execute in a trusted server environment, where browser-based CSRF attacks are not possible because requests originate from server-side code rather than from a user's browser. For that reason, Aura Auth performs the standard CSRF validation but skips the additional Double-Submit Cookie verification.
+
+  This option is intended for advanced scenarios where server-side requests should enforce the same CSRF guarantees as browser-initiated requests.
+
+  <Callout>
+    Providing `doubleSubmitToken` does not replace or disable CSRF protection. It enables the additional Double-Submit Cookie
+    validation on top of the standard CSRF checks already performed by Aura Auth.
+  </Callout>
+
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-action URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Send a verification email
+
+```ts title="send-verification-email.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.sendVerificationEmail("user@example.com", {
+  request: getRequest(),
+  redirectTo: "/auth/verify-email/sent",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.sendVerificationEmail("user@example.com", {
+  request: getRequest(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/auth/verify-email/sent")
+} else {
+  console.error(output.error.message)
+}
+```
+
+### Sending the verification email after sign-up
+
+```ts title="post-signup.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const signUpOutput = await api.signUp({
+  payload: {
+    email: "user@example.com",
+    password: "password",
+  },
+  request: getRequest(),
+  redirect: false,
+})
+
+if (signUpOutput.success) {
+  await api.sendVerificationEmail("user@example.com", {
+    headers: signUpOutput.headers,
+    request: getRequest(),
+  })
+}
+```
+
+### Enable Double-Submit Cookie CSRF protection
+
+```ts title="double-submit.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.sendVerificationEmail("user@example.com", {
+  request: getRequest(),
+  doubleSubmitToken: getDoubleSubmitTokenFromRequest(),
+})
+```

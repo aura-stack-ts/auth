@@ -1,6 +1,7 @@
 {
   "title": "Core",
   "description": "The docs library",
+  "root": true,
   "pages": [
     "(getting-started)",
     "concepts",
@@ -14,6 +15,5 @@
     "---Community---",
     "contributing",
     "faq"
-  ],
-  "root": true
+  ]
 }

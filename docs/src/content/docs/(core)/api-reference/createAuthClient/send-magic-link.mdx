@@ -1,0 +1,85 @@
+---
+title: sendMagicLink
+description: Send a passwordless magic link sign-in email to the specified address, from a client-side or browser context.
+---
+
+The `sendMagicLink` client method initiates the magic link authentication flow. It sends the email address to your server, which generates a secure, time-limited token and delivers it via your configured `sendMagicLinkEmail` callback. No active session is required. The user is signed in after they follow the link and your app calls [`verifyMagicLink`](/docs/api-reference/createAuthClient/verify-magic-link).
+
+```ts title="send-magic-link.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.sendMagicLink("user@example.com", {
+  redirectTo: "/auth/magic-link/sent",
+})
+```
+
+<Callout type="warn">
+  The server-side `magicLinks.sendMagicLinkEmail` callback must be configured in `createAuth` before using this method. Without it
+  the server will throw immediately. See [`api.sendMagicLink`](/docs/api-reference/createAuth/api/send-magic-link#setup) for the
+  required setup.
+</Callout>
+
+<Callout type="info">
+  `sendMagicLink` only initiates the flow. To complete sign-in, the user must follow the link in the email and your app must call
+  [`verifyMagicLink`](/docs/api-reference/createAuthClient/verify-magic-link) with the token.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                   | Required | Description                                      |
+| --------- | ---------------------- | -------- | ------------------------------------------------ |
+| email     | `string`               | Yes      | The email address to send the magic link to.     |
+| options   | `SendMagicLinkOptions` | No       | An object containing optional redirect behavior. |
+
+### SendMagicLinkOptions
+
+| Option             | Type      | Default   | Description                                                                                            |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| redirect           | `boolean` | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after the magic link email is sent.                                             |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                             | Description                                                                                                                         |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<SendMagicLinkReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- No active session is required. This method is safe to call from an unauthenticated context.
+- The CSRF token is fetched and sent automatically.
+- By default, only existing users can sign in via a magic link. Set `magicLinks.allowSignUp: true` in `createAuth` to allow new users to register and sign in with a single link.
+- To prevent user enumeration attacks, the server **always returns HTTP 200** — even when no account exists for the given email. The `success` field correctly reflects the outcome, but the HTTP response will not reveal whether the email is registered.
+- The token TTL is controlled by the `magicLinks.expiresIn` configuration option in `createAuth` (default: 1800 seconds / 30 minutes).
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Send a magic link
+
+```ts title="send-magic-link.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.sendMagicLink("user@example.com", {
+  redirectTo: "/auth/magic-link/sent",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.sendMagicLink("user@example.com", {
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/auth/magic-link/sent")
+}
+```

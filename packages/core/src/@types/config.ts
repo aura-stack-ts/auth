@@ -110,15 +110,21 @@ export type AuthConfig<
     secret?: JWTKey
     /**
      * Base URL of the application, used to construct the incoming request's origin.
+     * @example
+     * baseURL: "https://app.com"
      */
     baseURL?: string
     /**
      * Base path for all authentication routes. Default is `/auth`.
+     * @example
+     * basePath: "/auth"
      */
     basePath?: `/${string}`
     /**
      * Logger configuration for handling authentication-related logs and errors. It can be set to `true`,
      * `DEBUG=true`, `LOG_LEVEL=debug`, or a custom logger. It implements the syslog format.
+     * @example
+     * logger: true
      */
     logger?: boolean | Logger
     /**
@@ -211,7 +217,7 @@ export type AuthConfig<
      *   expiresIn: 3600, // 1 hour
      *   sendVerificationEmail: async ({ email, token, url }) => {
      *     // Send the verification email to the user with the provided token and URL
-     *     sendEmail({
+     *     await sendEmail({
      *       to: email,
      *       subject: "Verify your email",
      *       body: `Please verify your email by clicking the following link: ${url}`,
@@ -227,7 +233,7 @@ export type AuthConfig<
      *   expiresIn: 3600, // 1 hour
      *   sendPasswordResetEmail: async ({ email, token, url }) => {
      *     // Implement your email sending logic here
-     *     sendEmail({
+     *     await sendEmail({
      *       to: email,
      *       subject: "Password Reset",
      *       html: `<p>Click <a href="${url}">here</a> to reset your password.</p>`,
@@ -241,18 +247,41 @@ export type AuthConfig<
      * @example
      * emailChange: {
      *   expiresIn: 3600, // 1 hour
-     *   sendEmailChangeConfirmation: async ({ email, newEmail, token, url }) => {
-     *     // Implement your email sending logic here
-     *     sendEmail({
-     *      to: email,
-     *      subject: "Email Change Confirmation",
-     *      html: `<p>Click <a href="${url}">here</a> to confirm your email change.</p>`,
+     *   sendEmailChangeConfirmation: async ({ email, newEmail, confirmToken, confirmURL, cancelToken, cancelURL }) => {
+     *     // Send a confirmation email to the new address
+     *     await sendEmail({
+     *       to: newEmail,
+     *       subject: "Confirm your new email address",
+     *       html: `<p>Click <a href="${confirmURL}">here</a> to confirm your new email address.</p>`,
+     *     })
+     *
+     *     // Send a cancellation email to the current address
+     *     await sendEmail({
+     *       to: email,
+     *       subject: "Email change requested",
+     *       html: `<p>If you did not request this, click <a href="${cancelURL}">here</a> to cancel.</p>`,
      *     })
      *   }
      * }
      */
     emailChange?: EmailChangeConfig
-
+    /**
+     * Magic links configuration, including expiration time, whether sign-up is allowed,
+     * and a callback function to send the verification magic link email.
+     *
+     * @example
+     * magicLinks: {
+     *   expiresIn: 3600, // 1 hour
+     *   allowSignUp: false,
+     *   sendMagicLinkEmail: async ({ email, url }) => {
+     *     await sendEmail({
+     *       to: email,
+     *       subject: "Your Magic Link",
+     *       html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+     *     });
+     *   },
+     * }
+     */
     magicLinks?: MagicLinksConfig
     /**
      * Global fallback redirect destination used when a target redirect URL is untrusted or invalid.
@@ -569,7 +598,7 @@ export interface EmailVerificationConfig {
      * @example
      * sendVerificationEmail: async ({ email, token, url }) => {
      *   // Send the verification email to the user with the provided token and URL
-     *   sendEmail({
+     *   await sendEmail({
      *     to: email,
      *     subject: "Verify your email",
      *     body: `Please verify your email by clicking the following link: ${url}`,
@@ -600,7 +629,7 @@ export interface PasswordResetConfig {
      * @example
      * sendPasswordResetEmail: async ({ email, token, url }) => {
      *   // Send the password reset email to the user with the provided token and URL
-     *   sendEmail({
+     *   await sendEmail({
      *     to: email,
      *     subject: "Reset your password",
      *     body: `Click the following link to reset your password: ${url}`,
@@ -625,7 +654,7 @@ export interface EmailChangeConfig {
      * @example
      * sendEmailChangeVerification: async ({ email, confirmToken, confirmURL }) => {
      *   // Implement your email sending logic here
-     *   sendEmail({
+     *   await sendEmail({
      *     to: email,
      *     subject: "Email Change Verification",
      *     html: `<p>Click <a href="${confirmURL}">here</a> to verify your new email address.</p>`,
@@ -699,7 +728,7 @@ export interface MagicLinksConfig {
      * @example
      * sendMagicLinkEmail: async ({ email, token, url }) => {
      *   // Implement your email sending logic here
-     *   sendEmail({
+     *   await sendEmail({
      *     to: email,
      *     subject: "Your Magic Link",
      *     html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,

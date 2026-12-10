@@ -1,0 +1,101 @@
+---
+title: verifyMagicLink
+description: Complete API reference for the api.verifyMagicLink method, completing the magic link flow by validating the token from the email link and creating an authenticated session.
+---
+
+The `api.verifyMagicLink` method completes the magic link authentication flow. It validates the token the user received in their magic link email, creates an authenticated session, and sets the session and CSRF cookies on the response. No prior session is required — this is intended for users arriving from a magic link.
+
+```ts title="verify-magic-link.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyMagicLink("magic-link-token-from-email", {
+  request: getRequest(),
+  redirectTo: "/dashboard",
+})
+```
+
+<Callout type="info">
+  `api.verifyMagicLink` is the second step of the magic link flow. The first step is
+  [`api.sendMagicLink`](/docs/api-reference/createAuth/api/send-magic-link), which generates the token and delivers it to the
+  user's email address.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                        | Required | Description                                                      |
+| --------- | --------------------------- | -------- | ---------------------------------------------------------------- |
+| token     | `string`                    | Yes      | The magic link token received from the email.                    |
+| options   | `VerifyMagicLinkAPIOptions` | No       | An object containing additional options for the request context. |
+
+### VerifyMagicLinkAPIOptions
+
+| Option             | Type      | Default   | Description                                                                                         |
+| ------------------ | --------- | --------- | --------------------------------------------------------------------------------------------------- |
+| request            | `Request` | undefined | The request object from the server-side context.                                                    |
+| headers            | `Headers` | undefined | The headers object from the server-side context.                                                    |
+| redirect           | `boolean` | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after successful sign-in.                                                    |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                |
+
+<Callout type="info">
+  `api.verifyMagicLink` does not require an existing session or a CSRF token — it is designed for unauthenticated users arriving
+  from an email link. On success, it establishes a new session by setting both the session cookie and CSRF token cookie on the
+  response.
+</Callout>
+
+### Returns
+
+| Return Type                         | Description                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<VerifyMagicLinkAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the token was valid and a session was created, `false` otherwise.                |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers containing the new session and CSRF cookies. **Must be forwarded.**         |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+- No session or CSRF token is required. This function is safe to call from an unauthenticated context.
+- The token is validated against the value stored by the session strategy. If the token has expired, was already used, or is invalid, the call resolves with `success: false`.
+- After a successful verification, a new authenticated session is created. The returned `headers` object contains both the **session cookie** and the **CSRF token cookie** and **must be forwarded** on your outgoing response. If you discard `headers`, the user will not be signed in despite the call succeeding.
+- The token is invalidated after first use — magic link tokens are single-use.
+- Token expiry is controlled by the `magicLinks.expiresIn` configuration option set when calling `sendMagicLink` (default: 1800 seconds / 30 minutes).
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-login URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Verify a magic link
+
+```ts title="verify-magic-link.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyMagicLink("magic-link-token-from-email", {
+  request: getRequest(),
+  redirectTo: "/dashboard",
+})
+```
+
+### Manual navigation with header forwarding
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyMagicLink("magic-link-token-from-email", {
+  request: getRequest(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/dashboard")
+} else {
+  console.log(output.error.message)
+}
+```

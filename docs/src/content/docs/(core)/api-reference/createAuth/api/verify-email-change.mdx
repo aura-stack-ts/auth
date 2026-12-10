@@ -1,0 +1,131 @@
+---
+title: verifyEmailChange
+description: Complete API reference for the api.verifyEmailChange method, completing the email change flow by validating the confirmation token sent to the user's new address.
+---
+
+The `api.verifyEmailChange` method completes the email change flow. It validates the confirmation token the user received in their new-address email and commits the new email address to the authenticated user's account. An active session is required.
+
+```ts title="verify-email-change.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  request: getRequest(),
+})
+```
+
+<Callout type="info">
+  `api.verifyEmailChange` is the second step of the email change flow. The first step is
+  [`api.changeEmail`](/docs/api-reference/createAuth/api/change-email), which generates the confirmation token and delivers it to
+  the user's new address. The user can undo the change at any time before verification by using
+  [`api.cancelEmailChange`](/docs/api-reference/createAuth/api/cancel-email-change).
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                          | Required | Description                                                      |
+| --------- | ----------------------------- | -------- | ---------------------------------------------------------------- |
+| options   | `VerifyEmailChangeAPIOptions` | Yes      | An object containing the confirmation token and request context. |
+
+### VerifyEmailChangeAPIOptions
+
+| Option             | Type                | Default   | Description                                                                                                   |
+| ------------------ | ------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| payload            | `{ token: string }` | Yes       | The confirmation token received in the new-address email.                                                     |
+| request            | `Request`           | undefined | The request object from the server-side context.                                                              |
+| headers            | `Headers`           | undefined | The headers object from the server-side context.                                                              |
+| redirect           | `boolean`           | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`).           |
+| redirectTo         | `string`            | undefined | The URL to redirect to after a successful email change.                                                       |
+| fallbackRedirectTo | `string`            | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                          |
+| ~~skipCSRFCheck~~  | `boolean`           | `false`   | ~~Deprecated~~. This option has been replaced by `doubleSubmitToken` and will be removed in a future release. |
+| doubleSubmitToken  | `string`            | undefined | Optional CSRF token used to explicitly enable Double-Submit Cookie validation for server-side API functions.  |
+
+<Callout type="info">
+  At least one of `request` or `headers` is required to read the session and validate the authenticated user.
+</Callout>
+
+### Returns
+
+| Return Type                           | Description                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<VerifyEmailChangeAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the email was updated successfully, `false` otherwise.                           |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers to forward (e.g. updated session cookies).                                  |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+- An active session is required. If no valid session is found, the call resolves with `success: false`.
+- The token is validated against the value stored by the session strategy. If the token has expired, was already used, or does not match the pending change for the current user, the call resolves with `success: false`.
+- After a successful verification, the email address on the user account is updated and the pending change tokens are invalidated.
+- The `doubleSubmitToken` option enables Double-Submit Cookie validation when calling Aura Auth server-side API functions. By default, API functions execute in a trusted server environment, where browser-based CSRF attacks are not possible because requests originate from server-side code rather than from a user's browser. For that reason, Aura Auth performs the standard CSRF validation but skips the additional Double-Submit Cookie verification.
+
+  This option is intended for advanced scenarios where server-side requests should enforce the same CSRF guarantees as browser-initiated requests.
+
+  <Callout>
+    Providing `doubleSubmitToken` does not replace or disable CSRF protection. It enables the additional Double-Submit Cookie
+    validation on top of the standard CSRF checks already performed by Aura Auth.
+  </Callout>
+
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-action URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Verify an email change
+
+```ts title="verify-email-change.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  request: getRequest(),
+  redirectTo: "/settings?email=updated",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  request: getRequest(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/settings?email=updated")
+} else {
+  console.error(output.error.message)
+}
+```
+
+### Enable Double-Submit Cookie CSRF protection
+
+```ts title="double-submit.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  request: getRequest(),
+  doubleSubmitToken: getDoubleSubmitTokenFromRequest(),
+})
+```
