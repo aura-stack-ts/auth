@@ -76,7 +76,7 @@ export const auth = createAuth({
 
 ### `session`
 
-Defines the session behavior and management strategy. How user sessions are stored and maintained across requests. Aura Auth currently supports the `jwt` (stateless) strategy.
+Defines the session behavior and management strategy. How user sessions are stored and maintained across requests. Aura Auth currently supports the `jwt` (stateless) and `database` (stateful) strategies.
 
 ```ts title="@/lib/auth.ts" lineNumbers
 import { createAuth } from "@aura-stack/auth"
@@ -160,14 +160,13 @@ Aura Auth also supports Asymmetric keys for signing and encryption, depending on
 Defines the identity schema used to validate and manage user identities in Aura Auth. The identity config specifies the schema, unknown-keys handling, and whether to disable validation. By default Aura Auth uses the `UserIdentity` Zod schema.
 
 ```ts title="@/lib/auth.ts" lineNumbers
-import { z } from "zod"
 import { createAuth } from "@aura-stack/auth"
-import { UserIdentity } from "@aura-stack/auth/identity"
+import { identitySchema, zod } from "@aura-stack/auth/identity/zod"
 
 export const auth = createAuth({
   identity: {
-    schema: UserIdentity.extend({
-      role: z.enum(["user", "admin"]),
+    schema: identitySchema.extend({
+      role: zod.enum(["user", "admin"]),
     }),
   },
 })
@@ -230,6 +229,153 @@ export const auth = createAuth({
 })
 ```
 
+### `emailVerification`
+
+Enables email verification for user accounts. Email addresses can be verified before completing sign-up or after sign-in through lazy email verification.
+
+The verification flow is initiated through the `sendEmailVerification` client and server-side functions.
+
+Configuration options include:
+
+- `expiresIn`: Defines how long a verification link remains valid.
+- `sendVerificationEmail`: Callback invoked when an email verification email needs to be sent. It receives the user's email address and the verification URL.
+
+<Callout>
+
+**Notes:**
+
+- This functionality is only supported with the `database` (stateful) session strategy.
+- Aura Auth does not send emails directly. Developers must integrate a third-party email service, such as [Resend](https://resend.com/), [Plunk](https://www.useplunk.com/), or [Mailtrap](https://mailtrap.io/), to handle email delivery.
+
+</Callout>
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email-verification"
+
+export const auth = createAuth({
+  emailVerification: {
+    expiresIn: 3600, // 1 hour
+    async sendVerificationEmail({ email, url }) {
+      await sendEmail({
+        to: email,
+        body: `<p>Please verify your email by clicking the following link: ${url}</p>`,
+      })
+    },
+  },
+})
+```
+
+### `passwordReset`
+
+Configures password recovery for users who have forgotten their passwords.
+
+Configuration options include:
+
+- `expiresIn`: Defines how long a password reset link remains valid.
+- `sendPasswordResetEmail`: Callback invoked when a password reset email needs to be sent.
+
+<Callout>
+
+**Notes:**
+
+- This functionality is only supported with the `database` (stateful) session strategy.
+- Aura Auth does not send emails directly. Developers must integrate a third-party email service, such as [Resend](https://resend.com/), [Plunk](https://www.useplunk.com/), or [Mailtrap](https://mailtrap.io/), to handle email delivery.
+
+</Callout>
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/password-reset"
+
+export const auth = createAuth({
+  passwordReset: {
+    expiresIn: 3600, // 1 hour
+    async sendPasswordResetEmail({ email, url }) {
+      await sendEmail({
+        to: email,
+        subject: "Password Reset",
+        html: `<p>Click <a href="${url}">here</a> to reset your password.</p>`,
+      })
+    },
+  },
+})
+```
+
+### `emailChange`
+
+Configures email address changes for user accounts. It allows users to replace the primary email address associated with their account.
+
+Configuration options include:
+
+- `expiresIn`: Defines how long an email change confirmation link remains valid.
+- `sendEmailChangeConfirmation`: Callback invoked when an email change confirmation email needs to be sent. It receives the current email address, the new email address, the token, and the confirmation URL.
+
+<Callout>
+
+**Notes:**
+
+- This functionality is only supported with the `database` (stateful) session strategy.
+- Aura Auth does not send emails directly. Developers must integrate a third-party email service, such as [Resend](https://resend.com/), [Plunk](https://www.useplunk.com/), or [Mailtrap](https://mailtrap.io/), to handle email delivery.
+
+</Callout>
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email-change"
+
+export const auth = createAuth({
+  emailChange: {
+    expiresIn: 3600, // 1 hour
+    sendEmailChangeConfirmation: async ({ email, newEmail, token, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Email Change Confirmation",
+        html: `<p>Click <a href="${url}">here</a> to confirm your email change.</p>`,
+      })
+    },
+  },
+})
+```
+
+### `magicLinks`
+
+Enables passwordless authentication through email-based magic links. Users can sign in without a password and, optionally, create an account through the same flow.
+
+Configuration options include:
+
+- `expiresIn`: Defines how long a magic link remains valid.
+- `allowSignUp`: Determines whether users can create an account through the magic link flow.
+- `sendMagicLinkEmail`: Callback invoked when a magic link email needs to be sent. It receives the user's email address and the authentication URL.
+
+<Callout>
+
+**Notes:**
+
+- This functionality is only supported with the `database` (stateful) session strategy.
+- Aura Auth does not send emails directly. Developers must integrate a third-party email service, such as [Resend](https://resend.com/), [Plunk](https://www.useplunk.com/), or [Mailtrap](https://mailtrap.io/), to handle email delivery.
+
+</Callout>
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/magic-links"
+
+export const auth = createAuth({
+  magicLinks: {
+    expiresIn: 3600, // 1 hour
+    allowSignUp: false, // Enable account creation through magic links
+    sendMagicLinkEmail: ({ email, url }) => {
+      sendEmail({
+        to: email,
+        subject: "Your Magic Link",
+        html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+      })
+    },
+  },
+})
+```
+
 ### `trustedProxyHeaders` [#trusted-proxy-headers]
 
 Enables Aura Auth to read proxy headers for scenarios where the application is behind a reverse proxy or load balancer. This configuration consumes `X-Forwarded-For`, `X-Forwarded-Host`, and `X-Forwarded-Proto` headers to determine the original client IP address and protocol. For more details, read [Proxy headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers#non-standard_headers).
@@ -270,6 +416,23 @@ export const auth = createAuth({
 ```
 
 For dynamic origin resolution, wildcard pattern rules, and the full matching reference table, see [Trusted Origins](/docs/configuration/trusted-origins).
+
+### `fallbackRedirectTo`
+
+Defines the default trusted redirect destination used when a provided `redirectTo` value is invalid or untrusted. The configured value is used as the fallback destination when redirect validation fails.
+
+<Callout>
+  All `redirectTo` and `fallbackRedirectTo` values are validated against `trustedOrigins` and the hosted application origin. If a
+  redirect destination is untrusted, the application falls back to `/`.
+</Callout>
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  fallbackRedirectTo: "/home",
+})
+```
 
 ### `rateLimiter`
 

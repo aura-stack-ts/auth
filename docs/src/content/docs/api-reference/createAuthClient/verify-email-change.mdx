@@ -1,0 +1,110 @@
+---
+title: verifyEmailChange
+description: Complete an email address change by validating the confirmation token sent to the new address, from a client-side or browser context.
+---
+
+The `verifyEmailChange` client method completes the email change flow. It submits the confirmation token the user received in their new-address email and commits the new email address to their account. An active session is required.
+
+```ts title="verify-email-change.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  redirectTo: "/settings?email=updated",
+})
+```
+
+<Callout type="info">
+  `verifyEmailChange` is the second step of the email change flow. The first step is
+  [`changeEmail`](/docs/api-reference/createAuthClient/change-email), which sends the confirmation token to the user's new
+  address. The user can cancel at any time before verification by using
+  [`cancelEmailChange`](/docs/api-reference/createAuthClient/cancel-email-change).
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                       | Required | Description                                                                 |
+| --------- | -------------------------- | -------- | --------------------------------------------------------------------------- |
+| options   | `VerifyEmailChangeOptions` | Yes      | An object containing the confirmation token and optional redirect behavior. |
+
+### VerifyEmailChangeOptions
+
+| Option             | Type                | Default   | Description                                                                                            |
+| ------------------ | ------------------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| payload            | `{ token: string }` | Yes       | The confirmation token received in the new-address email.                                              |
+| redirect           | `boolean`           | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`            | undefined | The URL to redirect to after a successful email change.                                                |
+| fallbackRedirectTo | `string`            | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                                 | Description                                                                                                                         |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<VerifyEmailChangeReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- Cookies are handled automatically in the browser context.
+- No CSRF token is fetched — this endpoint is typically reached via a link in an email rather than a user-initiated browser action. Session-mode verification (without a token) does perform a CSRF check server-side.
+- An active session is required. If no valid session exists, the call resolves with `success: false`.
+- The token is validated server-side. If it has expired, been used already, or doesn't match the pending change for the current user, the call resolves with `success: false`.
+- After a successful verification, the email address is updated and the tokens are invalidated.
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Verify an email change
+
+```ts title="verify-email-change.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  redirectTo: "/settings?email=updated",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.verifyEmailChange({
+  payload: {
+    token: "confirm-token-from-email",
+  },
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/settings?email=updated")
+} else {
+  console.error("Token expired or invalid.")
+}
+```
+
+### Reading the token from the URL
+
+```tsx title="VerifyEmailChangePage.tsx" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const params = new URLSearchParams(window.location.search)
+const token = params.get("token")
+
+if (!token) {
+  window.location.assign("/settings")
+} else {
+  await authClient.verifyEmailChange({
+    payload: { token },
+    redirectTo: "/settings?email=updated",
+  })
+}
+```

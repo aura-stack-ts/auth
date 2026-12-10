@@ -1,5 +1,0 @@
-{
-  "title": "API Reference",
-  "pages": ["createAuth", "createAuthClient", "---Packages---", "jose", "jose-package"],
-  "defaultOpen": false
-}

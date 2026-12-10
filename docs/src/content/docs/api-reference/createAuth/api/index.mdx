@@ -1,0 +1,108 @@
+---
+title: api
+description: The api object is the programmatic, server-side entry point for Aura Auth — sign-in, sign-up, session management, and sign-out without going through HTTP handlers.
+---
+
+### Signature
+
+```ts lineNumbers
+export type AuthAPI<DefaultUser extends User = User, SignUpSchema extends SchemaTypes = ZodObject<any>> = {
+  // Functions
+}
+```
+
+`auth.api` is the programmatic execution engine of `@aura-stack/auth` — a type-safe interface for every authentication workflow (sign-in, sign-up, session management, sign-out) without constructing HTTP requests yourself. It's one of the three top-level properties returned by [`createAuth`](/docs/api-reference/createAuth#returns), alongside `handlers` and `jose`.
+
+<Callout type="info">
+  These are the only functions exposed on `auth.api`. Internal implementation details of the OAuth flow — such as building the
+  authorization redirect or handling the provider callback — are not part of this surface. See [OAuth Authorization
+  Flow](/docs/concepts/oauth) for how those work internally.
+</Callout>
+
+<Cards>
+
+<Card title="signIn" href="/docs/api-reference/createAuth/api/sign-in">
+  Signs in a user with a built-in or custom OAuth provider.
+</Card>
+
+<Card title="signInCredentials" href="/docs/api-reference/createAuth/api/sign-in-credentials">
+  Signs in a user with a username/email and password.
+</Card>
+
+<Card title="sendMagicLink" href="/docs/api-reference/createAuth/api/send-magic-link">
+  Sends a magic link to the user's email address for passwordless authentication.
+</Card>
+
+<Card title="verifyMagicLink" href="/docs/api-reference/createAuth/api/verify-magic-link">
+  Verifies a magic link token and completes the authentication flow.
+</Card>
+
+<Card title="signUp" href="/docs/api-reference/createAuth/api/sign-up">
+  Registers a new user account.
+</Card>
+
+<Card title="getSession" href="/docs/api-reference/createAuth/api/get-session">
+  Retrieves and verifies the current user's session.
+</Card>
+
+<Card title="updateSession" href="/docs/api-reference/createAuth/api/update-session">
+  Updates the current user's session data.
+</Card>
+
+<Card title="sendVerificationEmail" href="/docs/api-reference/createAuth/api/send-verification-email">
+  Sends an email verification link to the user's email address.
+</Card>
+
+<Card title="verifyEmail" href="/docs/api-reference/createAuth/api/verify-email">
+  Verifies the user's email address using the verification token.
+</Card>
+
+<Card title="changeEmail" href="/docs/api-reference/createAuth/api/change-email">
+  Initiates an email address change for the current user.
+</Card>
+
+<Card title="verifyEmailChange" href="/docs/api-reference/createAuth/api/verify-email-change">
+  Verifies and completes a pending email address change.
+</Card>
+
+<Card title="cancelEmailChange" href="/docs/api-reference/createAuth/api/cancel-email-change">
+  Cancels a pending email address change.
+</Card>
+
+<Card title="resetPassword" href="/docs/api-reference/createAuth/api/reset-password">
+  Resets the user's password using a password reset token.
+</Card>
+
+<Card title="changePassword" href="/docs/api-reference/createAuth/api/change-password">
+  Changes the current user's password.
+</Card>
+
+<Card title="isProviderConnected" href="/docs/api-reference/createAuth/api/is-provider-connected">
+  Verifies if a user is connected to a specific OAuth provider.
+</Card>
+
+<Card title="getProviderTokens" href="/docs/api-reference/createAuth/api/get-provider-tokens">
+  Retrieves the tokens for a specific OAuth provider.
+</Card>
+
+<Card title="getAccessToken" href="/docs/api-reference/createAuth/api/get-access-token">
+  Retrieves the access token for a specific OAuth provider.
+</Card>
+
+<Card title="refreshUserInfo" href="/docs/api-reference/createAuth/api/refresh-userinfo">
+  Refreshes the user's information from the OAuth provider.
+</Card>
+
+<Card title="disconnectProvider" href="/docs/api-reference/createAuth/api/disconnect-provider">
+  Disconnects the user from a specific OAuth provider.
+</Card>
+
+<Card title="revokeToken" href="/docs/api-reference/createAuth/api/revoke-token">
+  Revokes the token for a specific OAuth provider.
+</Card>
+
+<Card title="signOut" href="/docs/api-reference/createAuth/api/sign-out">
+  Signs out the current user and invalidates the session.
+</Card>
+
+</Cards>

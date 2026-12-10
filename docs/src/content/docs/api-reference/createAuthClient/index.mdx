@@ -7,13 +7,11 @@ description: Create an Aura Auth client for your app with the given configuratio
 
 ### `baseURL`
 
-Base URL of the application used to construct absolute URLs for redirects and API calls. It should include the protocol and domain, and optionally a port if not standard (80 for HTTP, 443 for HTTPS). If not set, Aura Auth attempts to infer it from the request headers, which may not always be reliable.
+Defines the base URL of the application where Aura Auth is mounted. It can be configured directly through the `baseURL` option or through the `AURA_AUTH_BASE_URL` environment variable.
 
-<Callout type="warning">
-  Setting `baseURL` is recommended for production environments to ensure consistent URL generation. Relying on header inference
-  can lead to incorrect URLs, especially behind proxies or load balancers, which may cause authentication failures or security
-  issues.
-</Callout>
+The URL must include the protocol and domain, and may include a port when using a non-standard port (other than 80 for HTTP or 443 for HTTPS).
+
+If neither the baseURL option nor the environment variable is provided, Aura Auth throws an error.
 
 ```ts title="lib/auth-client.ts" lineNumbers
 import { createAuthClient } from "@aura-stack/auth/client"
@@ -26,6 +24,10 @@ export const authClient = createAuthClient({
 ### `basePath`
 
 Base path for the Aura Auth HTTP handler endpoints. Defaults to `/auth`. Set this if your Aura Auth handlers are mounted at a different path.
+
+<Callout>
+  The `basePath` configured in the client instance must match the `basePath` configured in the server's `createAuth` function.
+</Callout>
 
 ```ts title="lib/auth-client.ts" lineNumbers
 import { createAuthClient } from "@aura-stack/auth/client"
@@ -83,6 +85,39 @@ export const authClient = createAuthClient({
     // Custom fetch logic here
     return fetch(input, init)
   },
+})
+```
+
+### `trustedOrigins`
+
+Defines the list of trusted origins allowed as redirect destinations by the client instance. This option helps prevent open redirect vulnerabilities by restricting redirects to explicitly trusted origins.
+
+Use this option when the application needs to redirect users to external origins. See [`fallbackRedirectTo`](#fallbackRedirectTo) for configuring a fallback destination when a redirect URL is invalid or untrusted.
+
+```ts title="lib/auth-client.ts" lineNumbers
+import { createAuthClient } from "@aura-stack/auth/client"
+
+export const authClient = createAuthClient({
+  baseURL: "https://api.example.com",
+  trustedOrigins: ["https://api.example.com", "https://example.com"],
+})
+```
+
+### `fallbackRedirectTo`
+
+Defines the default redirect destination used when a provided `redirectTo` value is invalid or untrusted. This option provides a safe fallback when redirect validation fails.
+
+<Callout>
+  All `redirectTo` and `fallbackRedirectTo` values are validated against `trustedOrigins` and the hosted application's origin. If
+  a redirect destination is untrusted, the application falls back to `/`.
+</Callout>
+
+```ts title="lib/auth-client.ts" lineNumbers
+import { createAuthClient } from "@aura-stack/auth/client"
+
+export const authClient = createAuthClient({
+  baseURL: "https://api.example.com",
+  fallbackRedirectTo: "/home",
 })
 ```
 
