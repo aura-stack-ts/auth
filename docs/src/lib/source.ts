@@ -23,3 +23,12 @@ export async function getLLMText(page: InferPageType<typeof source>) {
 
 ${processed}`
 }
+
+export function getPageMarkdownUrl(page: (typeof source)["$inferPage"]) {
+    const segments = [...page.slugs, "content.md"]
+
+    return {
+        segments,
+        url: `/docs/${segments.join("/")}`,
+    }
+}

@@ -1,0 +1,7 @@
+{
+  "title": "API Reference",
+  "description": "API Reference documentation",
+  "root": true,
+  "pages": ["createAuth", "createAuthClient", "---Packages---", "jose", "jose-package"],
+  "pagesIndex": "./createAuth/index"
+}
