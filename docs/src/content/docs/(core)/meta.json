@@ -1,5 +1,5 @@
 {
-  "title": "Docs",
+  "title": "Core",
   "description": "The docs library",
   "root": true,
   "pages": [
@@ -10,6 +10,7 @@
     "integrations",
     "oauth",
     "ai-resources",
+    "api-reference",
     "about",
     "---Community---",
     "contributing",
