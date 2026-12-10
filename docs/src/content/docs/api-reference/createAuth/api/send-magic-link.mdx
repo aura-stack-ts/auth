@@ -130,23 +130,6 @@ if (output.success) {
 }
 ```
 
-### Inside a form action
-
-```tsx title="app/auth/magic-link/action.ts" lineNumbers
-import { api } from "@/lib/auth"
-
-export async function sendMagicLinkAction(formData: FormData) {
-  "use server"
-
-  const email = formData.get("email") as string
-
-  await api.sendMagicLink(email, {
-    request: getRequest(),
-    redirectTo: "/auth/magic-link/sent",
-  })
-}
-```
-
 ### Enable Double-Submit Cookie CSRF protection
 
 ```ts title="double-submit.ts" lineNumbers

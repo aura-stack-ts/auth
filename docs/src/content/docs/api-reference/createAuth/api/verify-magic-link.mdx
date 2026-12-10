@@ -94,26 +94,8 @@ const output = await api.verifyMagicLink("magic-link-token-from-email", {
 })
 
 if (output.success) {
-  const response = new Response(null, { status: 302 })
-  output.headers.forEach((value, key) => response.headers.set(key, value))
-  response.headers.set("Location", "/dashboard")
-  return response
-}
-```
-
-### Reading the token from the URL
-
-```tsx title="app/auth/magic-link/verify/page.tsx" lineNumbers
-import { api } from "@/lib/auth"
-
-export default async function VerifyMagicLinkPage({ searchParams }: { searchParams: { token?: string } }) {
-  if (!searchParams.token) {
-    redirect("/auth/sign-in")
-  }
-
-  const output = await api.verifyMagicLink(searchParams.token, {
-    request: getRequest(),
-    redirectTo: "/dashboard",
-  })
+  redirect("/dashboard")
+} else {
+  console.log(output.error.message)
 }
 ```

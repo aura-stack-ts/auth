@@ -136,17 +136,3 @@ if (output.success) {
   console.error(output.error.message)
 }
 ```
-
-### Reading the token from the URL (email link handler)
-
-```tsx title="app/auth/email/change/cancel/page.tsx" lineNumbers
-import { api } from "@/lib/auth"
-
-export default async function CancelEmailChangePage({ searchParams }: { searchParams: { token?: string } }) {
-  const output = await api.cancelEmailChange({
-    payload: searchParams.token ? { token: searchParams.token } : undefined,
-    request: getRequest(),
-    redirectTo: "/auth/sign-in",
-  })
-}
-```

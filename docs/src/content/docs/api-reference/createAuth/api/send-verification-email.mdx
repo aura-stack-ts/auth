@@ -9,7 +9,7 @@ The `api.sendVerificationEmail` method sends an email verification link to the s
 import { api } from "@/lib/auth"
 
 const output = await api.sendVerificationEmail("user@example.com", {
-  headers: getHeaders(),
+  request: getRequest(),
 })
 ```
 
@@ -111,7 +111,7 @@ export const auth = createAuth({
 import { api } from "@/lib/auth"
 
 const output = await api.sendVerificationEmail("user@example.com", {
-  headers: getHeaders(),
+  request: getRequest(),
   redirectTo: "/auth/verify-email/sent",
 })
 ```
@@ -122,7 +122,7 @@ const output = await api.sendVerificationEmail("user@example.com", {
 import { api } from "@/lib/auth"
 
 const output = await api.sendVerificationEmail("user@example.com", {
-  headers: getHeaders(),
+  request: getRequest(),
   redirect: false,
 })
 
@@ -149,7 +149,8 @@ const signUpOutput = await api.signUp({
 
 if (signUpOutput.success) {
   await api.sendVerificationEmail("user@example.com", {
-    headers: getHeaders(),
+    headers: signUpOutput.headers,
+    request: getRequest(),
   })
 }
 ```
@@ -160,7 +161,7 @@ if (signUpOutput.success) {
 import { api } from "@/lib/auth"
 
 const output = await api.sendVerificationEmail("user@example.com", {
-  headers: getHeaders(),
+  request: getRequest(),
   doubleSubmitToken: getDoubleSubmitTokenFromRequest(),
 })
 ```

@@ -80,20 +80,3 @@ if (output.success) {
   console.error("Token expired or already used.")
 }
 ```
-
-### Reading the token from the URL
-
-```tsx title="VerifyEmailPage.tsx" lineNumbers
-import { authClient } from "@/lib/auth-client"
-
-const params = new URLSearchParams(window.location.search)
-const token = params.get("token")
-
-if (!token) {
-  window.location.assign("/auth/sign-in")
-} else {
-  await authClient.verifyEmail(token, {
-    redirectTo: "/dashboard",
-  })
-}
-```

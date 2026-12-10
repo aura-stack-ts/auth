@@ -91,26 +91,3 @@ if (output.success) {
   console.error("Incorrect password or session expired.")
 }
 ```
-
-### Inside a React form handler
-
-```tsx title="ChangeEmailForm.tsx" lineNumbers
-import { authClient } from "@/lib/auth-client"
-
-async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault()
-  const form = new FormData(e.currentTarget)
-
-  const output = await authClient.changeEmail({
-    payload: {
-      currentPassword: form.get("currentPassword") as string,
-      newEmail: form.get("newEmail") as string,
-    },
-    redirect: false,
-  })
-
-  if (!output.success) {
-    setError("Could not initiate email change. Check your password and try again.")
-  }
-}
-```

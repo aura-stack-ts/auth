@@ -83,19 +83,3 @@ if (output.success) {
   window.location.assign("/auth/magic-link/sent")
 }
 ```
-
-### Inside a form handler
-
-```tsx title="MagicLinkForm.tsx" lineNumbers
-import { authClient } from "@/lib/auth-client"
-
-async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-  e.preventDefault()
-  const email = new FormData(e.currentTarget).get("email") as string
-
-  // Always show the "check your email" message regardless of outcome
-  // to avoid leaking whether the address is registered.
-  await authClient.sendMagicLink(email, { redirect: false })
-  setMessage("If an account exists, we've sent you a sign-in link.")
-}
-```
