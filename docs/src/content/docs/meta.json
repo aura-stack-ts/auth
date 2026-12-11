@@ -1,3 +1,3 @@
 {
-  "pages": ["(core)", "examples", "api-reference"]
+  "pages": ["(core)", "examples", "api-reference", "rest-api"]
 }

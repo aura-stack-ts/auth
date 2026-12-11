@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
+import { OpenAPIPage } from "@/components/api-page"
 import { getMDXComponents } from "@/mdx-components"
 import { createRelativeLink } from "fumadocs-ui/mdx"
 import { type Page, getPageMarkdownUrl, source } from "@/lib/source"
@@ -13,6 +14,17 @@ export default async function Page(props: Readonly<PageProps<"/docs/[[...slug]]"
 
     const { body: MDX, toc } = await page.data.load()
     const markdownUrl = getPageMarkdownUrl(page).url
+
+    if (page.type === "openapi") {
+        return (
+            <DocsPage full>
+                <DocsTitle>{page.data.title}</DocsTitle>
+                <DocsBody>
+                    <OpenAPIPage {...page.data.getOpenAPIPageProps()} />
+                </DocsBody>
+            </DocsPage>
+        )
+    }
 
     return (
         <DocsPage toc={toc} full={page.data.full}>
