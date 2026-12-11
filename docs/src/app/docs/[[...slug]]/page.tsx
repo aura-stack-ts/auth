@@ -4,7 +4,7 @@ import { getMDXComponents } from "@/mdx-components"
 import { createRelativeLink } from "fumadocs-ui/mdx"
 import { type Page, getPageMarkdownUrl, source } from "@/lib/source"
 import { LLMCopyButton, ViewOptions } from "@/components/ai/page-actions"
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/notebook/page"
 
 export default async function Page(props: Readonly<PageProps<"/docs/[[...slug]]">>) {
     const params = await props.params

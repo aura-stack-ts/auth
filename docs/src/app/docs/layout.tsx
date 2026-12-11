@@ -6,7 +6,13 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
     const { nav, ...base } = baseOptions()
 
     return (
-        <DocsLayout tree={source.pageTree} {...base} sidebar={{ collapsible: false }} tabMode="navbar" nav={{ ...nav, mode: "top" }}>
+        <DocsLayout
+            tree={source.pageTree}
+            {...base}
+            sidebar={{ collapsible: false }}
+            tabMode="navbar"
+            nav={{ ...nav, mode: "top" }}
+        >
             {children}
         </DocsLayout>
     )
