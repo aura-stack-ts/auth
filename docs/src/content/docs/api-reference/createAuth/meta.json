@@ -1,0 +1,5 @@
+{
+  "title": "createAuth",
+  "pages": ["handlers", "jose", "api"],
+  "defaultOpen": true
+}

@@ -54,6 +54,7 @@ export const Hero = () => {
                         width={1200}
                         height={800}
                         priority
+                        loading="eager"
                     />
                 </div>
             </div>
