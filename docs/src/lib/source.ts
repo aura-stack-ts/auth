@@ -32,14 +32,6 @@ export const source = loader(
     }
 )
 
-const pages = source.getPages()
-
-pages
-    .filter((nose) => nose.data.title?.includes("rest-api"))
-    .map((nose) => {
-        console.log(nose.data.title, nose.path)
-    })
-
 export type Page = (typeof source)["$inferPage"]
 
 export function getPageImage(page: InferPageType<typeof source>) {

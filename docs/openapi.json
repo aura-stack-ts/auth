@@ -16,6 +16,10 @@
   },
   "servers": [
     {
+      "url": "https://aura-stack-auth.vercel.app",
+      "description": "Production development"
+    },
+    {
       "url": "http://localhost:3000",
       "description": "Local development"
     }
@@ -92,7 +96,7 @@
         "description": "Returns the authenticated session derived from the session cookie, or `null` when no valid session exists.",
         "security": [
           {
-            "cookieAuth": []
+            "sessionCookie": []
           }
         ],
         "responses": {
@@ -118,7 +122,8 @@
         "description": "Updates session identity fields. Requires a valid session and CSRF token. Request body shape follows the configured identity schema (partial).",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -245,6 +250,7 @@
         "description": "Authenticates a user with username and password. Requires CSRF protection.",
         "security": [
           {
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -320,6 +326,7 @@
         "description": "Sends a passwordless sign-in link to the provided email. Requires CSRF protection.",
         "security": [
           {
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -452,7 +459,8 @@
             "required": true,
             "description": "Authorization code returned by the OAuth provider",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 32
             }
           },
           {
@@ -461,7 +469,8 @@
             "required": true,
             "description": "OAuth state value used for CSRF/state verification",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "minLength": 32
             }
           }
         ],
@@ -474,6 +483,19 @@
               },
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean",
+                      "description": "Whether the operation was success or not."
+                    }
+                  }
+                }
               }
             }
           },
@@ -491,6 +513,7 @@
         "description": "Registers a new user using the configured sign-up schema and `onCreateUser` callback. Requires CSRF protection.",
         "security": [
           {
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -563,7 +586,8 @@
         "description": "Destroys the current session. Requires a valid session and CSRF token. Inspired by RFC 7009 token revocation semantics for session tokens.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -654,12 +678,15 @@
         "description": "Returns whether the current session has a linked account for the given OAuth provider.",
         "security": [
           {
-            "cookieAuth": []
+            "sessionCookie": []
           }
         ],
         "parameters": [
           {
             "$ref": "#/components/parameters/oauth"
+          },
+          {
+            "$ref": "#/components/parameters/oauthAccessToken"
           }
         ],
         "responses": {
@@ -688,7 +715,8 @@
         "description": "Revokes provider tokens when supported and unlinks the provider from the current session. Requires CSRF protection.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -728,7 +756,7 @@
         "description": "Returns the stored OAuth token payload for the given provider linked to the current session.",
         "security": [
           {
-            "cookieAuth": []
+            "sessionCookie": []
           }
         ],
         "parameters": [
@@ -764,7 +792,8 @@
         "description": "Revokes the provider tokens for the linked account without necessarily disconnecting the provider. Requires CSRF protection.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -804,7 +833,8 @@
         "description": "Fetches the latest provider profile and updates the current session. Requires CSRF protection.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -844,6 +874,7 @@
         "description": "Sends a verification email to the given address. Requires CSRF protection.",
         "security": [
           {
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -960,7 +991,8 @@
         "description": "Starts an email change flow for the authenticated user. Requires session and CSRF protection.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -1028,6 +1060,7 @@
         "description": "Completes an email change using the verification token. Requires CSRF protection.",
         "security": [
           {
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -1100,7 +1133,8 @@
         "description": "Cancels a pending email change for the authenticated user. Requires session and CSRF protection. An optional token may be supplied.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -1298,7 +1332,7 @@
         "description": "Changes the password for the authenticated user. Requires session and CSRF protection.",
         "security": [
           {
-            "cookieAuth": [],
+            "sessionCookie": [],
             "csrfHeader": []
           }
         ],
@@ -1361,11 +1395,17 @@
   },
   "components": {
     "securitySchemes": {
-      "cookieAuth": {
+      "sessionCookie": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "session_token",
-        "description": "Session cookie issued by Aura Stack Auth. The exact cookie name is configurable."
+        "name": "aura-auth.session_token",
+        "description": "Session cookie issued by Aura Stack Auth. The exact cookie name is configurable. For production development add `__Secure-` prefix."
+      },
+      "csrfCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "aura-auth.csrf_token",
+        "description": "CSRF cookie issued to complete the Double-submit CSRF token validation. It's compared against 'X-CSRF-Token' header. For production development add `__Host-` prefix."
       },
       "csrfHeader": {
         "type": "apiKey",
@@ -1381,7 +1421,32 @@
         "required": true,
         "description": "Configured OAuth provider id (for example `github`, `google`, or a custom provider id).",
         "schema": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "atlassian",
+            "authentik",
+            "bitbucket",
+            "click-up",
+            "coinbase",
+            "discord",
+            "dribbble",
+            "dropbox",
+            "figma",
+            "github",
+            "gitlab",
+            "google",
+            "hubspot",
+            "huggingface",
+            "mailchimp",
+            "notion",
+            "pinterest",
+            "reddit",
+            "spotify",
+            "strava",
+            "tiktok",
+            "twitch",
+            "x"
+          ]
         }
       },
       "redirect": {
@@ -1412,6 +1477,15 @@
           "type": "string",
           "minLength": 32
         }
+      },
+      "oauthAccessToken": {
+        "in": "header",
+        "required": false,
+        "name": "aura-auth.access_token.{oauth}",
+        "description": " Optional cookie containing the OAuth tokens obtained from signing in to the third-party service. For production development add `__Host-` prefix.",
+        "schema": {
+          "type": "string"
+        }
       }
     },
     "headers": {
@@ -1435,10 +1509,12 @@
         "required": ["code", "message"],
         "properties": {
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Unique error code."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Message about the error."
           }
         }
       },
@@ -1538,6 +1614,7 @@
       "CSRFTokenResponse": {
         "type": "object",
         "required": ["csrfToken"],
+        "description": "Random secret value of 32 bytes to prevent Cross-Site Request Forgery attacks",
         "properties": {
           "csrfToken": {
             "type": "string"
@@ -1549,7 +1626,8 @@
         "required": ["success", "session"],
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Defines whether the operation was success or not"
           },
           "session": {
             "allOf": [
@@ -1557,7 +1635,8 @@
                 "$ref": "#/components/schemas/Session"
               }
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "Destructured session data, otherwise null (for not present token or invalid session)"
           }
         }
       },
@@ -1565,24 +1644,34 @@
         "type": "object",
         "description": "Partial identity payload. Exact fields depend on the configured identity schema.",
         "properties": {
-          "sub": {
-            "type": "string"
+          "user": {
+            "type": "object",
+            "description": "User fields defined by the identity schema",
+            "properties": {
+              "sub": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "image": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
+                "type": "string",
+                "format": "email",
+                "nullable": true
+              }
+            },
+            "additionalProperties": true
           },
-          "name": {
+          "expires": {
             "type": "string",
-            "nullable": true
-          },
-          "image": {
-            "type": "string",
-            "nullable": true
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "nullable": true
+            "description": "String date in ISO format."
           }
-        },
-        "additionalProperties": true
+        }
       },
       "UpdateSessionResponse": {
         "type": "object",
@@ -1613,15 +1702,18 @@
         "required": ["success", "redirect", "signInURL"],
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the operation was success or not."
           },
           "redirect": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Returns 'true' if the redirection could be performed, otherwise returns false"
           },
           "signInURL": {
             "type": "string",
             "format": "uri",
-            "nullable": true
+            "nullable": true,
+            "description": "Returns URL to redirect, between the mounted server or authorization server of the third-party service."
           }
         }
       },
