@@ -9,34 +9,104 @@ description: Frequently Asked Questions about Aura Auth.
 
 <Accordion title="What is Aura Auth?" id="what-is-aura-auth">
 
+Aura Auth is an open-source, TypeScript-first authentication library designed to provide a secure and flexible authentication foundation for modern JavaScript applications.
+
+It provides a unified API for implementing authentication flows, including OAuth 2.0, OpenID Connect (OIDC), credentials-based authentication, session management, and other authentication mechanisms.
+
 ### Why does Aura Auth exist?
 
-Aura Auth exists thanks to Auth.js, which has been one of the most important and useful authentication libraries for JavaScript applications in recent years, providing a wide range of authentication methods for modern web apps, especially for `OAuth 2.0` and `OpenID Connect` flows.
+Aura Auth was inspired by [Auth.js](https://authjs.dev/), one of the most influential authentication libraries in the JavaScript ecosystem. Auth.js made it easier for developers to implement authentication across different frameworks, particularly OAuth 2.0 and OpenID Connect flows.
 
-However, on September 22, 2025, it was announced that the core maintainer team would be stepping away from Auth.js, which has now become a side project of Better Auth (an authentication framework for TypeScript). Consequently, as a previous Developer Experience contributor to Auth.js, the decision was made to create a new alternative authentication library for TypeScript applications, inspired by Auth.js.
+Following the announcement on September 22, 2025, that the Auth.js core maintainer team would be stepping away from the project and that Auth.js would become a side project of Better Auth, the decision was made to create an independent alternative for TypeScript applications.
 
-Aura Auth is the spiritual successor to Auth.js — designed for the next generation of TypeScript applications.
+Building on previous contributions to Auth.js, Aura Auth aims to carry forward the principles that made it valuable while addressing the needs of modern TypeScript applications.
+
+Aura Auth is inspired by Auth.js, but it is an independent project with its own architecture, APIs, and roadmap.
 
 </Accordion>
 
-<Accordion title="What are the core features of Aura Auth?" id="core-features">
+<Accordion title="What are the core principles of Aura Auth?" id="core-principles">
 
-### Secure by default (Philosophy)
+Aura Auth is built around five core principles that guide its architecture, APIs, and integrations. These principles aim to make authentication secure, portable, and straightforward to implement across the JavaScript ecosystem.
 
-Aura Auth is built on a simple philosophy:
+### Secure by Default
 
-> Provide a framework-agnostic, secure, and ergonomic authentication system — powered by open web standards like **OAuth 2.0** and **OpenID Connect**.
+Security is a foundation of Aura Auth. The library provides secure defaults and built-in protections to help developers implement authentication without having to assemble every security mechanism themselves.
 
-Security is not optional. Aura Auth enforces best practices by default:
+### Framework Agnostic
 
-- PKCE on all supported OAuth flows
-- Mandatory state parameters
-- Cookie security (HTTP-only, Secure, SameSite)
-- CSRF protection via JWS
-- Verified redirect URLs
-- Strong cryptographic guarantees
+Aura Auth separates its authentication core from framework-specific implementations by relying on standard Web APIs.
 
-Aura Auth lets developers focus on building products — not re-implementing the same security layers again and again.
+This allows the same authentication logic to integrate with different frameworks, including Next.js, Hono, Express, and other compatible environments, without coupling the core package to a particular framework.
+
+### Runtime Agnostic
+
+Aura Auth is built on Web Standards rather than runtime-specific APIs. This makes it portable across JavaScript environments that implement the required Web APIs.
+
+The same authentication core can run in environments such as Node.js, Deno, Bun, and compatible edge runtimes.
+
+### Type-First API
+
+Aura Auth treats TypeScript as a first-class part of its design. Its APIs provide end-to-end type safety, autocomplete, and type inference throughout the authentication workflow.
+
+This helps reduce configuration errors and provides a more predictable developer experience. See [TypeScript Configuration](/docs/configuration/typescript) for setup recommendations.
+
+### Modular
+
+Aura Auth is organized into composable packages and modules, allowing developers to use the functionality they need without adopting the entire ecosystem.
+
+From the authentication core and framework integrations to adapters and supporting utilities, each package has a defined responsibility and can evolve independently.
+
+</Accordion>
+
+<Accordion title="What does runtime agnostic mean?" id="runtime-agnostic">
+
+Runtime agnostic means to run on any JavaScript runtime like Node.js, Bun, Deno or Edge or whatever JavaScript runtimes that implements the standard Web APIs, such as Fetch, Request, Response, Headers, URL, and Web Crypto. (Due to Aura Auth is built on top of Web Standards).
+
+By relying exclusively on Web Standards instead of runtime-specific APIs, Aura Auth can be used across a wide variety of environments, including Node.js, Deno, Bun, Cloudflare Workers, Vercel Edge Functions, Supabase Edge Functions, and modern browsers.
+
+| Runtime                 | Supported |
+| ----------------------- | :-------: |
+| Node.js                 |    ✅     |
+| Deno                    |    ✅     |
+| Bun                     |    ✅     |
+| Cloudflare Workers      |    ✅     |
+| Vercel Edge Functions   |    ✅     |
+| Supabase Edge Functions |    ✅     |
+
+</Accordion>
+
+<Accordion title="What integrations are available?" id="integrations">
+
+Aura Auth provides an ecosystem of integrations that makes it possible to use the same authentication core across different frameworks, libraries, and applications.
+
+The ecosystem includes two main categories:
+
+### Official Integrations
+
+Official integrations are maintained as part of the Aura Stack ecosystem. They connect Aura Auth with supported frameworks and environments while preserving the same authentication APIs and behavior.
+
+Examples include:
+
+- **Next.js** — integration for Next.js applications.
+- **React** — client-side utilities and authentication state.
+- **React Router** — integration with React Router applications.
+- **Hono** — integration for Hono-based servers.
+- **Elysia** — integration for Elysia applications.
+- **Express** — integration for Express servers.
+- **Oak** — integration for Oak applications.
+
+For installation instructions and configuration examples, see [Integrations](/docs/integrations).
+
+</Accordion>
+
+<Accordion title="Can I use Aura Auth without a framework?" id="without-framework">
+
+Yes. Aura Auth can be integrated directly into a custom server or application without adopting a specific framework.
+
+The core package exposes HTTP handlers that use the standard Web Request and Response interfaces. These handlers can be mounted in any server or router that supports those interfaces.
+
+This makes Aura Auth suitable for custom applications and environments where a framework-specific integration is not available.
 
 </Accordion>
 
