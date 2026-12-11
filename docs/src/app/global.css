@@ -12,3 +12,7 @@
     --color-muted-foreground: color-mix(in oklab, var(--color-white) 60%, transparent);
     --breakpoint-xs: 540px;
 }
+
+:root {
+    --fd-layout-width: 100vw;
+}

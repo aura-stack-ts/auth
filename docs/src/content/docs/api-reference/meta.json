@@ -1,7 +1,12 @@
 {
   "title": "API Reference",
-  "description": "API Reference documentation",
+  "description": "Complete API reference for Aura Auth, including server-side and client-side APIs, configuration options, methods, types, and supporting packages.",
   "root": true,
-  "pages": ["createAuth", "createAuthClient", "---Packages---", "jose", "jose-package"],
-  "pagesIndex": "./createAuth/index"
+  "pages": [
+    "createAuth",
+    "createAuthClient",
+    "---Packages---",
+    "jose"
+  ],
+  "pagesIndex": "createAuth"
 }
