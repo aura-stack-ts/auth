@@ -9,8 +9,8 @@ export default function Layout({ children }: LayoutProps<"/docs">) {
         <DocsLayout
             tree={source.pageTree}
             {...base}
-            sidebar={{ collapsible: false }}
             tabMode="navbar"
+            sidebar={{ collapsible: false }}
             nav={{ ...nav, mode: "top" }}
         >
             {children}

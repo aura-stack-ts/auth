@@ -12,117 +12,260 @@ type Handlers = {
   PATCH: (req: Request) => Response | Promise<Response>
   ALL: (req: Request) => Response | Promise<Response>
   DELETE: (req: Request) => Response | Promise<Response>
+  handle: (req: Request) => Response | Promise<Response>
 }
 ```
 
-`auth.handlers` exposes the HTTP handlers that drive the OAuth 2.0 authorization and credentials sign-in flow. `GET`, `POST`, and `PATCH` are exported individually so you can mount them per-method; `ALL` is a unified handler that consolidates all three into a single entry point for routers that only accept one handler per route.
+The `handlers` object exposes the HTTP request handlers responsible for processing Aura Auth endpoints and authentication flows.
+
+Each HTTP method handler (`GET`, `POST`, `PATCH`, and `DELETE`) can be mounted individually, allowing the application to integrate Aura Auth with routers that require separate handlers for each HTTP method.
+
+The `ALL` handler provides a unified entry point for routers that support a single handler for all HTTP methods. The `handle` method also accepts a native `Request` and returns a `Response`.
+
+For a complete list of available HTTP endpoints, see the [REST API](/docs/rest-api) reference.
 
 <Callout type="info">
-  The HTTP handlers can be implemented by any runtime that supports the native `Request`/`Response` Web APIs.
+  The HTTP handlers use the native Web `Request` and `Response` APIs, making them compatible with runtimes and frameworks that
+  support these interfaces.
 </Callout>
 
-All routes below are relative to your configured [`basePath`](/docs/api-reference/createAuth#basepath) (default: `/auth`).
+### Mount HTTP Handlers
 
-### `GET /auth/signIn/:oauth`
+Mount the HTTP handlers in the application's server or API routes to process incoming requests for Aura Auth endpoints.
 
-Initiates the OAuth authorization flow, where `:oauth` is the id of the configured OAuth provider, either a built-in provider or a custom one. See [OAuth Providers](/docs/oauth) for the list of built-in providers and how to register custom ones.
+<Tabs items={["Fullstack", "Backend", "Edge"]} persist groupId="integration-id">
 
-Supports the [redirect query parameters](#optional-query-parameters).
+<Tab value="Fullstack">
 
-### `POST /auth/signIn/credentials`
+<Tabs items={["Next.js App Router", "Next.js Pages Router", "React Router v7", "TanStack Router", "Nuxt 4"]} persist groupId="framework-id">
 
-Signs in a user with a username and password. Expects a JSON payload:
+<Tab value="Next.js App Router">
 
-```json lineNumbers
-{
-  "username": "string",
-  "password": "string"
+```ts title="app/api/auth/[...aura]/route.ts" lineNumbers
+import { handlers } from "@/lib/auth"
+
+export const { GET, POST, PATCH, DELETE } = handlers
+```
+
+</Tab>
+
+<Tab value="Next.js Pages Router">
+
+```ts title="pages/api/auth/[...aura].ts" lineNumbers
+import { toHandler } from "@/lib/auth"
+
+export default toHandler
+```
+
+</Tab>
+
+<Tab value="React Router v7">
+
+```ts title="app/routes/api.auth.$.tsx" lineNumbers
+import { handlers } from "~/lib/auth"
+import type { Route } from "./+types/api.auth.$"
+
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  return handlers.GET(request)
+}
+
+export const action = async ({ request }: Route.ActionArgs) => {
+  return handlers.ALL(request)
 }
 ```
 
-Requires [`credentials.authorize`](/docs/api-reference/createAuth#credentials) to be configured, it validates the submitted credentials and returns the user profile used to create the session.
+</Tab>
 
-Supports the [redirect query parameters](#optional-query-parameters).
+<Tab value="TanStack Router">
 
-### `GET /auth/session`
+```ts title="src/routes/api/auth.$.ts" lineNumbers
+import { handlers } from "@/lib/auth"
+import { createFileRoute } from "@tanstack/react-router"
 
-Returns the current user's session as a JSON object containing the user's profile and the session expiration time. The session is created on sign-in and stored in a secure cookie.
-
-```ts lineNumbers
-export interface User {
-  sub: string
-  name?: string
-  email?: string
-  image?: string
-}
-
-export interface Session {
-  user: User
-  expires: string
-}
-```
-
-The session response filters out JWT-standard claims (`exp`, `iat`, `jti`, `nbf`) and returns only user-facing profile data.
-
-### `POST /auth/session`
-
-Updates session data from the initial OAuth profile, currently supports the `email`, `name`, and `image` fields, or any additional fields defined in [`identity.schema`](/docs/configuration/identity-schema). For programmatic updates outside of a request/response cycle, use [`api.updateSession`](/docs/api-reference/createAuth/api/updateSession) instead.
-
-### `PATCH /auth/session`
-
-Updates the current user's session. The request body follows the shape defined by [`identity.schema`](/docs/configuration/identity-schema); by default it supports `email`, `name`, and `image`:
-
-```json lineNumbers
-{
-  "user": {
-    "name": "string",
-    "email": "string",
-    "image": "string"
-  },
-  "expires": "string"
-}
-```
-
-Supports the [redirect query parameters](#optional-query-parameters).
-
-### `POST /auth/signUp`
-
-Registers a new user. No request body is required by default, though fields defined in `signUp.schema` may be included.
-
-Requires [`signUp.onCreateUser`](/docs/api-reference/createAuth#signup) to be configured, it creates the user record and returns the user profile used to create the session.
-
-Supports the [redirect query parameters](#optional-query-parameters).
-
-### `GET /auth/callback/:oauth`
-
-Handles the OAuth provider callback after the user authorizes the request. `:oauth` must match the provider id used in the original `GET /auth/signIn/:oauth` call. Expects `code` and `state` query parameters to be present, as set by the provider.
-
-For what happens internally between the initial redirect and a session being created (PKCE, state validation, token exchange), see [OAuth Authorization Flow](/docs/concepts/oauth).
-
-### `GET /auth/csrfToken`
-
-Returns a JSON object containing a CSRF token, used to protect state-changing requests (`POST`, `PATCH`) from cross-site request forgery. This token is required by [`POST /auth/signOut`](#post-authsignout).
-
-```json lineNumbers
-{
-  "csrfToken": "string"
-}
-```
-
-<Callout type="info">
-  The CSRF token is signed to guarantee its integrity, it cannot be forged or replayed with a modified value.
-</Callout>
-
-### `POST /auth/signOut`
-
-Signs out the current user and invalidates the session. Requires a signed CSRF token, submitted both as a cookie and as the `X-CSRF-Token` header, this is standard [double-submit cookie](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#double-submit-cookie-pattern) CSRF protection:
-
-```ts lineNumbers
-new Request("/auth/signOut", {
-  method: "POST",
-  headers: {
-    "X-CSRF-Token": "...",
-    Cookie: "...",
+export const Route = createFileRoute("/api/auth/$")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        return await handlers.GET(request)
+      },
+      POST: async ({ request }) => {
+        return await handlers.POST(request)
+      },
+      PATCH: async ({ request }) => {
+        return await handlers.PATCH(request)
+      },
+      DELETE: async ({ request }) => {
+        return await handlers.DELETE(request)
+      },
+    },
   },
 })
 ```
+
+</Tab>
+
+<Tab value="Nuxt 4">
+
+```ts title="server/api/auth/[...aura].ts" lineNumbers
+import { handlers } from "#shared/auth"
+
+export default defineEventHandler(async (event) => {
+  const webRequest = toWebRequest(event)
+  return await handlers.ALL(webRequest)
+})
+```
+
+</Tab>
+
+</Tabs>
+
+</Tab>
+
+<Tab value="Backend">
+
+<Tabs items={["Elysia", "Hono", "Express", "Oak"]} persist groupId="framework-id">
+
+<Tab value="Elysia">
+
+```ts title="src/index.ts" lineNumbers
+import { Elysia } from "elysia"
+import { toHandler } from "@/lib/auth"
+
+const app = new Elysia()
+
+app.all("/api/auth/*", toHandler)
+
+app.listen(3000)
+```
+
+</Tab>
+
+<Tab value="Hono">
+
+```ts title="src/index.ts" lineNumbers
+import { Hono } from "hono"
+import { toHandler, withAuth } from "@/lib/auth"
+
+const app = new Hono()
+
+app.all("/api/auth/*", toHandler)
+
+export default app
+```
+
+</Tab>
+
+<Tab value="Express">
+
+```ts title="src/index.ts" lineNumbers
+import express, { type Express } from "express"
+import { toHandler } from "@/lib/auth.js"
+
+const app: Express = express()
+
+app.use(express.json())
+app.use(express.urlencoded({ extended: true }))
+
+app.all("/api/auth/*", toHandler)
+
+app.listen(PORT)
+```
+
+</Tab>
+
+<Tab value="Oak">
+
+```ts title="src/index.ts" lineNumbers
+import { Application, Router } from "@oak/oak"
+import { toHandler } from "@/lib/auth.ts"
+
+const router = new Router()
+const app = new Application()
+
+router.all("/api/auth/(.*)", toHandler)
+
+app.use(router.routes())
+await app.listen({ port: 3000 })
+```
+
+</Tab>
+
+</Tabs>
+
+</Tab>
+
+<Tab value="Edge">
+
+<Tabs items={["Vercel Functions", "Cloudflare Workers", "Supabase Edge Functions"]} persist groupId="framework-id">
+
+<Tab value="Vercel Functions">
+
+```ts title="api/auth/index.ts" lineNumbers
+import { handlers } from "../_auth.js"
+
+export const GET = async (request: Request) => {
+  return await handlers.GET(request)
+}
+
+export const POST = async (request: Request) => {
+  return await handlers.POST(request)
+}
+
+export const PATCH = async (request: Request) => {
+  return await handlers.PATCH(request)
+}
+
+export const DELETE = async (request: Request) => {
+  return await handlers.DELETE(request)
+}
+```
+
+</Tab>
+
+<Tab value="Cloudflare Workers">
+
+```ts title="src/index.ts" lineNumbers
+import { handlers } from "./auth"
+
+export default {
+  async fetch(request): Promise<Response> {
+    const pathname = new URL(request.url).pathname
+    if (pathname === "/") {
+      return new Response("Welcome to Aura Auth Cloudflare Worker App!")
+    }
+    if (pathname.startsWith("/api/auth/")) {
+      return await handlers.ALL(request)
+    }
+    return new Response("Not Found", { status: 404 })
+  },
+} satisfies ExportedHandler<Env>
+```
+
+</Tab>
+
+<Tab value="Supabase Edge Functions">
+
+```ts title="supabase/functions/auth/index.ts" lineNumbers
+import { handlers } from "../_shared/auth.ts"
+
+import "@supabase/functions-js/edge-runtime.d.ts"
+
+Deno.serve(async (request) => {
+  const pathname = new URL(request.url).pathname
+  if (pathname === "/") {
+    return new Response("Welcome to Aura Auth Cloudflare Worker App!")
+  }
+  if (pathname.startsWith("/api/auth/")) {
+    return await handlers.ALL(request)
+  }
+  return new Response("Not Found", { status: 404 })
+})
+```
+
+</Tab>
+
+</Tabs>
+
+</Tab>
+
+</Tabs>
