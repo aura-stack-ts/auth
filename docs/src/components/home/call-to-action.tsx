@@ -34,7 +34,7 @@ export const CallToAction = () => {
                     alt="Hero Gradient Background"
                     width={1200}
                     height={800}
-                    loading="lazy"
+                    loading="eager"
                 />
             </div>
         </section>

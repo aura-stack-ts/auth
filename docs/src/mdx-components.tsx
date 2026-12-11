@@ -1,11 +1,11 @@
 import type { MDXComponents } from "mdx/types"
 import defaultMdxComponents from "fumadocs-ui/mdx"
-import { createFileSystemGeneratorCache, createGenerator } from "fumadocs-typescript"
 import { AutoTypeTable } from "fumadocs-typescript/ui"
+import { createFileSystemGeneratorCache, createGenerator } from "fumadocs-typescript"
+import * as Files from "fumadocs-ui/components/files"
 import * as TabsComponents from "fumadocs-ui/components/tabs"
 import * as StepComponents from "fumadocs-ui/components/steps"
 import * as AccordionComponents from "fumadocs-ui/components/accordion"
-import * as Files from "fumadocs-ui/components/files"
 import { Mermaid } from "@/components/mdx/mermaid"
 
 const generator = createGenerator({
@@ -23,4 +23,9 @@ export function getMDXComponents(components?: MDXComponents): MDXComponents {
         ...Files,
         ...components,
     }
+}
+
+export const useMDXComponents = getMDXComponents
+declare global {
+    type MDXProvidedComponents = ReturnType<typeof getMDXComponents>
 }

@@ -1,21 +1,21 @@
 import type { Metadata } from "next"
-import { getPageImage, getPageMarkdownUrl, source } from "@/lib/source"
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page"
 import { notFound } from "next/navigation"
 import { getMDXComponents } from "@/mdx-components"
 import { createRelativeLink } from "fumadocs-ui/mdx"
+import { type Page, getPageMarkdownUrl, source } from "@/lib/source"
 import { LLMCopyButton, ViewOptions } from "@/components/ai/page-actions"
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from 'fumadocs-ui/layouts/notebook/page';
 
 export default async function Page(props: Readonly<PageProps<"/docs/[[...slug]]">>) {
     const params = await props.params
     const page = source.getPage(params.slug)
     if (!page) notFound()
 
-    const MDX = page.data.body
+    const { body: MDX, toc } = await page.data.load()
     const markdownUrl = getPageMarkdownUrl(page).url
 
     return (
-        <DocsPage toc={page.data.toc} full={page.data.full}>
+        <DocsPage toc={toc} full={page.data.full}>
             <div className="flex flex-col gap-y-2 lg:flex-row lg:items-center lg:justify-between">
                 <DocsTitle>{page.data.title}</DocsTitle>
                 <div className="flex flex-row gap-2 items-center">
@@ -38,20 +38,39 @@ export default async function Page(props: Readonly<PageProps<"/docs/[[...slug]]"
     )
 }
 
-export async function generateStaticParams() {
-    return source.generateParams()
-}
-
 export async function generateMetadata(props: PageProps<"/docs/[[...slug]]">): Promise<Metadata> {
     const params = await props.params
     const page = source.getPage(params.slug)
     if (!page) notFound()
 
+    const image = {
+        url: getPageImageUrl(page).url,
+        width: 1200,
+        height: 630,
+    }
+
     return {
         title: page.data.title,
         description: page.data.description,
         openGraph: {
-            images: getPageImage(page).url,
+            url: page.url,
+            images: [image],
+        },
+        twitter: {
+            images: [image],
         },
     }
+}
+
+export function getPageImageUrl(page: Page) {
+    const segments = [...page.slugs, "image.webp"]
+
+    return {
+        segments,
+        url: `/og/${segments.join("/")}`,
+    }
+}
+
+export async function generateStaticParams() {
+    return source.generateParams()
 }
