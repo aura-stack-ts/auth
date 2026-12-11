@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "Aura Stack Auth API",
-    "description": "HTTP endpoints exposed by `@aura-stack/auth` under the configured `basePath` (default `/auth`). Paths below assume the default base path.",
+    "description": "HTTP endpoints exposed by `@aura-stack/auth` under the configured `basePath` (default `/auth`). All paths in this document assume the default base path.\n\n**Conventions**\n- Endpoints that mutate state require a CSRF token: call `GET /auth/csrfToken`, then send the returned value in the `X-CSRF-Token` header together with the CSRF cookie.\n- Most actions accept the `redirect` and `redirectTo` query parameters. With `redirect=true` (default) the server answers with a `302`; with `redirect=false` it answers with a JSON body.\n- Errors use a common JSON shape with a unique `code` and a human-readable `message`.",
     "version": "0.11.1",
     "license": {
       "name": "MIT",
@@ -14,10 +14,14 @@
       "url": "https://aura-stack-auth.vercel.app"
     }
   },
+  "externalDocs": {
+    "description": "Aura Stack Auth documentation",
+    "url": "https://aura-stack-auth.vercel.app"
+  },
   "servers": [
     {
       "url": "https://aura-stack-auth.vercel.app",
-      "description": "Production development"
+      "description": "Production"
     },
     {
       "url": "http://localhost:3000",
@@ -27,39 +31,39 @@
   "tags": [
     {
       "name": "CSRF",
-      "description": "CSRF token issuance for double-submit cookie protection"
+      "description": "CSRF token issuance for double-submit cookie protection."
     },
     {
       "name": "Session",
-      "description": "Session read and update endpoints"
+      "description": "Endpoints for retrieving and updating the current authenticated session."
     },
     {
       "name": "Sign In",
-      "description": "OAuth, credentials, and magic-link sign-in flows"
+      "description": "OAuth, credentials, and magic-link authentication flows."
     },
     {
       "name": "Sign Up",
-      "description": "User registration"
+      "description": "User registration."
     },
     {
       "name": "Sign Out",
-      "description": "Session revocation"
+      "description": "Session termination and revocation."
     },
     {
       "name": "OAuth Providers",
-      "description": "Connected provider status, tokens, refresh, and disconnect"
+      "description": "Endpoints for checking connected OAuth providers, retrieving and revoking provider tokens, refreshing user information, and disconnecting providers."
     },
     {
       "name": "Email Verification",
-      "description": "Send and verify email verification tokens"
+      "description": "Endpoints for sending email verification messages and verifying email addresses."
     },
     {
       "name": "Email Change",
-      "description": "Request, verify, and cancel email changes"
+      "description": "Endpoints for requesting, verifying, and cancelling email changes."
     },
     {
       "name": "Password",
-      "description": "Forgot, reset, and change password flows"
+      "description": "Password recovery, reset, and change operations."
     }
   ],
   "paths": {
@@ -68,10 +72,10 @@
         "operationId": "getCsrfToken",
         "tags": ["CSRF"],
         "summary": "Issue a CSRF token",
-        "description": "Creates or refreshes a CSRF token cookie and returns the token for use in the `X-CSRF-Token` header on mutating requests.",
+        "description": "Creates a new CSRF token or reuses an existing valid token. The token is set in the CSRF cookie and returned in the response body. Include the returned token in the `X-CSRF-Token` header when making requests to endpoints protected by CSRF validation. This endpoint may set or refresh the CSRF cookie.",
         "responses": {
           "200": {
-            "description": "CSRF token issued",
+            "description": "CSRF token issued successfully.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -81,6 +85,9 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CSRFTokenResponse"
+                },
+                "example": {
+                  "csrfToken": "Zk3p0w9Qx1r5Yb7nT2uV8aLc4DfGh6Jm0sXeRiOqNzU"
                 }
               }
             }
@@ -93,19 +100,44 @@
         "operationId": "getSession",
         "tags": ["Session"],
         "summary": "Get the current session",
-        "description": "Returns the authenticated session derived from the session cookie, or `null` when no valid session exists.",
+        "description": "Retrieves the current session using the session cookie. Returns the session when a valid session exists, or `null` when the session cookie is missing or the session is invalid. Authentication is optional for this endpoint.",
         "security": [
           {
             "sessionCookie": []
-          }
+          },
+          {}
         ],
         "responses": {
           "200": {
-            "description": "Session retrieved",
+            "description": "Session information retrieved successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/GetSessionResponse"
+                },
+                "examples": {
+                  "authenticated": {
+                    "summary": "Authenticated user",
+                    "value": {
+                      "success": true,
+                      "session": {
+                        "user": {
+                          "sub": "1234567890",
+                          "name": "Jane Doe",
+                          "email": "jane@example.com",
+                          "image": "https://example.com/avatar.png"
+                        },
+                        "expires": "2026-12-31T23:59:59.000Z"
+                      }
+                    }
+                  },
+                  "anonymous": {
+                    "summary": "No valid session",
+                    "value": {
+                      "success": true,
+                      "session": null
+                    }
+                  }
                 }
               }
             }
@@ -119,7 +151,7 @@
         "operationId": "updateSession",
         "tags": ["Session"],
         "summary": "Update the current session",
-        "description": "Updates session identity fields. Requires a valid session and CSRF token. Request body shape follows the configured identity schema (partial).",
+        "description": "Updates the identity fields stored in the current session. Requires a valid session cookie and CSRF validation. The request body accepts a partial identity payload whose fields depend on the configured identity schema.",
         "security": [
           {
             "sessionCookie": [],
@@ -141,23 +173,42 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateSessionBody"
+              },
+              "example": {
+                "user": {
+                  "name": "Jane Smith"
+                }
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Session updated without server redirect",
+            "description": "Session updated successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UpdateSessionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "session": {
+                    "user": {
+                      "sub": "1234567890",
+                      "name": "Jane Smith",
+                      "email": "jane@example.com",
+                      "image": null
+                    },
+                    "expires": "2026-12-31T23:59:59.000Z"
+                  },
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Session updated and redirected",
+            "description": "Session updated successfully. The response includes a redirect target and may also include a JSON response body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -188,7 +239,7 @@
         "operationId": "signInOAuth",
         "tags": ["Sign In"],
         "summary": "Start an OAuth sign-in flow",
-        "description": "Initiates OAuth authorization for the given provider. When `redirect` is true (default), responds with a 302 to the provider. When `redirect=false`, returns the authorization URL in JSON.",
+        "description": "Starts the OAuth authorization flow for the given provider and sets the OAuth state cookies. With `redirect=true` (default) the server answers with a `302` to the provider's authorization URL; with `redirect=false` the URL is returned in the JSON body instead. The reserved segments `credentials` and `magicLink` are handled by their own endpoints.",
         "parameters": [
           {
             "$ref": "#/components/parameters/oauth"
@@ -202,17 +253,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Authorization URL returned without redirect",
+            "description": "Authorization URL returned without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SignInResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "signInURL": "https://github.com/login/oauth/authorize?client_id=YOUR_CLIENT_ID&state=YOUR_STATE"
                 }
               }
             }
           },
           "302": {
-            "description": "Redirect to the OAuth provider authorization URL",
+            "description": "Redirect to the OAuth provider authorization URL.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -230,7 +286,7 @@
             }
           },
           "500": {
-            "description": "Sign-in failed",
+            "description": "OAuth sign-in initialization failed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -247,7 +303,7 @@
         "operationId": "signInCredentials",
         "tags": ["Sign In"],
         "summary": "Sign in with credentials",
-        "description": "Authenticates a user with username and password. Requires CSRF protection.",
+        "description": "Authenticates a user with a username and password and creates a session. Requires a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "csrfCookie": [],
@@ -268,13 +324,17 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CredentialsPayload"
+              },
+              "example": {
+                "username": "john.doe",
+                "password": "S3cure-p4ssword!"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Signed in without server redirect",
+            "description": "Authentication succeeded without a server redirect. The response sets the session cookie.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -284,12 +344,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Signed in and redirected",
+            "description": "Signed in and redirected. The session cookie is set.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -302,6 +367,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
@@ -323,7 +393,7 @@
         "operationId": "sendMagicLink",
         "tags": ["Sign In"],
         "summary": "Send a magic link",
-        "description": "Sends a passwordless sign-in link to the provided email. Requires CSRF protection.",
+        "description": "Sends a passwordless sign-in link to the given email address. Requires a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "csrfCookie": [],
@@ -344,23 +414,31 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailBody"
+              },
+              "example": {
+                "email": "john@doe.com"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Magic link sent without server redirect",
+            "description": "Magic link request processed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Magic link sent and redirected",
+            "description": "Magic link sent and redirected.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -370,6 +448,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
@@ -388,7 +471,7 @@
         "operationId": "verifyMagicLink",
         "tags": ["Sign In"],
         "summary": "Verify a magic link",
-        "description": "Consumes a magic-link token and creates a session on success.",
+        "description": "Consumes the one-time token received by email and creates a session on success. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "parameters": [
           {
             "$ref": "#/components/parameters/token"
@@ -402,7 +485,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Magic link verified without server redirect",
+            "description": "Magic link verified successfully without a server redirect. The response sets the session cookie.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -412,12 +495,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Magic link verified and redirected",
+            "description": "Magic link verified and redirected. The session cookie is set.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -430,6 +518,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
@@ -448,7 +541,7 @@
         "operationId": "oauthCallback",
         "tags": ["Sign In"],
         "summary": "OAuth authorization callback",
-        "description": "Handles the OAuth provider callback with `code` and `state`, exchanges tokens, and establishes a session.",
+        "description": "Redirect URI called by the OAuth provider. Validates `state`, exchanges `code` for tokens, fetches the user profile and establishes the session. This endpoint is meant to be reached by the provider's redirect, not called directly.",
         "parameters": [
           {
             "$ref": "#/components/parameters/oauth"
@@ -457,7 +550,7 @@
             "name": "code",
             "in": "query",
             "required": true,
-            "description": "Authorization code returned by the OAuth provider",
+            "description": "Authorization code returned by the OAuth provider.",
             "schema": {
               "type": "string",
               "minLength": 32
@@ -467,7 +560,7 @@
             "name": "state",
             "in": "query",
             "required": true,
-            "description": "OAuth state value used for CSRF/state verification",
+            "description": "State value issued at sign-in, used to verify the request (CSRF protection for the OAuth flow).",
             "schema": {
               "type": "string",
               "minLength": 32
@@ -476,7 +569,7 @@
         ],
         "responses": {
           "302": {
-            "description": "OAuth callback succeeded and redirected",
+            "description": "OAuth callback processed successfully and the server issued a redirect. The response may also include a JSON body and sets the session cookie.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -492,9 +585,12 @@
                   "properties": {
                     "success": {
                       "type": "boolean",
-                      "description": "Whether the operation was success or not."
+                      "description": "Indicates whether the operation succeeded."
                     }
                   }
+                },
+                "example": {
+                  "success": true
                 }
               }
             }
@@ -510,7 +606,7 @@
         "operationId": "signUp",
         "tags": ["Sign Up"],
         "summary": "Create a user account",
-        "description": "Registers a new user using the configured sign-up schema and `onCreateUser` callback. Requires CSRF protection.",
+        "description": "Registers a new user. The body is validated against the configured sign-up schema and the `onCreateUser` callback is invoked. Requires a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "csrfCookie": [],
@@ -531,13 +627,18 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/SignUpBody"
+              },
+              "example": {
+                "name": "Jane Doe",
+                "email": "jane@example.com",
+                "password": "S3cure-p4ssword!"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Signed up without server redirect",
+            "description": "Registration succeeded without a server redirect. The response may set the session cookie.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -547,12 +648,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Signed up and redirected",
+            "description": "Signed up and redirected. The session cookie is set.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -565,6 +671,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
@@ -583,7 +694,7 @@
         "operationId": "signOut",
         "tags": ["Sign Out"],
         "summary": "Sign out the current session",
-        "description": "Destroys the current session. Requires a valid session and CSRF token. Inspired by RFC 7009 token revocation semantics for session tokens.",
+        "description": "Destroys the current session and clears the session cookie. Requires a valid session and a CSRF token. Modeled after the RFC 7009 token revocation semantics (`token_type_hint`). The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "sessionCookie": [],
@@ -596,7 +707,7 @@
             "name": "token_type_hint",
             "in": "query",
             "required": true,
-            "description": "Must be `session_token`",
+            "description": "Token type being revoked. Must be `session_token`.",
             "schema": {
               "type": "string",
               "enum": ["session_token"]
@@ -609,9 +720,10 @@
             "$ref": "#/components/parameters/redirectTo"
           }
         ],
+
         "responses": {
           "200": {
-            "description": "Signed out without server redirect (non-default success status may be 202)",
+            "description": "Signed out without a server redirect.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -621,12 +733,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "202": {
-            "description": "Signed out successfully without redirect",
+            "description": "Signed out without a server redirect. Alternative success status, returned instead of `200` when the server is configured to use it.",
             "headers": {
               "Set-Cookie": {
                 "$ref": "#/components/headers/SetCookie"
@@ -636,12 +753,17 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Signed out and redirected",
+            "description": "Session terminated and the server issued a redirect. The response may also include a JSON body and clears the session cookie.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -654,6 +776,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -675,7 +802,7 @@
         "operationId": "isProviderConnected",
         "tags": ["OAuth Providers"],
         "summary": "Check whether an OAuth provider is connected",
-        "description": "Returns whether the current session has a linked account for the given OAuth provider.",
+        "description": "Checks whether the current session has an account linked to the specified OAuth provider. This endpoint requires an authenticated session.",
         "security": [
           {
             "sessionCookie": []
@@ -691,11 +818,15 @@
         ],
         "responses": {
           "200": {
-            "description": "Connection status returned",
+            "description": "Provider connection status retrieved successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProviderConnectedResponse"
+                },
+                "example": {
+                  "success": true,
+                  "connected": true
                 }
               }
             }
@@ -712,7 +843,7 @@
         "operationId": "disconnectProvider",
         "tags": ["OAuth Providers"],
         "summary": "Disconnect an OAuth provider",
-        "description": "Revokes provider tokens when supported and unlinks the provider from the current session. Requires CSRF protection.",
+        "description": "Disconnects the specified OAuth provider from the current session. Provider tokens are revoked when supported by the provider. Requires an authenticated session and CSRF validation.",
         "security": [
           {
             "sessionCookie": [],
@@ -727,11 +858,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Provider disconnected",
+            "description": "Provider disconnected successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuccessResponse"
+                },
+                "example": {
+                  "success": true
                 }
               }
             }
@@ -753,7 +887,7 @@
         "operationId": "getProviderTokens",
         "tags": ["OAuth Providers"],
         "summary": "Get OAuth provider tokens",
-        "description": "Returns the stored OAuth token payload for the given provider linked to the current session.",
+        "description": "Returns the stored OAuth token payload of the provider linked to the current session. The response contains sensitive credentials: never expose it to untrusted clients or logs.",
         "security": [
           {
             "sessionCookie": []
@@ -766,11 +900,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Provider tokens returned",
+            "description": "Provider tokens retrieved successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProviderTokensResponse"
+                },
+                "example": {
+                  "success": true,
+                  "tokens": {
+                    "accessToken": "gho_xxxxxxxxxxxxxxxxxxxx",
+                    "accessTokenExpiresAt": 987654321,
+                    "tokenType": "bearer",
+                    "scopes": ["read:user", "user:email"],
+                    "issuer": "https://github.com",
+                    "issuedAt": 123456789
+                  }
                 }
               }
             }
@@ -789,7 +934,7 @@
         "operationId": "revokeProviderTokens",
         "tags": ["OAuth Providers"],
         "summary": "Revoke OAuth provider tokens",
-        "description": "Revokes the provider tokens for the linked account without necessarily disconnecting the provider. Requires CSRF protection.",
+        "description": "Revokes the OAuth tokens associated with the specified provider. Revoking tokens does not necessarily disconnect the provider account. Requires an authenticated session and CSRF validation.",
         "security": [
           {
             "sessionCookie": [],
@@ -804,11 +949,14 @@
         ],
         "responses": {
           "200": {
-            "description": "Tokens revoked",
+            "description": "Provider tokens revoked successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SuccessResponse"
+                },
+                "example": {
+                  "success": true
                 }
               }
             }
@@ -830,7 +978,7 @@
         "operationId": "refreshProviderUserInfo",
         "tags": ["OAuth Providers"],
         "summary": "Refresh user info from an OAuth provider",
-        "description": "Fetches the latest provider profile and updates the current session. Requires CSRF protection.",
+        "description": "Fetches the latest user profile from the specified OAuth provider and updates the current session with the returned information. Requires an authenticated session and CSRF validation.",
         "security": [
           {
             "sessionCookie": [],
@@ -845,11 +993,23 @@
         ],
         "responses": {
           "200": {
-            "description": "User info refreshed",
+            "description": "Provider user information refreshed successfully.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RefreshUserInfoResponse"
+                },
+                "example": {
+                  "success": true,
+                  "session": {
+                    "user": {
+                      "sub": "1234567890",
+                      "name": "Jane Doe",
+                      "email": "jane@example.com",
+                      "image": "https://example.com/avatar.png"
+                    },
+                    "expires": "2026-12-31T23:59:59.000Z"
+                  }
                 }
               }
             }
@@ -871,7 +1031,7 @@
         "operationId": "sendVerificationEmail",
         "tags": ["Email Verification"],
         "summary": "Send an email verification message",
-        "description": "Sends a verification email to the given address. Requires CSRF protection.",
+        "description": "Sends an email containing a one-time verification link to the given address. Requires a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "csrfCookie": [],
@@ -892,23 +1052,31 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailBody"
+              },
+              "example": {
+                "email": "jane@example.com"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Verification email sent without server redirect",
+            "description": "Verification email request processed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Verification email sent and redirected",
+            "description": "Verification email request processed successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -918,6 +1086,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -936,7 +1109,7 @@
         "operationId": "verifyEmail",
         "tags": ["Email Verification"],
         "summary": "Verify an email address",
-        "description": "Consumes an email verification token and marks the email as verified.",
+        "description": "Consumes the one-time verification token and marks the email address as verified. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "parameters": [
           {
             "$ref": "#/components/parameters/token"
@@ -950,17 +1123,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Email verified without server redirect",
+            "description": "Email address verified successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": null
                 }
               }
             }
           },
           "302": {
-            "description": "Email verified and redirected",
+            "description": "Email address verified successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -970,6 +1148,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
@@ -988,7 +1171,7 @@
         "operationId": "changeEmail",
         "tags": ["Email Change"],
         "summary": "Request an email change",
-        "description": "Starts an email change flow for the authenticated user. Requires session and CSRF protection.",
+        "description": "Starts the email change flow for the authenticated user. The current password is required and a verification message is sent to the new address. Requires a session and a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "sessionCookie": [],
@@ -1010,23 +1193,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangeEmailBody"
+              },
+              "example": {
+                "currentPassword": "S3cure-p4ssword!",
+                "newEmail": "jane.new@example.com"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Email change requested without server redirect",
+            "description": "Email change request processed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Email change requested and redirected",
+            "description": "Email change request processed successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1036,6 +1228,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1057,7 +1254,7 @@
         "operationId": "verifyEmailChange",
         "tags": ["Email Change"],
         "summary": "Verify an email change",
-        "description": "Completes an email change using the verification token. Requires CSRF protection.",
+        "description": "Completes the email change using the one-time token sent to the new address. Requires a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "csrfCookie": [],
@@ -1077,17 +1274,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Email change verified without server redirect",
+            "description": "Email change completed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Email change verified and redirected",
+            "description": "Email change completed successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1097,6 +1299,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1105,7 +1312,7 @@
             "$ref": "#/components/responses/Error"
           },
           "401": {
-            "description": "Invalid or expired email change token",
+            "description": "The email change token is invalid or expired.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1130,7 +1337,7 @@
         "operationId": "cancelEmailChange",
         "tags": ["Email Change"],
         "summary": "Cancel a pending email change",
-        "description": "Cancels a pending email change for the authenticated user. Requires session and CSRF protection. An optional token may be supplied.",
+        "description": "Cancels the pending email change of the authenticated user. Requires a session and a CSRF token. The email change token may optionally be supplied. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "sessionCookie": [],
@@ -1143,7 +1350,7 @@
             "name": "token",
             "in": "query",
             "required": false,
-            "description": "Optional email-change token (minimum 32 characters when provided)",
+            "description": "Email change cancellation token. When provided, it is used to identify the pending email change without requiring the authenticated-session cancellation flow.",
             "schema": {
               "type": "string",
               "minLength": 32
@@ -1158,17 +1365,22 @@
         ],
         "responses": {
           "200": {
-            "description": "Email change cancelled without server redirect",
+            "description": "Email change cancelled successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Email change cancelled and redirected",
+            "description": "Email change cancelled successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1178,6 +1390,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1202,7 +1419,7 @@
         "operationId": "forgotPassword",
         "tags": ["Password"],
         "summary": "Request a password reset",
-        "description": "Starts a password reset flow for the given email address.",
+        "description": "Starts the password reset flow by sending a reset link to the given email address. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "parameters": [
           {
             "$ref": "#/components/parameters/redirect"
@@ -1217,23 +1434,31 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/EmailBody"
+              },
+              "example": {
+                "email": "jane@example.com"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Password reset requested without server redirect",
+            "description": "Password recovery request processed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Password reset requested and redirected",
+            "description": "Password recovery request processed successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1243,6 +1468,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1258,7 +1488,7 @@
         "operationId": "resetPassword",
         "tags": ["Password"],
         "summary": "Reset a password",
-        "description": "Resets the password using a valid reset token.",
+        "description": "Sets a new password using the one-time token received by email. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "parameters": [
           {
             "$ref": "#/components/parameters/redirect"
@@ -1273,23 +1503,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ResetPasswordBody"
+              },
+              "example": {
+                "token": "d41d8cd98f00b204e9800998ecf8427ed41d8cd98f00b204",
+                "newPassword": "N3w-S3cure-p4ssword!"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Password reset without server redirect",
+            "description": "Password reset successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Password reset and redirected",
+            "description": "Password reset successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1299,6 +1538,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1307,7 +1551,7 @@
             "$ref": "#/components/responses/Error"
           },
           "422": {
-            "description": "Invalid or expired reset password token",
+            "description": "The password reset token is invalid or expired.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1316,7 +1560,7 @@
                 "example": {
                   "type": "VALIDATION",
                   "code": "INVALID_RESET_PASSWORD_TOKEN",
-                  "message": "Invalid or expired reset password token"
+                  "message": "Invalid or expired reset password token."
                 }
               }
             }
@@ -1329,10 +1573,11 @@
         "operationId": "changePassword",
         "tags": ["Password"],
         "summary": "Change the current password",
-        "description": "Changes the password for the authenticated user. Requires session and CSRF protection.",
+        "description": "Changes the password of the authenticated user. Requires a session and a CSRF token. The `redirect` and `redirectTo` query parameters control whether the server answers with a redirect.",
         "security": [
           {
             "sessionCookie": [],
+            "csrfCookie": [],
             "csrfHeader": []
           }
         ],
@@ -1350,23 +1595,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/ChangePasswordBody"
+              },
+              "example": {
+                "currentPassword": "S3cure-p4ssword!",
+                "newPassword": "N3w-S3cure-p4ssword!"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Password changed without server redirect",
+            "description": "Password changed successfully without a server redirect.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": false,
+                  "redirectURL": "/dashboard"
                 }
               }
             }
           },
           "302": {
-            "description": "Password changed and redirected",
+            "description": "Password changed successfully and the server issued a redirect. The response may also include a JSON body.",
             "headers": {
               "Location": {
                 "$ref": "#/components/headers/Location"
@@ -1376,6 +1630,11 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RedirectActionResponse"
+                },
+                "example": {
+                  "success": true,
+                  "redirect": true,
+                  "redirectURL": null
                 }
               }
             }
@@ -1399,13 +1658,13 @@
         "type": "apiKey",
         "in": "cookie",
         "name": "aura-auth.session_token",
-        "description": "Session cookie issued by Aura Stack Auth. The exact cookie name is configurable. For production development add `__Secure-` prefix."
+        "description": "Session cookie issued by Aura Stack Auth. The cookie name is configurable. In production (HTTPS) it is prefixed with `__Secure-`."
       },
       "csrfCookie": {
         "type": "apiKey",
         "in": "cookie",
         "name": "aura-auth.csrf_token",
-        "description": "CSRF cookie issued to complete the Double-submit CSRF token validation. It's compared against 'X-CSRF-Token' header. For production development add `__Host-` prefix."
+        "description": "CSRF cookie used for double-submit validation; its value is compared against the `X-CSRF-Token` header. In production (HTTPS) it is prefixed with `__Host-`."
       },
       "csrfHeader": {
         "type": "apiKey",
@@ -1419,9 +1678,10 @@
         "name": "oauth",
         "in": "path",
         "required": true,
-        "description": "Configured OAuth provider id (for example `github`, `google`, or a custom provider id).",
+        "description": "Configured OAuth provider id.",
         "schema": {
           "type": "string",
+          "minLength": 1,
           "enum": [
             "atlassian",
             "authentik",
@@ -1453,7 +1713,7 @@
         "name": "redirect",
         "in": "query",
         "required": false,
-        "description": "Whether the server should redirect on success. Defaults to `true`.",
+        "description": "Whether the server should answer with a redirect on success. Defaults to `true`.",
         "schema": {
           "type": "boolean",
           "default": true
@@ -1463,10 +1723,11 @@
         "name": "redirectTo",
         "in": "query",
         "required": false,
-        "description": "Trusted relative or absolute redirect target used when redirects are enabled.",
+        "description": "Relative path or absolute URL to redirect to when redirects are enabled. It must point to a trusted origin.",
         "schema": {
           "type": "string"
-        }
+        },
+        "example": "/dashboard"
       },
       "token": {
         "name": "token",
@@ -1479,10 +1740,10 @@
         }
       },
       "oauthAccessToken": {
-        "in": "header",
-        "required": false,
         "name": "aura-auth.access_token.{oauth}",
-        "description": " Optional cookie containing the OAuth tokens obtained from signing in to the third-party service. For production development add `__Host-` prefix.",
+        "in": "cookie",
+        "required": false,
+        "description": "Optional cookie holding the OAuth tokens obtained from the third-party provider. Replace `{oauth}` in the cookie name with the provider id (for example `aura-auth.access_token.github`). In production (HTTPS) it is prefixed with `__Host-`.",
         "schema": {
           "type": "string"
         }
@@ -1490,14 +1751,14 @@
     },
     "headers": {
       "Location": {
-        "description": "Redirect target when the action responds with a redirect status.",
+        "description": "Redirect target, present when the endpoint answers with a redirect status.",
         "schema": {
           "type": "string",
           "format": "uri"
         }
       },
       "SetCookie": {
-        "description": "Session, CSRF, or OAuth state cookies set by the endpoint.",
+        "description": "Session, CSRF or OAuth state cookies set by the endpoint.",
         "schema": {
           "type": "string"
         }
@@ -1510,11 +1771,11 @@
         "properties": {
           "code": {
             "type": "string",
-            "description": "Unique error code."
+            "description": "Unique error code identifying the failure."
           },
           "message": {
             "type": "string",
-            "description": "Message about the error."
+            "description": "Human-readable description of the error."
           }
         }
       },
@@ -1524,39 +1785,52 @@
         "properties": {
           "type": {
             "type": "string",
-            "enum": ["VALIDATION"]
+            "enum": ["VALIDATION"],
+            "description": "Error category."
           },
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "Validation error code."
           },
           "message": {
-            "type": "string"
+            "type": "string",
+            "description": "Human-readable validation error message."
           }
         }
       },
       "User": {
         "type": "object",
-        "description": "Default identity shape. Custom identity schemas may add or replace fields.",
+        "description": "Default user identity shape. Applications may define a custom identity schema that adds or replaces fields.",
         "required": ["sub"],
         "properties": {
           "sub": {
-            "type": "string"
+            "type": "string",
+            "description": "Unique user identifier."
           },
           "name": {
             "type": "string",
+            "description": "Display name.",
             "nullable": true
           },
           "image": {
             "type": "string",
+            "description": "Avatar image URL.",
             "nullable": true
           },
           "email": {
             "type": "string",
+            "description": "Email address.",
             "format": "email",
             "nullable": true
           }
         },
-        "additionalProperties": true
+        "additionalProperties": true,
+        "example": {
+          "sub": "1234567890",
+          "name": "Jane Doe",
+          "email": "jane@example.com",
+          "image": "https://example.com/avatar.png"
+        }
       },
       "Session": {
         "type": "object",
@@ -1567,6 +1841,7 @@
           },
           "expires": {
             "type": "string",
+            "description": "Session expiration date (ISO 8601).",
             "format": "date-time"
           }
         }
@@ -1576,37 +1851,47 @@
         "required": ["accessToken", "scopes", "issuedAt"],
         "properties": {
           "accessToken": {
-            "type": "string"
+            "type": "string",
+            "description": "OAuth access token."
           },
           "accessTokenExpiresAt": {
-            "type": "number"
+            "type": "number",
+            "description": "Access token expiration timestamp."
           },
           "refreshToken": {
-            "type": "string"
+            "type": "string",
+            "description": "OAuth refresh token, when issued by the provider."
           },
           "refreshTokenExpiresAt": {
-            "type": "number"
+            "type": "number",
+            "description": "Refresh token expiration timestamp."
           },
           "idToken": {
-            "type": "string"
+            "type": "string",
+            "description": "OpenID Connect ID token, when issued by the provider."
           },
           "tokenType": {
-            "type": "string"
+            "type": "string",
+            "description": "Token type, for example `bearer`."
           },
           "scopes": {
             "type": "array",
             "items": {
               "type": "string"
-            }
+            },
+            "description": "Scopes granted by the provider."
           },
           "issuer": {
-            "type": "string"
+            "type": "string",
+            "description": "Issuer of the tokens."
           },
           "issuedAt": {
-            "type": "number"
+            "type": "number",
+            "description": "Timestamp at which the tokens were issued."
           },
           "expiresAt": {
             "type": "number",
+            "description": "Deprecated. Use `accessTokenExpiresAt` instead.",
             "deprecated": true
           }
         }
@@ -1614,10 +1899,11 @@
       "CSRFTokenResponse": {
         "type": "object",
         "required": ["csrfToken"],
-        "description": "Random secret value of 32 bytes to prevent Cross-Site Request Forgery attacks",
+        "description": "Random 32-byte secret used to prevent Cross-Site Request Forgery attacks.",
         "properties": {
           "csrfToken": {
-            "type": "string"
+            "type": "string",
+            "description": "Signed CSRF token to be sent in the `X-CSRF-Token` request header together with the CSRF cookie."
           }
         }
       },
@@ -1627,7 +1913,7 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "Defines whether the operation was success or not"
+            "description": "Indicates whether the operation succeeded."
           },
           "session": {
             "allOf": [
@@ -1636,31 +1922,35 @@
               }
             ],
             "nullable": true,
-            "description": "Destructured session data, otherwise null (for not present token or invalid session)"
+            "description": "Session data when a valid session exists; otherwise `null`, including when the session cookie is absent or invalid."
           }
         }
       },
       "UpdateSessionBody": {
         "type": "object",
-        "description": "Partial identity payload. Exact fields depend on the configured identity schema.",
+        "description": "Partial identity payload. The accepted fields depend on the identity schema configured by the application.",
         "properties": {
           "user": {
             "type": "object",
-            "description": "User fields defined by the identity schema",
+            "description": "User identity fields defined by the configured identity schema.",
             "properties": {
               "sub": {
-                "type": "string"
+                "type": "string",
+                "description": "Unique user identifier."
               },
               "name": {
                 "type": "string",
+                "description": "Display name.",
                 "nullable": true
               },
               "image": {
                 "type": "string",
+                "description": "Avatar image URL.",
                 "nullable": true
               },
               "email": {
                 "type": "string",
+                "description": "Email address.",
                 "format": "email",
                 "nullable": true
               }
@@ -1669,7 +1959,8 @@
           },
           "expires": {
             "type": "string",
-            "description": "String date in ISO format."
+            "description": "New expiration date (ISO 8601).",
+            "format": "date-time"
           }
         }
       },
@@ -1689,10 +1980,12 @@
             "nullable": true
           },
           "redirect": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the server performed a redirect."
           },
           "redirectURL": {
             "type": "string",
+            "description": "Redirect target, or `null` when no redirect was performed.",
             "nullable": true
           }
         }
@@ -1703,17 +1996,17 @@
         "properties": {
           "success": {
             "type": "boolean",
-            "description": "Whether the operation was success or not."
+            "description": "Indicates whether the operation succeeded."
           },
           "redirect": {
             "type": "boolean",
-            "description": "Returns 'true' if the redirection could be performed, otherwise returns false"
+            "description": "Indicates whether the server performed the redirect."
           },
           "signInURL": {
             "type": "string",
             "format": "uri",
             "nullable": true,
-            "description": "Returns URL to redirect, between the mounted server or authorization server of the third-party service."
+            "description": "Authorization URL generated for the OAuth flow. Depending on the flow, this may be a URL handled by the application or by the third-party authorization server."
           }
         }
       },
@@ -1737,13 +2030,16 @@
         "required": ["success", "redirect", "redirectURL"],
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the operation succeeded."
           },
           "redirect": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the server performed a redirect."
           },
           "redirectURL": {
             "type": "string",
+            "description": "Redirect target, or `null` when no redirect was performed.",
             "nullable": true
           }
         }
@@ -1762,10 +2058,12 @@
         "required": ["username", "password"],
         "properties": {
           "username": {
-            "type": "string"
+            "type": "string",
+            "description": "Account username."
           },
           "password": {
             "type": "string",
+            "description": "Account password.",
             "format": "password"
           }
         }
@@ -1776,13 +2074,14 @@
         "properties": {
           "email": {
             "type": "string",
+            "description": "Target email address.",
             "format": "email"
           }
         }
       },
       "SignUpBody": {
         "type": "object",
-        "description": "Request body validated by the configured sign-up schema.",
+        "description": "Request body validated by the sign-up schema configured by the application.",
         "additionalProperties": true
       },
       "ProviderConnectedResponse": {
@@ -1790,10 +2089,12 @@
         "required": ["success", "connected"],
         "properties": {
           "success": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the operation succeeded."
           },
           "connected": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Whether the provider is linked to the current session."
           }
         }
       },
@@ -1810,7 +2111,8 @@
                 "$ref": "#/components/schemas/OAuthTokenPayload"
               }
             ],
-            "nullable": true
+            "nullable": true,
+            "description": "Stored OAuth tokens, or `null` if none exist."
           }
         }
       },
@@ -1824,7 +2126,8 @@
           "session": {
             "type": "object",
             "nullable": true,
-            "additionalProperties": true
+            "additionalProperties": true,
+            "description": "Updated session data."
           }
         }
       },
@@ -1834,11 +2137,13 @@
         "properties": {
           "currentPassword": {
             "type": "string",
+            "description": "Current account password, used to confirm identity.",
             "format": "password",
             "minLength": 1
           },
           "newEmail": {
             "type": "string",
+            "description": "New email address.",
             "format": "email"
           }
         }
@@ -1849,10 +2154,12 @@
         "properties": {
           "token": {
             "type": "string",
+            "description": "One-time reset token received by email (minimum 32 characters).",
             "minLength": 32
           },
           "newPassword": {
             "type": "string",
+            "description": "New password.",
             "format": "password",
             "minLength": 1
           }
@@ -1864,11 +2171,13 @@
         "properties": {
           "currentPassword": {
             "type": "string",
+            "description": "Current password.",
             "format": "password",
             "minLength": 1
           },
           "newPassword": {
             "type": "string",
+            "description": "New password.",
             "format": "password",
             "minLength": 1
           }
@@ -1877,7 +2186,7 @@
     },
     "responses": {
       "Error": {
-        "description": "Request failed",
+        "description": "Request failed.",
         "content": {
           "application/json": {
             "schema": {
@@ -1885,7 +2194,8 @@
               "properties": {
                 "success": {
                   "type": "boolean",
-                  "enum": [false]
+                  "enum": [false],
+                  "description": "Always `false` for failed requests."
                 },
                 "error": {
                   "$ref": "#/components/schemas/ErrorBody"
@@ -1896,7 +2206,7 @@
         }
       },
       "ValidationTokenError": {
-        "description": "Invalid or expired verification token",
+        "description": "The supplied verification token is invalid, expired, or cannot be validated.",
         "content": {
           "application/json": {
             "schema": {
@@ -1905,7 +2215,7 @@
             "example": {
               "type": "VALIDATION",
               "code": "INVALID_VERIFICATION_TOKEN",
-              "message": "Invalid or expired verification token"
+              "message": "Invalid or expired verification token."
             }
           }
         }
