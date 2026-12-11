@@ -1,4 +1,5 @@
 import { defineDocs } from "fumadocs-mdx/macro"
+import { openapi } from "@/lib/openapi"
 import { type InferPageType, loader } from "fumadocs-core/source"
 import { pageSchema, metaSchema } from "fumadocs-core/source/schema"
 import { lucideIconsPlugin } from "fumadocs-core/source/lucide-icons"
@@ -13,11 +14,31 @@ const docs = defineDocs({
     },
 })
 
-export const source = loader({
-    baseUrl: "/docs",
-    source: docs.toFumadocsSource(),
-    plugins: [lucideIconsPlugin()],
-})
+export const source = loader(
+    {
+        docs: docs.toFumadocsSource(),
+        openapi: await openapi.staticSource({
+            baseDir: "rest-api/(generated)",
+            per: "operation",
+            groupBy: "tag",
+            meta: {
+                folderStyle: "separator",
+            },
+        }),
+    },
+    {
+        baseUrl: "/docs",
+        plugins: [openapi.loaderPlugin(), lucideIconsPlugin()],
+    }
+)
+
+const pages = source.getPages()
+
+pages
+    .filter((nose) => nose.data.title?.includes("rest-api"))
+    .map((nose) => {
+        console.log(nose.data.title, nose.path)
+    })
 
 export type Page = (typeof source)["$inferPage"]
 

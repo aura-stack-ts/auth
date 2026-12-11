@@ -1,0 +1,1823 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Aura Stack Auth API",
+    "description": "HTTP endpoints exposed by `@aura-stack/auth` under the configured `basePath` (default `/auth`). Paths below assume the default base path.",
+    "version": "0.11.1",
+    "license": {
+      "name": "MIT",
+      "url": "https://opensource.org/licenses/MIT"
+    },
+    "contact": {
+      "name": "Aura Stack",
+      "email": "aurastackjs@gmail.com",
+      "url": "https://aura-stack-auth.vercel.app"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Local development"
+    }
+  ],
+  "tags": [
+    {
+      "name": "CSRF",
+      "description": "CSRF token issuance for double-submit cookie protection"
+    },
+    {
+      "name": "Session",
+      "description": "Session read and update endpoints"
+    },
+    {
+      "name": "Sign In",
+      "description": "OAuth, credentials, and magic-link sign-in flows"
+    },
+    {
+      "name": "Sign Up",
+      "description": "User registration"
+    },
+    {
+      "name": "Sign Out",
+      "description": "Session revocation"
+    },
+    {
+      "name": "OAuth Providers",
+      "description": "Connected provider status, tokens, refresh, and disconnect"
+    },
+    {
+      "name": "Email Verification",
+      "description": "Send and verify email verification tokens"
+    },
+    {
+      "name": "Email Change",
+      "description": "Request, verify, and cancel email changes"
+    },
+    {
+      "name": "Password",
+      "description": "Forgot, reset, and change password flows"
+    }
+  ],
+  "paths": {
+    "/auth/csrfToken": {
+      "get": {
+        "operationId": "getCsrfToken",
+        "tags": ["CSRF"],
+        "summary": "Issue a CSRF token",
+        "description": "Creates or refreshes a CSRF token cookie and returns the token for use in the `X-CSRF-Token` header on mutating requests.",
+        "responses": {
+          "200": {
+            "description": "CSRF token issued",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CSRFTokenResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/session": {
+      "get": {
+        "operationId": "getSession",
+        "tags": ["Session"],
+        "summary": "Get the current session",
+        "description": "Returns the authenticated session derived from the session cookie, or `null` when no valid session exists.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Session retrieved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSession",
+        "tags": ["Session"],
+        "summary": "Update the current session",
+        "description": "Updates session identity fields. Requires a valid session and CSRF token. Request body shape follows the configured identity schema (partial).",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSessionBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Session updated without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSessionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Session updated and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/signIn/{oauth}": {
+      "get": {
+        "operationId": "signInOAuth",
+        "tags": ["Sign In"],
+        "summary": "Start an OAuth sign-in flow",
+        "description": "Initiates OAuth authorization for the given provider. When `redirect` is true (default), responds with a 302 to the provider. When `redirect=false`, returns the authorization URL in JSON.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Authorization URL returned without redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Redirect to the OAuth provider authorization URL",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Sign-in failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/signIn/credentials": {
+      "post": {
+        "operationId": "signInCredentials",
+        "tags": ["Sign In"],
+        "summary": "Sign in with credentials",
+        "description": "Authenticates a user with username and password. Requires CSRF protection.",
+        "security": [
+          {
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CredentialsPayload"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in without server redirect",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Signed in and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/signIn/magicLink": {
+      "post": {
+        "operationId": "sendMagicLink",
+        "tags": ["Sign In"],
+        "summary": "Send a magic link",
+        "description": "Sends a passwordless sign-in link to the provided email. Requires CSRF protection.",
+        "security": [
+          {
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Magic link sent without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Magic link sent and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/signIn/magicLink/verify": {
+      "get": {
+        "operationId": "verifyMagicLink",
+        "tags": ["Sign In"],
+        "summary": "Verify a magic link",
+        "description": "Consumes a magic-link token and creates a session on success.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/token"
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Magic link verified without server redirect",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Magic link verified and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationTokenError"
+          }
+        }
+      }
+    },
+    "/auth/callback/{oauth}": {
+      "get": {
+        "operationId": "oauthCallback",
+        "tags": ["Sign In"],
+        "summary": "OAuth authorization callback",
+        "description": "Handles the OAuth provider callback with `code` and `state`, exchanges tokens, and establishes a session.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "description": "Authorization code returned by the OAuth provider",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": true,
+            "description": "OAuth state value used for CSRF/state verification",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "OAuth callback succeeded and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/signUp": {
+      "post": {
+        "operationId": "signUp",
+        "tags": ["Sign Up"],
+        "summary": "Create a user account",
+        "description": "Registers a new user using the configured sign-up schema and `onCreateUser` callback. Requires CSRF protection.",
+        "security": [
+          {
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignUpBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed up without server redirect",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Signed up and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/signOut": {
+      "post": {
+        "operationId": "signOut",
+        "tags": ["Sign Out"],
+        "summary": "Sign out the current session",
+        "description": "Destroys the current session. Requires a valid session and CSRF token. Inspired by RFC 7009 token revocation semantics for session tokens.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token_type_hint",
+            "in": "query",
+            "required": true,
+            "description": "Must be `session_token`",
+            "schema": {
+              "type": "string",
+              "enum": ["session_token"]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Signed out without server redirect (non-default success status may be 202)",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Signed out successfully without redirect",
+            "headers": {
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Signed out and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              },
+              "Set-Cookie": {
+                "$ref": "#/components/headers/SetCookie"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/providers/{oauth}": {
+      "get": {
+        "operationId": "isProviderConnected",
+        "tags": ["OAuth Providers"],
+        "summary": "Check whether an OAuth provider is connected",
+        "description": "Returns whether the current session has a linked account for the given OAuth provider.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Connection status returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderConnectedResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "disconnectProvider",
+        "tags": ["OAuth Providers"],
+        "summary": "Disconnect an OAuth provider",
+        "description": "Revokes provider tokens when supported and unlinks the provider from the current session. Requires CSRF protection.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider disconnected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/providers/{oauth}/tokens": {
+      "get": {
+        "operationId": "getProviderTokens",
+        "tags": ["OAuth Providers"],
+        "summary": "Get OAuth provider tokens",
+        "description": "Returns the stored OAuth token payload for the given provider linked to the current session.",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Provider tokens returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderTokensResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/providers/{oauth}/tokens/revoke": {
+      "post": {
+        "operationId": "revokeProviderTokens",
+        "tags": ["OAuth Providers"],
+        "summary": "Revoke OAuth provider tokens",
+        "description": "Revokes the provider tokens for the linked account without necessarily disconnecting the provider. Requires CSRF protection.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Tokens revoked",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuccessResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/providers/{oauth}/user/refresh": {
+      "post": {
+        "operationId": "refreshProviderUserInfo",
+        "tags": ["OAuth Providers"],
+        "summary": "Refresh user info from an OAuth provider",
+        "description": "Fetches the latest provider profile and updates the current session. Requires CSRF protection.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/oauth"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User info refreshed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefreshUserInfoResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/emailVerification/send": {
+      "post": {
+        "operationId": "sendVerificationEmail",
+        "tags": ["Email Verification"],
+        "summary": "Send an email verification message",
+        "description": "Sends a verification email to the given address. Requires CSRF protection.",
+        "security": [
+          {
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification email sent without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Verification email sent and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/emailVerification/verify": {
+      "get": {
+        "operationId": "verifyEmail",
+        "tags": ["Email Verification"],
+        "summary": "Verify an email address",
+        "description": "Consumes an email verification token and marks the email as verified.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/token"
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email verified without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Email verified and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationTokenError"
+          }
+        }
+      }
+    },
+    "/auth/email/change": {
+      "post": {
+        "operationId": "changeEmail",
+        "tags": ["Email Change"],
+        "summary": "Request an email change",
+        "description": "Starts an email change flow for the authenticated user. Requires session and CSRF protection.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeEmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email change requested without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Email change requested and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/email/change/verify": {
+      "get": {
+        "operationId": "verifyEmailChange",
+        "tags": ["Email Change"],
+        "summary": "Verify an email change",
+        "description": "Completes an email change using the verification token. Requires CSRF protection.",
+        "security": [
+          {
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/token"
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email change verified without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Email change verified and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "description": "Invalid or expired email change token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "type": "VALIDATION",
+                  "code": "INVALID_EMAIL_CHANGE_TOKEN",
+                  "message": "Invalid or expired email change token."
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/email/change/cancel": {
+      "get": {
+        "operationId": "cancelEmailChange",
+        "tags": ["Email Change"],
+        "summary": "Cancel a pending email change",
+        "description": "Cancels a pending email change for the authenticated user. Requires session and CSRF protection. An optional token may be supplied.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": false,
+            "description": "Optional email-change token (minimum 32 characters when provided)",
+            "schema": {
+              "type": "string",
+              "minLength": 32
+            }
+          },
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Email change cancelled without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Email change cancelled and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationTokenError"
+          }
+        }
+      }
+    },
+    "/auth/password/forgot": {
+      "post": {
+        "operationId": "forgotPassword",
+        "tags": ["Password"],
+        "summary": "Request a password reset",
+        "description": "Starts a password reset flow for the given email address.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset requested without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Password reset requested and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/auth/password/reset": {
+      "post": {
+        "operationId": "resetPassword",
+        "tags": ["Password"],
+        "summary": "Reset a password",
+        "description": "Resets the password using a valid reset token.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetPasswordBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Password reset and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "description": "Invalid or expired reset password token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationError"
+                },
+                "example": {
+                  "type": "VALIDATION",
+                  "code": "INVALID_RESET_PASSWORD_TOKEN",
+                  "message": "Invalid or expired reset password token"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/password/change": {
+      "post": {
+        "operationId": "changePassword",
+        "tags": ["Password"],
+        "summary": "Change the current password",
+        "description": "Changes the password for the authenticated user. Requires session and CSRF protection.",
+        "security": [
+          {
+            "cookieAuth": [],
+            "csrfHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/redirect"
+          },
+          {
+            "$ref": "#/components/parameters/redirectTo"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password changed without server redirect",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Password changed and redirected",
+            "headers": {
+              "Location": {
+                "$ref": "#/components/headers/Location"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedirectActionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session_token",
+        "description": "Session cookie issued by Aura Stack Auth. The exact cookie name is configurable."
+      },
+      "csrfHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-Token",
+        "description": "Double-submit CSRF token. Obtain it from `GET /auth/csrfToken` and send it together with the CSRF cookie."
+      }
+    },
+    "parameters": {
+      "oauth": {
+        "name": "oauth",
+        "in": "path",
+        "required": true,
+        "description": "Configured OAuth provider id (for example `github`, `google`, or a custom provider id).",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "redirect": {
+        "name": "redirect",
+        "in": "query",
+        "required": false,
+        "description": "Whether the server should redirect on success. Defaults to `true`.",
+        "schema": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "redirectTo": {
+        "name": "redirectTo",
+        "in": "query",
+        "required": false,
+        "description": "Trusted relative or absolute redirect target used when redirects are enabled.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "token": {
+        "name": "token",
+        "in": "query",
+        "required": true,
+        "description": "One-time verification token (minimum 32 characters).",
+        "schema": {
+          "type": "string",
+          "minLength": 32
+        }
+      }
+    },
+    "headers": {
+      "Location": {
+        "description": "Redirect target when the action responds with a redirect status.",
+        "schema": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "SetCookie": {
+        "description": "Session, CSRF, or OAuth state cookies set by the endpoint.",
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
+    "schemas": {
+      "ErrorBody": {
+        "type": "object",
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["type", "code", "message"],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["VALIDATION"]
+          },
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "description": "Default identity shape. Custom identity schemas may add or replace fields.",
+        "required": ["sub"],
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "Session": {
+        "type": "object",
+        "required": ["user", "expires"],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "expires": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OAuthTokenPayload": {
+        "type": "object",
+        "required": ["accessToken", "scopes", "issuedAt"],
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "accessTokenExpiresAt": {
+            "type": "number"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "refreshTokenExpiresAt": {
+            "type": "number"
+          },
+          "idToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "issuer": {
+            "type": "string"
+          },
+          "issuedAt": {
+            "type": "number"
+          },
+          "expiresAt": {
+            "type": "number",
+            "deprecated": true
+          }
+        }
+      },
+      "CSRFTokenResponse": {
+        "type": "object",
+        "required": ["csrfToken"],
+        "properties": {
+          "csrfToken": {
+            "type": "string"
+          }
+        }
+      },
+      "GetSessionResponse": {
+        "type": "object",
+        "required": ["success", "session"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Session"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "UpdateSessionBody": {
+        "type": "object",
+        "description": "Partial identity payload. Exact fields depend on the configured identity schema.",
+        "properties": {
+          "sub": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true
+          },
+          "image": {
+            "type": "string",
+            "nullable": true
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "nullable": true
+          }
+        },
+        "additionalProperties": true
+      },
+      "UpdateSessionResponse": {
+        "type": "object",
+        "required": ["success", "session", "redirect", "redirectURL"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "session": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Session"
+              }
+            ],
+            "nullable": true
+          },
+          "redirect": {
+            "type": "boolean"
+          },
+          "redirectURL": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SignInResponse": {
+        "type": "object",
+        "required": ["success", "redirect", "signInURL"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "redirect": {
+            "type": "boolean"
+          },
+          "signInURL": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true
+          }
+        }
+      },
+      "SignInErrorResponse": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SignInResponse"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "error": {
+                "$ref": "#/components/schemas/ErrorBody"
+              }
+            }
+          }
+        ]
+      },
+      "RedirectActionResponse": {
+        "type": "object",
+        "required": ["success", "redirect", "redirectURL"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "redirect": {
+            "type": "boolean"
+          },
+          "redirectURL": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SuccessResponse": {
+        "type": "object",
+        "required": ["success"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CredentialsPayload": {
+        "type": "object",
+        "required": ["username", "password"],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string",
+            "format": "password"
+          }
+        }
+      },
+      "EmailBody": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "SignUpBody": {
+        "type": "object",
+        "description": "Request body validated by the configured sign-up schema.",
+        "additionalProperties": true
+      },
+      "ProviderConnectedResponse": {
+        "type": "object",
+        "required": ["success", "connected"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ProviderTokensResponse": {
+        "type": "object",
+        "required": ["success", "tokens"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "tokens": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OAuthTokenPayload"
+              }
+            ],
+            "nullable": true
+          }
+        }
+      },
+      "RefreshUserInfoResponse": {
+        "type": "object",
+        "required": ["success", "session"],
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "session": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": true
+          }
+        }
+      },
+      "ChangeEmailBody": {
+        "type": "object",
+        "required": ["currentPassword", "newEmail"],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1
+          },
+          "newEmail": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "ResetPasswordBody": {
+        "type": "object",
+        "required": ["token", "newPassword"],
+        "properties": {
+          "token": {
+            "type": "string",
+            "minLength": 32
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1
+          }
+        }
+      },
+      "ChangePasswordBody": {
+        "type": "object",
+        "required": ["currentPassword", "newPassword"],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1
+          },
+          "newPassword": {
+            "type": "string",
+            "format": "password",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Request failed",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": {
+                  "type": "boolean",
+                  "enum": [false]
+                },
+                "error": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ValidationTokenError": {
+        "description": "Invalid or expired verification token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "example": {
+              "type": "VALIDATION",
+              "code": "INVALID_VERIFICATION_TOKEN",
+              "message": "Invalid or expired verification token"
+            }
+          }
+        }
+      }
+    }
+  }
+}
