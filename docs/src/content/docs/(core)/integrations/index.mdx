@@ -1,0 +1,33 @@
+---
+title: Integrations
+description: Overview of official framework packages, demos, and custom integration support for Aura Auth.
+---
+
+Aura Auth is framework-agnostic because its core handlers and utilities build on standard Web APIs (`Request`, `Response`, `Headers`, `URL`, and Web Crypto) rather than framework-specific abstractions. Official packages wrap those handlers for specific routers and runtimes, while demo apps show how to wire unsupported or custom setups.
+
+<Callout>
+
+Contributions are welcome. To add first-class support for a framework or build a custom adapter, see [Custom Integration](/docs/guides/integrations) and open a pull request.
+
+</Callout>
+
+## Supported Frameworks & Demos
+
+| Framework                           | Official Package |                                                                            Resources                                                                             |
+| :---------------------------------- | :--------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------------------: |
+| Elysia                              |        ✅        |       [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/elysia) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/elysia)       |
+| Express                             |        ✅        |      [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/express) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/express)      |
+| React                               |        ✅        |        [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/react) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/react)        |
+| React Router                        |        ✅        | [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/react-router) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/react-router) |
+| Next.js (App Router & Pages Router) |        ✅        |        [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/next) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/nextjs)        |
+| Hono                                |        ✅        |         [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/hono) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/hono)         |
+| Oak                                 |        ✅        |          [Package](https://github.com/aura-stack-ts/auth/tree/master/packages/oak) · [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/oak)          |
+| React TanStack Start                |        ❌        |                                          [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/tanstack-start)                                           |
+| Nuxt                                |        ❌        |                                               [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/nuxt)                                                |
+| Astro                               |        ❌        |                                               [Demo](https://github.com/aura-stack-ts/auth/tree/master/apps/astro)                                               |
+| SvelteKit                           |        ❌        |                                                                           Coming soon                                                                            |
+
+<Callout type="info">
+  A demo application does not necessarily indicate the availability of an official integration package. Frameworks without an
+  official package can still use Aura Auth through its core handlers and standard Web APIs.
+</Callout>

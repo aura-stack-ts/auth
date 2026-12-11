@@ -1,5 +1,5 @@
 {
   "title": "Getting Started",
-  "pages": ["introduction", "installation", "quick-start"],
+  "pages": ["index", "installation", "quick-start"],
   "defaultOpen": true
 }

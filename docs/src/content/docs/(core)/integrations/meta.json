@@ -1,6 +1,7 @@
 {
   "title": "Integrations",
   "pages": [
+    "custom-integration",
     "---Fullstack---",
     "next-app-router",
     "next-pages-router",
