@@ -1,5 +1,0 @@
-{
-  "title": "About",
-  "pages": ["core-principles", "security-model", "runtime-agnostic", "framework-agnostic"],
-  "defaultOpen": false
-}

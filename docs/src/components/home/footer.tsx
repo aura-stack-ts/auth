@@ -14,7 +14,7 @@ const community = [
 
 const resources = [
     { title: "Npm Package", href: "https://www.npmjs.com/package/@aura-stack/auth" },
-    { title: "API Reference", href: "/docs/api-reference/core" },
+    { title: "API Reference", href: "/docs/api-reference/createAuth" },
     { title: "Issues", href: "https://github.com/aura-stack-ts/auth/issues" },
 ]
 
