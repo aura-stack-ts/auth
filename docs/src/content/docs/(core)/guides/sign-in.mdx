@@ -1,0 +1,357 @@
+---
+title: Sign In
+description: Implement OAuth, username and password credentials, and magic link sign-in flows with Aura Auth.
+---
+
+Aura Auth supports three sign-in methods: **OAuth**, **Credentials (username & password)**, and **Magic Links**. Each method authenticates a user and establishes a session according to your auth configuration.
+
+Before getting started, complete the initial setup in the [Quick Start](/docs/quick-start) guide.
+
+## OAuth
+
+OAuth sign-in delegates authentication to an external provider such as **Google**, **GitHub**, or **Bitbucket**.
+
+Aura Auth includes 20+ built-in OAuth and OIDC providers to reduce boilerplate. See [OAuth Providers](/docs/oauth) for the full list of built-in providers, or [Add Custom Provider](/docs/oauth/custom-provider) to configure a provider that is not built in.
+
+### Setup
+
+Pass the list of enabled OAuth or OIDC providers to the `oauth` configuration option. Make sure each selected provider's secret credentials are defined in your `.env` file; otherwise, Aura Auth throws an error for missing credentials.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  oauth: ["github", "google"],
+})
+```
+
+### Usage
+
+Use `signIn` on your server or client auth instance to start an OAuth flow. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-in) and [Client-side](/docs/api-reference/createAuthClient/sign-in) for all available options.
+
+For provider-specific configuration, see the [GitHub OAuth guide](/docs/oauth/github).
+
+#### Social Login
+
+By default, calling `signIn` redirects the user directly to the provider's authorization endpoint (for example, `https://github.com/login/oauth/authorize`) to start the OAuth 2.0 authorization flow.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.signIn("github", {
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.signIn("github", {
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+#### Manual Redirect
+
+If you need to handle the redirect yourself, set `redirect: false` and use the returned `signInURL` to navigate the user. `signInURL` points to the mounted HTTP endpoint documented in [Start an OAuth sign-in flow](/docs/rest-api/sign-in/signInOAuth).
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, signInURL } = await auth.api.signIn("github", {
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success) {
+  redirect(signInURL)
+}
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success, signInURL } = await authClient.signIn("github", {
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success) {
+  window.location.assign(signInURL)
+}
+```
+
+</Tab>
+
+</Tabs>
+
+## Username & Password
+
+Credential sign-in authenticates existing users using a username (or email) and password.
+
+<Callout>
+  Credential sign-in only verifies existing accounts—it does not register new users. To create accounts, see [Sign
+  Up](/docs/guides/sign-up)
+</Callout>
+
+### Setup
+
+Configure `credentials.authorize` to validate incoming credentials and return the authenticated user object, or null if authentication fails. The returned user is validated against `identity.schema`. See [identity.schema](/docs/configuration/identity-schema) for details on extending user fields.
+
+The `authorize` callback receives `{ credentials, verifyPassword, deriveSecret }` so you can customize lookup and verification logic.
+
+<Callout type="warning">
+  Return generic error messages to end users on failed sign-in attempts to avoid leaking account existence or internal details.
+</Callout>
+
+#### Basic
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { createSecretValue } from "@aura-stack/auth/crypto"
+
+export const auth = createAuth({
+  credentials: {
+    authorize: async ({ credentials, verifyPassword }) => {
+      const { username, password } = credentials
+      if (!username || !password) {
+        return null
+      }
+      // Verify credentials against your database or user store here
+
+      const sub = createSecretValue(16)
+      return {
+        sub,
+        email: username,
+        name: username,
+        image: "https://example.com/image.jpg",
+      }
+    },
+  },
+})
+```
+
+#### Extending User Identity
+
+Use `identity.schema` to add custom fields and validation rules to the authenticated user identity.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { zod, identitySchema } from "@aura-stack/auth/identity/zod"
+
+export const auth = createAuth({
+  identity: {
+    schema: identitySchema.extends({
+      role: zod.enum(["admin", "user"]),
+    }),
+  },
+  credentials: {
+    authorize: async ({ credentials, verifyPassword }) => {
+      const { username, password } = credentials
+      if (!username || !password) {
+        return null
+      }
+
+      // Verify credentials against your database or user store here
+      return {
+        sub: "123456789",
+        name: "John Doe",
+        email: "johndoe@example.com",
+        image: "https://example.com/image.jpg",
+        role: "user",
+      }
+    },
+  },
+})
+```
+
+#### Customizing Hash and Verify
+
+Provide `hash` and `verify` under credentials to override the default secret hashing and verification helpers.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  credentials: {
+    hash: async (password) => {
+      return "hashed-password"
+    },
+    verify: async (password) => {
+      // ...Custom password verification logic
+      return true
+    },
+    authorize: async ({ credentials }) => {
+      const { username, password } = credentials
+      if (!username || !password) {
+        return null
+      }
+
+      // Verify credentials against your database or user store here
+      return {
+        sub: "123456789",
+        name: "John Doe",
+        email: "johndoe@example.com",
+        image: "https://example.com/image.jpg",
+      }
+    },
+  },
+})
+```
+
+### Usage
+
+Call `signInCredentials` on your auth instance to sign in with a username and password. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-in-credentials) and [Client-side](/docs/api-reference/createAuthClient/sign-in-credentials) for full configuration details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.signInCredentials({
+  payload: {
+    username: "johndoe@example.com",
+    password: "123456789",
+  },
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.signInCredentials({
+  payload: {
+    username: "johndoe@example.com",
+    password: "123456789",
+  },
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+## Magic Links
+
+Magic links are single-use sign-in URLs or tokens that authenticate users without a password, typically delivered via email or SMS. For email provider setup and full details, see the [Magic Links guide](/docs/guides/magic-links).
+
+<Callout>
+  By default, magic link sign-in only authenticates existing accounts. To allow new user registration via magic links, enable the
+  `allowSignUp` option, see [Sign Up with Magic Links](/docs/guides/sign-up#magic-links).
+</Callout>
+
+### Setup
+
+Configure `magicLinks` in `createAuth` with `sendMagicLinkEmail` and an optional `expiresIn` duration:
+
+- `expiresIn`: Lifetime of the magic link token in seconds (`3600` for 1 hour by default).
+- `sendMagicLinkEmail`: Callback invoked to deliver the sign-in link, receiving `{ email, token, url }`.
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/magic-links"
+
+export const auth = createAuth({
+  magicLinks: {
+    sendMagicLinkEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Your Magic Link",
+        body: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+      })
+    },
+  },
+})
+```
+
+### Usage
+
+Use `sendMagicLink` to generate and dispatch a magic link, and `verifyMagicLink` to validate a token when needed.
+
+#### Send Magic Link
+
+Call `sendMagicLink` on your auth instance to trigger `sendMagicLinkEmail`. See the API reference for [Server-side](/docs/api-reference/createAuth/api/send-magic-link) and [Client-side](/docs/api-reference/createAuthClient/send-magic-link) for configuration details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.sendMagicLink("johndoe@example.com")
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.sendMagicLink("johndoe@example.com")
+```
+
+</Tab>
+
+</Tabs>
+
+#### Verify Magic Link
+
+Call `verifyMagicLink` on your auth instance to verify a token programmatically. See the API reference for [Server-side](/docs/api-reference/createAuth/api/verify-magic-link) and [Client-side](/docs/api-reference/createAuthClient/verify-magic-link) for full options.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+</Tabs>

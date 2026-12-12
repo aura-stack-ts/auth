@@ -1,0 +1,4 @@
+{
+  "title": "Guides",
+  "pages": ["---Authentication---", "sign-in", "sign-up", "magic-links", "sign-out"]
+}
