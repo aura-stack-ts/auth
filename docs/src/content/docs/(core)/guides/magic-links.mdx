@@ -18,7 +18,7 @@ Magic links are single-use sign-in URLs or tokens that authenticate users withou
 
 Configure the `magicLinks` object in `createAuth` to set token expiration, sign-up behavior, and email delivery:
 
-- `expiresIn`: Lifetime of the magic link token in seconds (`3600` for 1 hour by default).
+- `expiresIn`: Lifetime of the magic link token in seconds (`1800` for 30 minutes by default).
 - `allowSignUp`: Allows new users to register when signing in with a magic link; otherwise, sign-in is restricted to existing accounts.
 - `sendMagicLinkEmail`: Callback invoked to send the magic link, receiving `{ email, token, url }`.
 
@@ -70,18 +70,18 @@ Create a reusable email helper:
 import { MailtrapClient } from "mailtrap"
 
 const mailtrap = new MailtrapClient({
-  token: process.env.MAILTRAP_API_KEY,
+  token: process.env.MAILTRAP_API_KEY!,
 })
 
 export const sendEmail = async ({ to, subject, body }: { to: string; subject?: string; body: string }) => {
-  const { success, message_ids, errors } = await mailtrap.send({
+  const { success, message_ids } = await mailtrap.send({
     from: { name: "John Doe", email: "johndoe@aurastack.dev" },
     to: [{ email: to }],
     subject: subject ?? "Verify your email",
-    text: body,
+    html: body,
   })
   if (!success) {
-    console.error(`[ERROR]: ${errors.join(", ")}`)
+    console.error(`[ERROR]: ${message_ids.join(", ")}`)
     throw new Error("Error while sending the email")
   }
   return message_ids
@@ -173,6 +173,7 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirect: true,
   redirectTo: "/welcome",
 })
 ```

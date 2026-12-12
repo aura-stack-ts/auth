@@ -66,7 +66,7 @@ export const auth = createAuth({
       email: zod.email(),
       firstName: zod.string(),
       lastName: zod.string(),
-      password: zod.string().minLength(8),
+      password: zod.string().min(8),
     }),
     onCreateUser: async ({ payload }) => {
       const { email, firstName, lastName, password } = payload
@@ -178,7 +178,7 @@ Magic links are single-use sign-in URLs or tokens that authenticate users withou
 
 Configure `magicLinks` in createAuth with `allowSignUp`, `sendMagicLinkEmail`, and an optional `expiresIn` duration:
 
-- `expiresIn`: Lifetime of the magic link token in seconds (3600 for 1 hour by default).
+- `expiresIn`: Lifetime of the magic link token in seconds (`1800` for 30 minutes by default).
 - `allowSignUp`: Allows new users to register when signing in with a magic link; otherwise, sign-in is restricted to existing accounts.
 - `sendMagicLinkEmail`: Callback invoked to deliver the sign-in link, receiving `{ email, token, url }`.
 
@@ -256,6 +256,7 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirect: true,
   redirectTo: "/welcome",
 })
 ```

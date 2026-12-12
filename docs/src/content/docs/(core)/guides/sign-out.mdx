@@ -21,6 +21,7 @@ When `redirectTo` is provided, calling `signOut` automatically redirects the use
 import { auth } from "@/lib/auth"
 
 const { success } = await auth.api.signOut({
+  headers: getHeaders(),
   redirectTo: "/dashboard",
 })
 ```
@@ -33,6 +34,8 @@ const { success } = await auth.api.signOut({
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.signOut({
+  headers: getHeaders(),
+  redirect: true,
   redirectTo: "/dashboard",
 })
 ```

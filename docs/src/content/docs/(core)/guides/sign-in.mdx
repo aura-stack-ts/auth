@@ -55,6 +55,7 @@ const { success } = await auth.api.signIn("github", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.signIn("github", {
+  redirect: true,
   redirectTo: "/dashboard",
 })
 ```
@@ -118,7 +119,7 @@ Credential sign-in authenticates existing users using a username (or email) and 
 
 Configure `credentials.authorize` to validate incoming credentials and return the authenticated user object, or null if authentication fails. The returned user is validated against `identity.schema`. See [identity.schema](/docs/configuration/identity-schema) for details on extending user fields.
 
-The `authorize` callback receives `{ credentials, verifyPassword, deriveSecret }` so you can customize lookup and verification logic.
+The `authorize` callback receives `{ credentials, verifySecret, deriveSecret }` so you can customize lookup and verification logic.
 
 <Callout type="warning">
   Return generic error messages to end users on failed sign-in attempts to avoid leaking account existence or internal details.
@@ -132,7 +133,7 @@ import { createSecretValue } from "@aura-stack/auth/crypto"
 
 export const auth = createAuth({
   credentials: {
-    authorize: async ({ credentials, verifyPassword }) => {
+    authorize: async ({ credentials, verifySecret }) => {
       const { username, password } = credentials
       if (!username || !password) {
         return null
@@ -161,12 +162,12 @@ import { zod, identitySchema } from "@aura-stack/auth/identity/zod"
 
 export const auth = createAuth({
   identity: {
-    schema: identitySchema.extends({
+    schema: identitySchema.extend({
       role: zod.enum(["admin", "user"]),
     }),
   },
   credentials: {
-    authorize: async ({ credentials, verifyPassword }) => {
+    authorize: async ({ credentials, verifySecret }) => {
       const { username, password } = credentials
       if (!username || !password) {
         return null
@@ -272,7 +273,7 @@ Magic links are single-use sign-in URLs or tokens that authenticate users withou
 
 Configure `magicLinks` in `createAuth` with `sendMagicLinkEmail` and an optional `expiresIn` duration:
 
-- `expiresIn`: Lifetime of the magic link token in seconds (`3600` for 1 hour by default).
+- `expiresIn`: Lifetime of the magic link token in seconds (`1800` for 30 minutes by default).
 - `sendMagicLinkEmail`: Callback invoked to deliver the sign-in link, receiving `{ email, token, url }`.
 
 ```ts
@@ -348,6 +349,7 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirect: true,
   redirectTo: "/welcome",
 })
 ```
