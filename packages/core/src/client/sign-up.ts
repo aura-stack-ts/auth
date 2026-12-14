@@ -1,4 +1,4 @@
-import { clientAuthResponse, getCSRFToken } from "@/shared/utils/client.ts"
+import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { SignUpOptions, SignUpReturn } from "@/@types/client.ts"
 
@@ -19,10 +19,7 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
                 },
             })
             // @ts-ignore
-            const json: any = await clientAuthResponse(response)
-            if (options?.redirect === true && typeof window !== "undefined" && json?.redirectURL) {
-                await ctx.redirectFn(json.redirectURL)
-            }
+            const json: any = await redirectIfConfigured(ctx, options, response)
             return json as unknown as SignUpReturn<Options>
         } catch (error) {
             console.error("Error during sign-up:", error)

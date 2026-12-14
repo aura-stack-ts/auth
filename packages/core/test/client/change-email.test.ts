@@ -90,7 +90,7 @@ test("changeEmail with redirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/profile" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/profile")
 })
 
 test("changeEmail with redirect: false & redirectTo", async () => {

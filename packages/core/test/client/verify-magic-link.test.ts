@@ -35,6 +35,19 @@ test("verifyMagicLink verifies token successfully", async () => {
     expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
 })
 
+test("verifyMagicLink does not navigate to a server-provided same-page redirect without redirectTo", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    const samePageURL = "https://example.com/auth/signIn/magicLink/verify?token=magic-token-xyz"
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: samePageURL }))
+    createClientMock.mockReturnValue({ get, post: vi.fn() })
+
+    const client = createAuthClient({ baseURL: "https://example.com" })
+    const response = await client.verifyMagicLink("magic-token-xyz", { redirect: true })
+
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: samePageURL })
+    expect(window.location.assign).not.toHaveBeenCalled()
+})
+
 test("verifyMagicLink returns failure on invalid token", async () => {
     const get = vi.fn().mockResolvedValue(createJSONResponse({ success: false, redirect: false, redirectURL: null }, 422))
 

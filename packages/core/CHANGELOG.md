@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Changed the default client-side redirection behavior. `signIn("github")` navigates to the provider even without `redirectTo`. Other methods navigate automatically only when `redirectTo` or a fallback destination is configured; a `redirectURL` derived from the `Referer` header is returned for manual handling when no destination is configured. Set `redirect: false` to handle configured redirects manually. [#352](https://github.com/aura-stack-ts/auth/pull/352)
+
 ---
 
 ## [0.11.1] - 2026-12-08

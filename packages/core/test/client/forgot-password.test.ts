@@ -22,7 +22,8 @@ const createJSONResponse = (body: unknown, status = 200) => {
 }
 
 test("forgotPassword sends reset email successfully", async () => {
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/from-referer" }))
 
     createClientMock.mockReturnValue({ get: vi.fn(), post })
 
@@ -33,7 +34,8 @@ test("forgotPassword sends reset email successfully", async () => {
         body: { email: "user@example.com" },
         searchParams: { redirect: false, redirectTo: undefined },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/from-referer" })
+    expect(window.location.assign).not.toHaveBeenCalled()
 })
 
 test("forgotPassword returns failure on network error", async () => {
@@ -61,7 +63,7 @@ test("forgotPassword with redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/check-email" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
 test("forgotPassword with redirect: false & redirectTo", async () => {

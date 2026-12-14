@@ -29,6 +29,31 @@ export const clientAuthResponse = async <R extends ClientSideReturnData>(respons
     return response.json()
 }
 
+export const redirectIfConfigured = async (
+    ctx: ClientContext,
+    options: OptionsWithRedirectTo | undefined,
+    response: Response
+) => {
+    const json = await clientAuthResponse(response)
+
+    const shouldRedirect =
+        options?.redirect !== false &&
+        Boolean(options?.redirectTo || options?.fallbackRedirectTo || ctx.options?.fallbackRedirectTo) &&
+        typeof window !== "undefined"
+
+    const redirectURL = json?.redirectURL
+    if (!shouldRedirect || !redirectURL) {
+        return json
+    }
+
+    try {
+        await ctx.redirectFn(redirectURL)
+    } catch (error) {
+        console.error("Error during client-side redirect:", error)
+    }
+    return json
+}
+
 export const getSafeRedirectTo = ({
     baseURL,
     trustedOrigins,
@@ -39,11 +64,21 @@ export const getSafeRedirectTo = ({
     fallbackRedirectTo: string | undefined
 }) => {
     return <Options extends OptionsWithRedirectTo>(options?: Options) => {
-        const safeRedirectTo = [options?.redirectTo, options?.fallbackRedirectTo, fallbackRedirectTo].find((redirectTo) =>
-            getSafeURL({ baseURL, url: redirectTo!, trustedOrigins })
-        )
-        if (safeRedirectTo === undefined && options?.redirectTo !== undefined) return "/"
-        return safeRedirectTo
+        const redirectTo = getSafeURL({ baseURL, url: options?.redirectTo, trustedOrigins })
+        if (redirectTo) {
+            return redirectTo
+        }
+        if (options?.redirectTo) {
+            const redirects = [options?.fallbackRedirectTo, fallbackRedirectTo].filter(Boolean)
+            for (const url of redirects) {
+                const redirectTo = getSafeURL({ baseURL, url: url!, trustedOrigins })
+                if (redirectTo) {
+                    return redirectTo
+                }
+            }
+            return "/"
+        }
+        return undefined
     }
 }
 

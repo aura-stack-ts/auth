@@ -81,7 +81,7 @@ test("sendMagicLink with redirectTo option", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
 test("sendMagicLink with redirect: false & redirectTo", async () => {

@@ -1,4 +1,4 @@
-import { clientAuthResponse, getCSRFToken } from "@/shared/utils/client.ts"
+import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { UpdateSessionOptions, UpdateSessionReturn, User } from "@/@types/index.ts"
 
@@ -29,10 +29,7 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
                     "X-CSRF-Token": csrfToken,
                 },
             })
-            const json = await clientAuthResponse(response)
-            if (options?.redirect === true && typeof window !== "undefined" && json?.redirectURL) {
-                await ctx.redirectFn(json.redirectURL)
-            }
+            const json = await redirectIfConfigured(ctx, options, response)
             return json as unknown as UpdateSessionReturn<Options, DefaultUser>
         } catch (error) {
             console.error("Error updating session:", error)

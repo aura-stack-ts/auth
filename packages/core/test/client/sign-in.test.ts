@@ -21,7 +21,7 @@ const createJSONResponse = (body: unknown, status = 200) => {
     })
 }
 
-test("signIn with redirectTo option", async () => {
+test("signIn redirects by default when redirectTo is provided", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ signInURL: "https://example.com/oauth" }))
@@ -41,7 +41,19 @@ test("signIn with redirectTo option", async () => {
         },
     })
     expect(response).toEqual({ signInURL: "https://example.com/oauth" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("https://example.com/oauth")
+})
+
+test("signIn redirects by default without redirectTo", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ signInURL: "https://example.com/oauth" }))
+    createClientMock.mockReturnValue({ get, post: vi.fn() })
+
+    const client = createAuthClient({ baseURL: "https://example.com" })
+    await client.signIn("github")
+
+    expect(window.location.assign).toHaveBeenCalledWith("https://example.com/oauth")
 })
 
 test("signIn with redirect: false does not navigate", async () => {

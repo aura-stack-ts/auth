@@ -1,4 +1,4 @@
-import { clientAuthResponse, getCSRFToken } from "@/shared/utils/client.ts"
+import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { SendVerificationEmailOptions, SendVerificationEmailReturn } from "@/@types/index.ts"
 
@@ -15,10 +15,7 @@ export const sendVerificationEmail = (ctx: ClientContext) => {
                 searchParams: { redirectTo, redirect: false },
                 headers: { "X-CSRF-Token": csrfToken },
             })
-            const json = await clientAuthResponse(response)
-            if (options?.redirect === true && typeof window !== "undefined" && json?.redirectURL) {
-                await ctx.redirectFn(json.redirectURL)
-            }
+            const json = await redirectIfConfigured(ctx, options, response)
             return json as unknown as SendVerificationEmailReturn<Options>
         } catch (error) {
             console.error("Error sending verification email:", error)
