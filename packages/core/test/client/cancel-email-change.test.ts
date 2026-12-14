@@ -137,6 +137,52 @@ test("cancelEmailChange with redirect: true & redirectTo", async () => {
     expect(response).toEqual({ success: true, redirect: true, redirectURL: "/settings" })
 })
 
+test("cancelEmailChange does not navigate when no redirectURL is returned, even with a global fallback", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+
+    const get = vi.fn()
+    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
+
+    createClientMock.mockReturnValue({ get, post: vi.fn() })
+
+    const client = createAuthClient({
+        baseURL: "https://example.com",
+        fallbackRedirectTo: "/home",
+    })
+    const response = await client.cancelEmailChange({
+        payload: { token: "cancel-token-abc" },
+    })
+
+    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
+        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
+    })
+    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+})
+
+test("cancelEmailChange does not navigate when no redirectURL is returned, even with a per-call fallback", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+
+    const get = vi.fn()
+    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
+
+    createClientMock.mockReturnValue({ get, post: vi.fn() })
+
+    const client = createAuthClient({
+        baseURL: "https://example.com",
+    })
+    const response = await client.cancelEmailChange({
+        payload: { token: "cancel-token-abc" },
+        fallbackRedirectTo: "/home",
+    })
+
+    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
+        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
+    })
+    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+})
+
 test("cancelEmailChange uses the global fallbackRedirectTo", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 

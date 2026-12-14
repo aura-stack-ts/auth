@@ -1,4 +1,5 @@
 import { getSafeRedirectTo } from "@/shared/utils/client.ts"
+import { createRedirectTo } from "@/shared/utils/create-redirect-to.ts"
 import { describe, test, expect } from "vitest"
 
 describe("getSafeRedirectTo", () => {
@@ -45,6 +46,18 @@ describe("getSafeRedirectTo", () => {
             fallbackRedirectTo: undefined,
             expected: "/",
         },
+        {
+            description: "returns undefined when no redirect or fallback destination is provided",
+            redirectTo: undefined,
+            fallbackRedirectTo: undefined,
+            expected: undefined,
+        },
+        {
+            description: "returns undefined when redirectTo is omitted, even with a per-call fallback",
+            redirectTo: undefined,
+            fallbackRedirectTo: "/home",
+            expected: undefined,
+        },
     ]
 
     for (const { description, redirectTo, fallbackRedirectTo, expected } of testCases) {
@@ -52,4 +65,12 @@ describe("getSafeRedirectTo", () => {
             expect(getRedirect({ redirectTo, fallbackRedirectTo })).toEqual(expected)
         })
     }
+
+    test("preserves /@alice through client normalization and server revalidation", async () => {
+        const clientRedirectTo = getRedirect({ redirectTo: "/@alice" })
+        const serverRedirectTo = await createRedirectTo(new Request("https://app.com/auth/verify"), clientRedirectTo)
+
+        expect(clientRedirectTo).toBe("/@alice")
+        expect(serverRedirectTo).toBe("/@alice")
+    })
 })

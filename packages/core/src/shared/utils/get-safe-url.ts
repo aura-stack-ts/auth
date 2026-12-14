@@ -8,9 +8,10 @@ export const getSafeURL = ({
     trustedOrigins,
 }: {
     baseURL: string
-    url: string
+    url: string | undefined
     trustedOrigins: string[]
 }): string | null => {
+    if (!url) return null
     try {
         if (!isRelativeURL(url) && !isValidURL(url)) return null
         if (isRelativeURL(url)) return url

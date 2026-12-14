@@ -11,7 +11,22 @@ describe("isRelativeURL", () => {
         },
         {
             description: "Valid relative URL with hyphens and underscores",
+            input: "/valid-path_with-mixed_characters",
+            expected: true,
+        },
+        {
+            description: "Valid relative URL with hyphens and underscores and dot",
             input: "/valid-path_with-mixed.characters",
+            expected: false,
+        },
+        {
+            description: "Valid relative URL with an @ username segment",
+            input: "/@alice",
+            expected: true,
+        },
+        {
+            description: "Valid relative URL with reserved path characters",
+            input: "/:@!$&'()*+,;=?query=value#section[1]",
             expected: true,
         },
         {

@@ -64,14 +64,21 @@ export const getSafeRedirectTo = ({
     fallbackRedirectTo: string | undefined
 }) => {
     return <Options extends OptionsWithRedirectTo>(options?: Options) => {
-        const redirects = [options?.redirectTo, options?.fallbackRedirectTo, fallbackRedirectTo].filter(Boolean)
-        for (const url of redirects) {
-            const redirectTo = getSafeURL({ baseURL, url: url!, trustedOrigins })
-            if (redirectTo) {
-                return redirectTo
-            }
+        const redirectTo = getSafeURL({ baseURL, url: options?.redirectTo, trustedOrigins })
+        if (redirectTo) {
+            return redirectTo
         }
-        return redirects.length === 0 ? undefined : "/"
+        if (options?.redirectTo) {
+            const redirects = [options?.fallbackRedirectTo, fallbackRedirectTo].filter(Boolean)
+            for (const url of redirects) {
+                const redirectTo = getSafeURL({ baseURL, url: url!, trustedOrigins })
+                if (redirectTo) {
+                    return redirectTo
+                }
+            }
+            return "/"
+        }
+        return undefined
     }
 }
 
