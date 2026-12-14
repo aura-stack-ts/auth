@@ -22,7 +22,7 @@ export const getCSRFToken = async ({ client }: ClientContext) => {
     }
 }
 
-export const clientAuthResponse = async <R extends ClientSideReturnData>(response: Response, override?: R) => {
+export const clientAuthResponse = async <R extends ClientSideReturnData | {}>(response: Response, override?: R) => {
     if (!response.ok) {
         return override ? override : { success: false, redirect: false, redirectURL: null }
     }
@@ -32,22 +32,25 @@ export const clientAuthResponse = async <R extends ClientSideReturnData>(respons
 export const redirectIfConfigured = async (
     ctx: ClientContext,
     options: OptionsWithRedirectTo | undefined,
-    response: Response
+    response: Response,
+    name: "redirectURL" | "signInURL" = "redirectURL"
 ) => {
-    const json = await clientAuthResponse(response)
+    const json = await clientAuthResponse(response, { success: false, redirect: false, [name]: null })
 
     const shouldRedirect =
         options?.redirect !== false &&
-        Boolean(options?.redirectTo || options?.fallbackRedirectTo || ctx.options?.fallbackRedirectTo) &&
+        (name === "signInURL" ||
+            Boolean(options?.redirectTo || options?.fallbackRedirectTo || ctx.options?.fallbackRedirectTo)) &&
         typeof window !== "undefined"
 
-    const redirectURL = json?.redirectURL
+    const redirectURL = json?.[name]
     if (!shouldRedirect || !redirectURL) {
         return json
     }
 
     try {
         await ctx.redirectFn(redirectURL)
+        return { ...json, redirect: true, [name]: null }
     } catch (error) {
         console.error("Error during client-side redirect:", error)
     }

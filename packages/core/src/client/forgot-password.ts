@@ -11,7 +11,7 @@ export const forgotPassword = (ctx: ClientContext) => {
             const redirectTo = ctx.getSafeRedirect(options)
             const response = await ctx.client.post("/password/forgot", {
                 body: { email },
-                searchParams: { redirectTo, redirect: false },
+                searchParams: { ...(redirectTo ? { redirectTo } : {}), redirect: false },
             })
             const json = await redirectIfConfigured(ctx, options, response)
             return json as unknown as ForgotPasswordReturn<Options>

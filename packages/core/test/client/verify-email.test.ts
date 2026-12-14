@@ -112,14 +112,14 @@ test("verifyEmail with redirect: true & redirectTo", async () => {
     expect(get).toHaveBeenCalledWith("/emailVerification/verify", {
         searchParams: { token: "verify-token-123", redirect: false, redirectTo: "/verified" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/verified" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/verified")
 })
 
 test("verifyEmail prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post: vi.fn() })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -132,8 +132,8 @@ test("verifyEmail prefers the per-call fallbackRedirectTo over the global fallba
     expect(get).toHaveBeenCalledWith("/emailVerification/verify", {
         searchParams: { token: "verify-token-123", redirect: false, redirectTo: "/home" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("verifyEmail uses the global fallbackRedirectTo", async () => {
@@ -152,5 +152,5 @@ test("verifyEmail uses the global fallbackRedirectTo", async () => {
         searchParams: { token: "verify-token-123", redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

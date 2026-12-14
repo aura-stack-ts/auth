@@ -89,7 +89,7 @@ test("cancelEmailChange with redirectTo", async () => {
     expect(get).toHaveBeenCalledWith("/email/change/cancel", {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/settings" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/settings")
 })
 
@@ -134,7 +134,7 @@ test("cancelEmailChange with redirect: true & redirectTo", async () => {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/settings" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("cancelEmailChange does not navigate when no redirectURL is returned, even with a global fallback", async () => {
@@ -203,7 +203,7 @@ test("cancelEmailChange uses the global fallbackRedirectTo", async () => {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("cancelEmailChange prefers the per-call fallbackRedirectTo over the global fallback", async () => {
@@ -224,7 +224,7 @@ test("cancelEmailChange prefers the per-call fallbackRedirectTo over the global 
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("cancelEmailChange sets / as trusted redirectTo value", async () => {
@@ -247,5 +247,5 @@ test("cancelEmailChange sets / as trusted redirectTo value", async () => {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

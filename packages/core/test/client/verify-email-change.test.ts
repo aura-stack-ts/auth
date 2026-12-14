@@ -94,7 +94,7 @@ test("verifyEmailChange with redirect: false & redirectTo", async () => {
 test("verifyEmailChange with redirect: true & redirectTo", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/email-updated" }))
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/email-updated" }))
     createClientMock.mockReturnValue({ get, post: vi.fn() })
 
     const client = createAuthClient({ baseURL: "https://example.com" })
@@ -104,14 +104,14 @@ test("verifyEmailChange with redirect: true & redirectTo", async () => {
     expect(get).toHaveBeenCalledWith("/email/change/verify", {
         searchParams: { token: payload.token, redirect: false, redirectTo: "/email-updated" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/email-updated" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/email-updated")
 })
 
 test("verifyEmailChange prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post: vi.fn() })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -126,8 +126,8 @@ test("verifyEmailChange prefers the per-call fallbackRedirectTo over the global 
     expect(get).toHaveBeenCalledWith("/email/change/verify", {
         searchParams: { token: payload.token, redirect: false, redirectTo: "/home" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("verifyEmailChange uses the global fallbackRedirectTo", async () => {
@@ -148,5 +148,5 @@ test("verifyEmailChange uses the global fallbackRedirectTo", async () => {
         searchParams: { token: payload.token, redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

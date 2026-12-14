@@ -89,7 +89,7 @@ test("changeEmail with redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/profile" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/profile" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/profile")
 })
 
@@ -137,7 +137,7 @@ test("changeEmail with redirect: true & redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/profile" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/profile" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/profile")
 })
 
@@ -162,7 +162,7 @@ test("changeEmail uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("changeEmail prefers the per-call fallbackRedirectTo over the global fallback", async () => {
@@ -187,5 +187,5 @@ test("changeEmail prefers the per-call fallbackRedirectTo over the global fallba
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

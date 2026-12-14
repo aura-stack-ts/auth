@@ -37,7 +37,7 @@ test("updateSession without csrf token", async () => {
 
     expect(get).toHaveBeenCalledWith("/csrfToken")
     expect(patch).not.toHaveBeenCalled()
-    expect(response).toEqual({ success: false, session: null })
+    expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
 })
 
 test("updateSession with valid session", async () => {
@@ -88,7 +88,7 @@ test("updateSession with no session", async () => {
 
     const client = createAuthClient({ baseURL: "https://example.com" })
     const response = await client.updateSession({ session: {} })
-    expect(response).toEqual({ success: false, session: null })
+    expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
 })
 
 test("updateSession with redirectTo option", async () => {
@@ -175,7 +175,7 @@ test("updateSession with redirect: true & redirectTo", async () => {
         createJSONResponse({
             success: true,
             session: { user: { id: "user_1", name: "Alice" } },
-            redirect: true,
+            redirect: false,
             redirectURL: "/dashboard",
         })
     )
@@ -198,7 +198,7 @@ test("updateSession with redirect: true & redirectTo", async () => {
         success: true,
         session: { user: { id: "user_1", name: "Alice" } },
         redirect: true,
-        redirectURL: "/dashboard",
+        redirectURL: null,
     })
     expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
 })
@@ -211,8 +211,8 @@ test("updateSession prefers the per-call fallbackRedirectTo over the global fall
         createJSONResponse({
             success: true,
             session: { user: { id: "user_1", name: "Alice" } },
-            redirect: true,
-            redirectURL: "/admin/settings",
+            redirect: false,
+            redirectURL: "/home",
         })
     )
     createClientMock.mockReturnValue({ get, patch })
@@ -231,12 +231,12 @@ test("updateSession prefers the per-call fallbackRedirectTo over the global fall
         headers: { "X-CSRF-Token": "csrf_token_1" },
         searchParams: { redirectTo: "/home", redirect: false },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
     expect(response).toEqual({
         success: true,
         session: { user: { id: "user_1", name: "Alice" } },
         redirect: true,
-        redirectURL: "/admin/settings",
+        redirectURL: null,
     })
 })
 
@@ -248,7 +248,7 @@ test("updateSession uses the global fallbackRedirectTo", async () => {
         createJSONResponse({
             success: true,
             session: { user: { id: "user_1", name: "Alice" } },
-            redirect: true,
+            redirect: false,
             redirectURL: "/home",
         })
     )
@@ -272,6 +272,6 @@ test("updateSession uses the global fallbackRedirectTo", async () => {
         success: true,
         session: { user: { id: "user_1", name: "Alice" } },
         redirect: true,
-        redirectURL: "/home",
+        redirectURL: null,
     })
 })

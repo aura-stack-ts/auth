@@ -17,6 +17,7 @@ export const createClientContext = (options?: AuthClientOptions) => {
         cache: "no-store",
         credentials: "include",
         ...options,
+        basePath: options?.basePath ?? "/auth",
     })
     const trustedOrigins = [...(options?.trustedOrigins ? options.trustedOrigins : []), baseURL]
 

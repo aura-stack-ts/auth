@@ -7,7 +7,7 @@ export const verifyEmailChange = (ctx: ClientContext) => {
         try {
             const redirectTo = ctx.getSafeRedirect(options)
             const response = await ctx.client.get("/email/change/verify", {
-                searchParams: { token: options.payload.token, redirectTo, redirect: false },
+                searchParams: { token: options.payload.token, ...(redirectTo ? { redirectTo } : {}), redirect: false },
             })
             const json = await redirectIfConfigured(ctx, options, response)
             return json as unknown as VerifyEmailChangeReturn<Options>

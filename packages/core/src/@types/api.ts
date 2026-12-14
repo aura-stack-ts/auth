@@ -111,6 +111,7 @@ export type GetSessionAPIReturn<DefaultUser extends User = User> = AuthActionAPI
 export type SignInReturnData =
     /** redirect: true & redirectTo: string */
     | { success: true; redirect: true; signInURL: string }
+    | { success: true; redirect: true; signInURL: null }
     /** redirect: false & redirectTo: string */
     | { success: true; redirect: false; signInURL: string }
     /** redirect: false & redirectTo: null | undefined (not set) */

@@ -10,7 +10,7 @@ export const verifyMagicLink = (ctx: ClientContext) => {
         try {
             const redirectTo = ctx.getSafeRedirect(options)
             const response = await ctx.client.get("/signIn/magicLink/verify", {
-                searchParams: { token, redirectTo, redirect: false },
+                searchParams: { token, ...(redirectTo ? { redirectTo } : {}), redirect: false },
             })
             const json = await redirectIfConfigured(ctx, options, response)
             return json as unknown as VerifyMagicLinkReturn<Options>
