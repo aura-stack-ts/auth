@@ -10,7 +10,7 @@ export const signInCredentials = (ctx: ClientContext) => {
             const response = await ctx.client.post("/signIn/credentials", {
                 body: options.payload,
                 searchParams: {
-                    redirectTo,
+                    ...(redirectTo ? { redirectTo } : {}),
                     redirect: false,
                 },
                 headers: {
@@ -21,7 +21,7 @@ export const signInCredentials = (ctx: ClientContext) => {
             return json as unknown as SignInCredentialsReturn<Options>
         } catch (error) {
             console.error("Error during credentials sign-in:", error)
-            return { success: false, redirectURL: null } as unknown as SignInCredentialsReturn<Options>
+            return { success: false, redirect: false, redirectURL: null } as unknown as SignInCredentialsReturn<Options>
         }
     }
 }

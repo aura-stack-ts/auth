@@ -12,7 +12,7 @@ export const sendMagicLink = (ctx: ClientContext) => {
             const csrfToken = await getCSRFToken(ctx)
             const response = await ctx.client.post("/signIn/magicLink", {
                 body: { email },
-                searchParams: { redirectTo, redirect: false },
+                searchParams: { ...(redirectTo ? { redirectTo } : {}), redirect: false },
                 headers: { "X-CSRF-Token": csrfToken },
             })
             const json = await redirectIfConfigured(ctx, options, response)

@@ -112,14 +112,14 @@ test("verifyMagicLink with redirect: true & redirectTo", async () => {
     expect(get).toHaveBeenCalledWith("/signIn/magicLink/verify", {
         searchParams: { token: "magic-token-xyz", redirect: false, redirectTo: "/dashboard" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/dashboard" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
 })
 
 test("verifyMagicLink prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post: vi.fn() })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -132,8 +132,8 @@ test("verifyMagicLink prefers the per-call fallbackRedirectTo over the global fa
     expect(get).toHaveBeenCalledWith("/signIn/magicLink/verify", {
         searchParams: { token: "magic-token-xyz", redirect: false, redirectTo: "/home" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("verifyMagicLink uses the global fallbackRedirectTo", async () => {
@@ -152,5 +152,5 @@ test("verifyMagicLink uses the global fallbackRedirectTo", async () => {
         searchParams: { token: "magic-token-xyz", redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

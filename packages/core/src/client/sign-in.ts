@@ -1,33 +1,29 @@
+import { redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
-import type { LiteralUnion } from "@/@types/index.ts"
-import type { BuiltInOAuthProvider } from "@/oauth/index.ts"
-import type { SignInOptions, SignInReturn } from "@/@types/client.ts"
+import type { LiteralUnion, BuiltInOAuthProvider, SignInOptions, SignInReturn } from "@/@types/index.ts"
 
-export const signIn = ({ client, getSafeRedirect, redirectFn }: ClientContext) => {
+export const signIn = (ctx: ClientContext) => {
     return async <Options extends SignInOptions>(
         oauth: LiteralUnion<BuiltInOAuthProvider>,
         options?: Options
     ): Promise<SignInReturn<Options>> => {
         try {
-            const redirectTo = getSafeRedirect(options)
+            const redirectTo = ctx.getSafeRedirect(options)
             // @ts-ignore
-            const response = await client.get("/signIn/:oauth", {
+            const response = await ctx.client.get("/signIn/:oauth", {
                 params: {
                     oauth,
                 },
                 searchParams: {
-                    redirectTo,
+                    ...(redirectTo ? { redirectTo } : {}),
                     redirect: false,
                 },
             })
-            const json: any = await response.json()
-            if (options?.redirect !== false && typeof window !== "undefined" && json?.signInURL) {
-                await redirectFn(json.signInURL)
-            }
+            const json = await redirectIfConfigured(ctx, options, response, "signInURL")
             return json as unknown as SignInReturn<Options>
         } catch (error) {
             console.error("Error during sign-in:", error)
-            return { success: false, redirect: false, signInURL: "/" } as unknown as SignInReturn<Options>
+            return { success: false, redirect: false, signInURL: null } as unknown as SignInReturn<Options>
         }
     }
 }

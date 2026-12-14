@@ -89,7 +89,7 @@ test("changePassword with redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/settings" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/settings" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/settings")
 })
 
@@ -137,7 +137,7 @@ test("changePassword with redirect: false & redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/settings" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/settings" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/settings")
 })
 
@@ -162,14 +162,14 @@ test("changePassword uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("changePassword prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -186,6 +186,6 @@ test("changePassword prefers the per-call fallbackRedirectTo over the global fal
         searchParams: { redirect: false, redirectTo: "/home" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

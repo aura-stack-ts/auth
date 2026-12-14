@@ -80,7 +80,7 @@ test("sendMagicLink with redirectTo option", async () => {
         searchParams: { redirect: false, redirectTo: "/check-email" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
@@ -118,7 +118,7 @@ test("sendMagicLink with redirect: true & redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/check-email" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/check-email" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
@@ -142,7 +142,7 @@ test("sendMagicLink prefers the per-call fallbackRedirectTo over the global fall
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("sendMagicLink uses the global fallbackRedirectTo", async () => {
@@ -164,5 +164,5 @@ test("sendMagicLink uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

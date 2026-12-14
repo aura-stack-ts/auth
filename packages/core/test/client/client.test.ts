@@ -34,6 +34,7 @@ describe("createAuthClient", () => {
 
         createAuthClient({ baseURL: "https://example.com" })
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "https://example.com",
             cache: "no-store",
             credentials: "include",
@@ -52,6 +53,7 @@ describe("createAuthClient", () => {
             credentials: "same-origin",
         })
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "/api/auth",
             cache: "reload",
             credentials: "same-origin",
@@ -67,6 +69,7 @@ describe("createAuthClient", () => {
 
         createAuthClient({})
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "https://example.com",
             cache: "no-store",
             credentials: "include",
@@ -78,6 +81,7 @@ describe("createAuthClient", () => {
 
         createAuthClient({})
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "https://example.com",
             cache: "no-store",
             credentials: "include",
@@ -91,6 +95,7 @@ describe("createAuthClient", () => {
             baseURL: "https://example.com",
         })
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "https://example.com",
             cache: "no-store",
             credentials: "include",
@@ -103,6 +108,7 @@ describe("createAuthClient", () => {
 
         createAuthClient({})
         expect(createClientMock).toHaveBeenCalledWith({
+            basePath: "/auth",
             baseURL: "https://example.com",
             cache: "no-store",
             credentials: "include",

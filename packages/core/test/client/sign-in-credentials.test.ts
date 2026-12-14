@@ -116,7 +116,7 @@ test("signInCredentials with redirectTo option", async () => {
             "X-CSRF-Token": "csrf_token_1",
         },
     })
-    expect(response).toEqual({ success: true, redirectURL: "/dashboard" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
 })
 
@@ -156,7 +156,7 @@ test("signInCredentials with redirect: true & redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/dashboard" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/dashboard" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
 })
 
@@ -164,7 +164,7 @@ test("signInCredentials prefers the per-call fallbackRedirectTo over the global 
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -181,15 +181,15 @@ test("signInCredentials prefers the per-call fallbackRedirectTo over the global 
         searchParams: { redirect: false, redirectTo: "/home" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("signInCredentials uses the global fallbackRedirectTo", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
@@ -206,5 +206,5 @@ test("signInCredentials uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

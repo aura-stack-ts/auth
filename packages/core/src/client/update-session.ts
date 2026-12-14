@@ -22,7 +22,7 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
                     expires: session.expires ? new Date(session.expires) : undefined,
                 },
                 searchParams: {
-                    redirectTo,
+                    ...(redirectTo ? { redirectTo } : {}),
                     redirect: false,
                 },
                 headers: {
@@ -33,7 +33,10 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
             return json as unknown as UpdateSessionReturn<Options, DefaultUser>
         } catch (error) {
             console.error("Error updating session:", error)
-            return { success: false, session: null } as UpdateSessionReturn<Options, DefaultUser>
+            return { success: false, session: null, redirect: false, redirectURL: null } as UpdateSessionReturn<
+                Options,
+                DefaultUser
+            >
         }
     }
 }

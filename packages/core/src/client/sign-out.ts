@@ -9,7 +9,7 @@ export const signOut = (ctx: ClientContext) => {
             const csrfToken = await getCSRFToken(ctx)
             const response = await ctx.client.post("/signOut", {
                 searchParams: {
-                    redirectTo,
+                    ...(redirectTo ? { redirectTo } : {}),
                     redirect: false,
                     token_type_hint: "session_token",
                 },
@@ -19,7 +19,7 @@ export const signOut = (ctx: ClientContext) => {
             return json as unknown as SignOutReturn<Options>
         } catch (error) {
             console.error("Error during sign-out:", error)
-            return { success: false, redirect: false, redirectURL: "/" } as unknown as SignOutReturn<Options>
+            return { success: false, redirect: false, redirectURL: null } as unknown as SignOutReturn<Options>
         }
     }
 }

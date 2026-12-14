@@ -9,7 +9,7 @@ export const cancelEmailChange = (ctx: ClientContext) => {
             const token = options?.payload?.token
             const csrfToken = token ? undefined : await getCSRFToken(ctx)
             const response = await ctx.client.get("/email/change/cancel", {
-                searchParams: { token, redirectTo, redirect: false },
+                searchParams: { token, ...(redirectTo ? { redirectTo } : {}), redirect: false },
                 ...(csrfToken ? { headers: { "X-CSRF-Token": csrfToken } } : {}),
             })
             const json = await redirectIfConfigured(ctx, options, response)

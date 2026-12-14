@@ -80,7 +80,7 @@ test("sendVerificationEmail with redirectTo option", async () => {
         searchParams: { redirect: false, redirectTo: "/verify-sent" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/verify-sent" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/verify-sent")
 })
 
@@ -124,7 +124,7 @@ test("sendVerificationEmail with redirect: true & redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/verify-sent" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/verify-sent" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/verify-sent")
 })
 
@@ -148,7 +148,7 @@ test("sendVerificationEmail prefers the per-call fallbackRedirectTo over the glo
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("sendVerificationEmail uses the global fallbackRedirectTo", async () => {
@@ -170,5 +170,5 @@ test("sendVerificationEmail uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

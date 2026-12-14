@@ -40,7 +40,7 @@ test("signIn redirects by default when redirectTo is provided", async () => {
             redirectTo: "/dashboard",
         },
     })
-    expect(response).toEqual({ signInURL: "https://example.com/oauth" })
+    expect(response).toEqual({ redirect: true, signInURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("https://example.com/oauth")
 })
 
@@ -53,6 +53,12 @@ test("signIn redirects by default without redirectTo", async () => {
     const client = createAuthClient({ baseURL: "https://example.com" })
     await client.signIn("github")
 
+    expect(get).toHaveBeenCalledWith("/signIn/:oauth", {
+        params: { oauth: "github" },
+        searchParams: {
+            redirect: false,
+        },
+    })
     expect(window.location.assign).toHaveBeenCalledWith("https://example.com/oauth")
 })
 
@@ -109,7 +115,7 @@ test("signIn with redirect: true & redirectTo", async () => {
         params: { oauth: "github" },
         searchParams: { redirect: false, redirectTo: "/dashboard" },
     })
-    expect(response).toEqual({ signInURL: "https://example.com/oauth" })
+    expect(response).toEqual({ redirect: true, signInURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("https://example.com/oauth")
 })
 
@@ -131,7 +137,7 @@ test("signIn prefers the per-call fallbackRedirectTo over the global fallback", 
         searchParams: { redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("https://example.com/auth/signIn/github")
-    expect(response).toEqual({ signInURL: "https://example.com/auth/signIn/github" })
+    expect(response).toEqual({ redirect: true, signInURL: null })
 })
 
 test("signIn uses the global fallbackRedirectTo", async () => {
@@ -148,5 +154,5 @@ test("signIn uses the global fallbackRedirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("https://example.com/auth/signIn/github")
-    expect(response).toEqual({ signInURL: "https://example.com/auth/signIn/github" })
+    expect(response).toEqual({ redirect: true, signInURL: null })
 })

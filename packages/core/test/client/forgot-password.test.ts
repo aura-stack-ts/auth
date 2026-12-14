@@ -62,7 +62,7 @@ test("forgotPassword with redirectTo", async () => {
         body: { email: "user@example.com" },
         searchParams: { redirect: false, redirectTo: "/check-email" },
     })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
@@ -102,7 +102,7 @@ test("forgotPassword with redirect: true & redirectTo", async () => {
         body: { email: "user@example.com" },
         searchParams: { redirect: false, redirectTo: "/check-email" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/check-email" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
@@ -123,13 +123,13 @@ test("forgotPassword uses the global fallbackRedirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/home" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("forgotPassword prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get: vi.fn(), post })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -143,6 +143,6 @@ test("forgotPassword prefers the per-call fallbackRedirectTo over the global fal
         body: { email: "user@example.com" },
         searchParams: { redirect: false, redirectTo: "/home" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

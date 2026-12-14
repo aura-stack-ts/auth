@@ -11,7 +11,7 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
             const response = await ctx.client.post("/signUp", {
                 body: options.payload,
                 searchParams: {
-                    redirectTo,
+                    ...(redirectTo ? { redirectTo } : {}),
                     redirect: false,
                 },
                 headers: {

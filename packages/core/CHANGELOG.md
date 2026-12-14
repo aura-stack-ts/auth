@@ -8,7 +8,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- Fixed automatic redirects in the client-side `signIn()` function. Sign-in now initiates the redirect to the third-party authorization server even when no `redirectTo` value is provided, ensuring that the OAuth/OIDC authentication flow can start correctly. [#353](https://github.com/aura-stack-ts/auth/pull/353)
+
+- Fixed handling of undefined `redirectTo` values in client-side functions. When `redirectTo` is not configured, it is now omitted from the request instead of being explicitly passed as `undefined`. [#353](https://github.com/aura-stack-ts/auth/pull/353)
+
+- Fixed client-side API return values to correctly reflect the data returned by the corresponding API functions. The `redirect` and `redirectURL`/`signInURL` values are now resolved consistently based on the input options and API response. Client-side redirects are handled by the client with `redirect: false` sent to the server, preventing CORS issues caused by server-side redirects. [#353](https://github.com/aura-stack-ts/auth/pull/353)
+
+- Fixed error handling and return values when `updateSession()`, `signIn()`, `signOut()`, and `signInCredentials()` fail. These functions now return the expected default error values consistently. [#353](https://github.com/aura-stack-ts/auth/pull/353)
+
 ### Changed
+
+- Set `/auth` as the default `basePath` in `createAuthClient()`, aligning its default configuration with `createAuth()` so both functions use the same base path. [#353](https://github.com/aura-stack-ts/auth/pull/353)
 
 - Changed the default client-side redirection behavior. `signIn("github")` navigates to the provider even without `redirectTo`. Other methods navigate automatically only when `redirectTo` or a fallback destination is configured; a `redirectURL` derived from the `Referer` header is returned for manual handling when no destination is configured. Set `redirect: false` to handle configured redirects manually. [#352](https://github.com/aura-stack-ts/auth/pull/352)
 

@@ -57,7 +57,7 @@ test("signOut with invalid CSRF Token", async () => {
     })
 
     const client = createAuthClient({ baseURL: "https://example.com" })
-    expect(await client.signOut()).toMatchObject({ success: false, redirect: false, redirectURL: "/" })
+    expect(await client.signOut()).toMatchObject({ success: false, redirect: false, redirectURL: null })
     expect(post).not.toHaveBeenCalled()
 })
 
@@ -83,7 +83,7 @@ test("signOut with redirect: true & redirectTo", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/logout" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/logout" }))
     createClientMock.mockReturnValue({ get, post })
 
     const client = createAuthClient({ baseURL: "https://example.com" })
@@ -93,7 +93,7 @@ test("signOut with redirect: true & redirectTo", async () => {
         searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/logout" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
     expect(window.location.assign).toHaveBeenCalledWith("/logout")
 })
 
@@ -101,7 +101,7 @@ test("signOut prefers the per-call fallbackRedirectTo over the global fallback",
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/admin/settings" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
     createClientMock.mockReturnValue({ get, post })
 
     const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
@@ -119,8 +119,8 @@ test("signOut prefers the per-call fallbackRedirectTo over the global fallback",
         },
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/admin/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/admin/settings" })
+    expect(window.location.assign).toHaveBeenCalledWith("/home")
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
 
 test("signOut uses the global fallbackRedirectTo", async () => {
@@ -142,5 +142,5 @@ test("signOut uses the global fallbackRedirectTo", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/home" })
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })
