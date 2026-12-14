@@ -160,6 +160,25 @@ test("signUp with redirect: true & redirectTo", async () => {
     expect(window.location.assign).toHaveBeenCalledWith("/welcome")
 })
 
+test("signUp preserves success when redirect fails", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    const redirectError = new Error("Navigation failed")
+    const redirect = vi.fn().mockRejectedValue(redirectError)
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirectURL: "/welcome" }))
+    createClientMock.mockReturnValue({ get, post })
+
+    const client = createAuthClient({ baseURL: "https://example.com", redirect })
+    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+    const response = await client.signUp({ payload, redirectTo: "/welcome" })
+
+    expect(response).toEqual({ success: true, redirectURL: "/welcome" })
+    expect(redirect).toHaveBeenCalledWith("/welcome")
+    expect(errorSpy).toHaveBeenCalledWith("Error during client-side redirect:", redirectError)
+    errorSpy.mockRestore()
+})
+
 test("signUp prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 

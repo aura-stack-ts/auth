@@ -121,6 +121,26 @@ test("resetPassword with redirect: true & redirectTo", async () => {
     expect(window.location.assign).toHaveBeenCalledWith("/login")
 })
 
+test("resetPassword preserves success when redirect fails", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    const redirectError = new Error("Navigation failed")
+    const redirect = vi.fn().mockRejectedValue(redirectError)
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
+    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirectURL: "/login" }))
+    createClientMock.mockReturnValue({ get: vi.fn(), post })
+
+    const client = createAuthClient({ baseURL: "https://example.com", redirect })
+    const response = await client.resetPassword({
+        payload: { token: "reset-token-abc", newPassword: "newpassword123" },
+        redirectTo: "/login",
+    })
+
+    expect(response).toEqual({ success: true, redirectURL: "/login" })
+    expect(redirect).toHaveBeenCalledWith("/login")
+    expect(errorSpy).toHaveBeenCalledWith("Error during client-side redirect:", redirectError)
+    errorSpy.mockRestore()
+})
+
 test("resetPassword prefers the per-call fallbackRedirectTo over the global fallback", async () => {
     vi.stubGlobal("window", { location: { assign: vi.fn() } })
 

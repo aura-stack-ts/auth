@@ -35,6 +35,19 @@ test("verifyEmail verifies token successfully", async () => {
     expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
 })
 
+test("verifyEmail does not navigate to a server-provided same-page redirect without redirectTo", async () => {
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    const samePageURL = "https://example.com/auth/emailVerification/verify?token=verify-token-123"
+    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: samePageURL }))
+    createClientMock.mockReturnValue({ get, post: vi.fn() })
+
+    const client = createAuthClient({ baseURL: "https://example.com" })
+    const response = await client.verifyEmail("verify-token-123", { redirect: true })
+
+    expect(response).toEqual({ success: true, redirect: true, redirectURL: samePageURL })
+    expect(window.location.assign).not.toHaveBeenCalled()
+})
+
 test("verifyEmail returns failure on invalid token", async () => {
     const get = vi.fn().mockResolvedValue(createJSONResponse({ success: false, redirect: false, redirectURL: null }, 422))
 

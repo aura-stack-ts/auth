@@ -23,6 +23,7 @@ const createJSONResponse = (body: unknown, status = 200) => {
 
 test("cancelEmailChange cancels via token", async () => {
     const get = vi.fn()
+    vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
     get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
 
@@ -35,6 +36,7 @@ test("cancelEmailChange cancels via token", async () => {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+    expect(window.location.assign).not.toHaveBeenCalled()
 })
 
 test("cancelEmailChange cancels for authenticated user without token", async () => {
