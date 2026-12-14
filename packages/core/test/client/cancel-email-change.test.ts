@@ -88,7 +88,7 @@ test("cancelEmailChange with redirectTo", async () => {
         searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/settings" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/settings")
 })
 
 test("cancelEmailChange with redirect: false & redirectTo", async () => {

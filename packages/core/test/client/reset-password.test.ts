@@ -82,7 +82,7 @@ test("resetPassword with redirectTo option", async () => {
         searchParams: { redirect: false, redirectTo: "/login" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/login" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/login")
 })
 
 test("resetPassword with redirect: false & redirectTo", async () => {

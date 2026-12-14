@@ -61,7 +61,7 @@ test("forgotPassword with redirectTo", async () => {
         searchParams: { redirect: false, redirectTo: "/check-email" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/check-email")
 })
 
 test("forgotPassword with redirect: false & redirectTo", async () => {

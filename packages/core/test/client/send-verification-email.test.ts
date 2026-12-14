@@ -81,7 +81,7 @@ test("sendVerificationEmail with redirectTo option", async () => {
         headers: { "X-CSRF-Token": "csrf_token_1" },
     })
     expect(response).toEqual({ success: true, redirect: false, redirectURL: "/verify-sent" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/verify-sent")
 })
 
 test("sendVerificationEmail with redirect: false & redirectTo", async () => {

@@ -13,7 +13,7 @@ export const changeEmail = (ctx: ClientContext) => {
                 headers: { "X-CSRF-Token": csrfToken },
             })
             const json = await clientAuthResponse(response)
-            if (options?.redirect === true && typeof window !== "undefined" && json?.redirectURL) {
+            if (options?.redirect !== false && typeof window !== "undefined" && json?.redirectURL) {
                 await ctx.redirectFn(json.redirectURL)
             }
             return json as unknown as ChangeEmailReturn<Options>

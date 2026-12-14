@@ -117,7 +117,7 @@ test("signInCredentials with redirectTo option", async () => {
         },
     })
     expect(response).toEqual({ success: true, redirectURL: "/dashboard" })
-    expect(window.location.assign).not.toHaveBeenCalled()
+    expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
 })
 
 test("signInCredentials with redirect: false & redirectTo", async () => {

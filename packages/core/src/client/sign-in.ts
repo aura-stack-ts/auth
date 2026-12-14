@@ -21,7 +21,7 @@ export const signIn = ({ client, getSafeRedirect, redirectFn }: ClientContext) =
                 },
             })
             const json: any = await response.json()
-            if (options?.redirect === true && typeof window !== "undefined" && json?.signInURL) {
+            if (options?.redirect !== false && typeof window !== "undefined" && json?.signInURL) {
                 await redirectFn(json.signInURL)
             }
             return json as unknown as SignInReturn<Options>

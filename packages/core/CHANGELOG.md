@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Changed the default client-side redirection behavior. Redirects are now performed automatically whenever `redirectTo` is configured, without requiring `redirect: true`. To handle redirects manually, set `redirect: false`. [#352](https://github.com/aura-stack-ts/auth/pull/352)
+
 ---
 
 ## [0.11.1] - 2026-12-08

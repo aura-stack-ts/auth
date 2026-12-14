@@ -11,7 +11,7 @@ export const resetPassword = ({ client, getSafeRedirect, redirectFn }: ClientCon
                 searchParams: { redirectTo, redirect: false },
             })
             const json = await clientAuthResponse(response)
-            if (options?.redirect === true && typeof window !== "undefined" && json?.redirectURL) {
+            if (options?.redirect !== false && typeof window !== "undefined" && json?.redirectURL) {
                 await redirectFn(json.redirectURL)
             }
             return json as unknown as ResetPasswordReturn<Options>
