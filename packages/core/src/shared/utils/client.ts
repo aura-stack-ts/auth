@@ -22,7 +22,7 @@ export const getCSRFToken = async ({ client }: ClientContext) => {
     }
 }
 
-export const clientAuthResponse = async <R extends ClientSideReturnData>(response: Response, override?: R) => {
+export const clientAuthResponse = async <R extends ClientSideReturnData | {}>(response: Response, override?: R) => {
     if (!response.ok) {
         return override ? override : { success: false, redirect: false, redirectURL: null }
     }
@@ -35,7 +35,7 @@ export const redirectIfConfigured = async (
     response: Response,
     name: "redirectURL" | "signInURL" = "redirectURL"
 ) => {
-    const json = await clientAuthResponse(response)
+    const json = await clientAuthResponse(response, { success: false, redirect: false, [name]: null })
 
     const shouldRedirect =
         options?.redirect !== false &&

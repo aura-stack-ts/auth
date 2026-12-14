@@ -96,7 +96,7 @@ describe("redirectIfConfigured", () => {
     test("returns the API response when redirect is enabled but no redirect URL is present", async () => {
         const redirect = vi.fn()
 
-        const ctx = createClientContext({ baseURL: "https://client.app.com" })
+        const ctx = createClientContext({ baseURL: "https://client.app.com", redirect })
         expect(
             await redirectIfConfigured(
                 ctx,
@@ -111,7 +111,7 @@ describe("redirectIfConfigured", () => {
     test("returns the API response without navigating when redirect is disabled", async () => {
         const redirect = vi.fn()
 
-        const ctx = createClientContext({ baseURL: "https://client.app.com" })
+        const ctx = createClientContext({ baseURL: "https://client.app.com", redirect })
         expect(
             await redirectIfConfigured(
                 ctx,
