@@ -75,6 +75,7 @@
   "devDependencies": {
     "@aura-stack/tsconfig": "workspace:*",
     "@aura-stack/tsdown-config": "workspace:*",
+    "msw": "^3.0.10",
     "typescript": "catalog:typescript",
     "vitest": "catalog:vitest"
   },

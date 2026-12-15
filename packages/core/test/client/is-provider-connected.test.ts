@@ -1,72 +1,59 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
+import { server } from "@test/mocks/server.ts"
+// Don't change the order
+import { clearClientSpies, getSpy } from "@test/mocks/client-spy.ts"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
-    return {
-        ...actual,
-        createClient: vi.fn(),
-    }
+beforeEach(() => {
+    clearClientSpies()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-const createClientMock = vi.mocked(createClient)
+describe("isProviderConnected Client", () => {
+    test("returns true when the provider is connected", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/providers/github", () => Response.json({ success: true, connected: true }))
+        )
 
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
+        const client = createAuthClient()
+        const response = await client.isProviderConnected("github")
+        expect(response).toBe(true)
 
-test("isProviderConnected with valid response", async () => {
-    const get = vi.fn()
-
-    get.mockResolvedValueOnce(
-        createJSONResponse({
-            success: true,
-            connected: true,
+        expect(getSpy).toHaveBeenCalledWith("/providers/:oauth", {
+            params: { oauth: "github" },
         })
-    )
-
-    createClientMock.mockReturnValue({
-        get,
-        post: vi.fn(),
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.isProviderConnected("github")
+    test("returns false when the provider is not connected", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/providers/github", () => Response.json({ success: false, connected: false }))
+        )
 
-    expect(get).toHaveBeenCalledOnce()
-    expect(get).toHaveBeenCalledWith("/providers/:oauth", {
-        params: { oauth: "github" },
-    })
-    expect(response).toEqual(true)
-})
+        const client = createAuthClient()
 
-test("isProviderConnected with invalid response", async () => {
-    const get = vi.fn()
+        const response = await client.isProviderConnected("github")
+        expect(response).toBe(false)
 
-    get.mockResolvedValueOnce(
-        createJSONResponse({
-            success: false,
-            connected: false,
+        expect(getSpy).toHaveBeenCalledWith("/providers/:oauth", {
+            params: { oauth: "github" },
         })
-    )
-
-    createClientMock.mockReturnValue({
-        get,
-        post: vi.fn(),
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.isProviderConnected("github")
+    test("returns false when the server responds with status 500", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/providers/github", () =>
+                Response.json({ success: false, connected: false }, { status: 500 })
+            )
+        )
 
-    expect(get).toHaveBeenCalledOnce()
-    expect(get).toHaveBeenCalledWith("/providers/:oauth", {
-        params: { oauth: "github" },
+        const client = createAuthClient()
+
+        const response = await client.isProviderConnected("github")
+        expect(response).toBe(false)
+
+        expect(getSpy).toHaveBeenCalledWith("/providers/:oauth", {
+            params: { oauth: "github" },
+        })
     })
-    expect(response).toEqual(false)
 })

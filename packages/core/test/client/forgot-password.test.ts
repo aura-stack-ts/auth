@@ -1,148 +1,175 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
+import { server } from "@test/mocks/server.ts"
+// Don't change the order
+import { clearClientSpies, postSpy } from "@test/mocks/client-spy.ts"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
-    return {
-        ...actual,
-        createClient: vi.fn(),
-    }
+beforeEach(() => {
+    clearClientSpies()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-const createClientMock = vi.mocked(createClient)
+describe("forgotPassword Client", () => {
+    test("sends a reset email successfully", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: true, redirectURL: "/from-referer" })
+            )
+        )
 
-test("forgotPassword sends reset email successfully", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/from-referer" }))
+        const client = createAuthClient()
 
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const response = await client.forgotPassword("user@example.com")
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: "/from-referer" })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.forgotPassword("user@example.com")
-
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: undefined },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: "/from-referer" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("forgotPassword returns failure on network error", async () => {
-    const post = vi.fn().mockRejectedValue(new Error("Network error"))
-
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.forgotPassword("user@example.com")
-
-    expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
-})
-
-test("forgotPassword with redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/check-email" }))
-
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.forgotPassword("user@example.com", { redirectTo: "/check-email" })
-
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: "/check-email" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/check-email")
-})
-
-test("forgotPassword with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/check-email" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.forgotPassword("user@example.com", {
-        redirect: false,
-        redirectTo: "/check-email",
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: "/check-email" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
+    test("returns failure when the server rejects the request", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
 
-test("forgotPassword with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        const client = createAuthClient()
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/check-email" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const response = await client.forgotPassword("user@example.com")
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.forgotPassword("user@example.com", {
-        redirect: true,
-        redirectTo: "/check-email",
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirect: false },
+        })
     })
 
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: "/check-email" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/check-email")
-})
+    test("redirects by default when redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("forgotPassword uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/check-email" })
+            )
+        )
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const client = createAuthClient()
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
-    const response = await client.forgotPassword("user@example.com", {
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-    })
+        const response = await client.forgotPassword("user@example.com", { redirectTo: "/check-email" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: "/home" },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
-
-test("forgotPassword prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const response = await client.forgotPassword("user@example.com", {
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirectTo: "/check-email", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/check-email")
     })
 
-    expect(post).toHaveBeenCalledWith("/password/forgot", {
-        body: { email: "user@example.com" },
-        searchParams: { redirect: false, redirectTo: "/home" },
+    test("returns redirectURL without navigating when redirect is false", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/check-email" })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const response = await client.forgotPassword("user@example.com", {
+            redirect: false,
+            redirectTo: "/check-email",
+        })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: "/check-email" })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirectTo: "/check-email", redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+    test("redirects when redirect is true and redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/check-email" })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const response = await client.forgotPassword("user@example.com", {
+            redirect: true,
+            redirectTo: "/check-email",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirectTo: "/check-email", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/check-email")
+    })
+
+    test("uses the global fallbackRedirectTo when redirectTo is untrusted", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
+
+        const client = createAuthClient({ fallbackRedirectTo: "/home" })
+
+        const response = await client.forgotPassword("user@example.com", {
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("prefers the per-call fallbackRedirectTo over the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/forgot", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
+
+        const client = createAuthClient({ fallbackRedirectTo: "/admin/settings" })
+        const response = await client.forgotPassword("user@example.com", {
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/forgot", {
+            body: { email: "user@example.com" },
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
 })

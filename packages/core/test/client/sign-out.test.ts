@@ -1,146 +1,191 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
+import { server } from "@test/mocks/server.ts"
+import { CSRF_TOKEN, SESSION_TOKEN } from "@test/setup/auth.ts"
+// Don't change the order
+import { clearClientSpies, getSpy, postSpy } from "@test/mocks/client-spy.ts"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
-    return {
-        ...actual,
-        createClient: vi.fn(),
-    }
+beforeEach(() => {
+    clearClientSpies()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-const createClientMock = vi.mocked(createClient)
+describe("signOut Client", () => {
+    test("signs out successfully when the CSRF token and session are valid", async () => {
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
 
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
-test("signOut", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ redirect: true, url: "/logout" }, 202))
-
-    createClientMock.mockReturnValue({
-        get,
-        post,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.signOut({ redirectTo: "/logout" })
-
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/signOut", {
-        searchParams: {
+        const response = await client.signOut()
+        expect(response).toEqual({
+            success: true,
             redirect: false,
-            redirectTo: "/logout",
-            token_type_hint: "session_token",
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-    })
-    expect(response).toEqual({ redirect: true, url: "/logout" })
-})
+            redirectURL: null,
+        })
 
-test("signOut with invalid CSRF Token", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({}, 500))
-    const post = vi.fn()
-
-    createClientMock.mockReturnValue({
-        get,
-        post,
+        expect(postSpy).toHaveBeenCalledOnce()
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: {
+                redirect: false,
+                token_type_hint: "session_token",
+            },
+            headers: {
+                "X-CSRF-Token": CSRF_TOKEN,
+            },
+        })
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    expect(await client.signOut()).toMatchObject({ success: false, redirect: false, redirectURL: null })
-    expect(post).not.toHaveBeenCalled()
-})
+    test("does not submit the sign-out request when the CSRF token is unavailable", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/csrfToken", async () => {
+                return Response.json(null)
+            })
+        )
 
-test("signOut with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        const client = createAuthClient()
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/logout" }))
-    createClientMock.mockReturnValue({ get, post })
+        const response = await client.signOut()
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.signOut({ redirect: false, redirectTo: "/logout" })
-
-    expect(post).toHaveBeenCalledWith("/signOut", {
-        searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/logout" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("signOut with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/logout" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.signOut({ redirect: true, redirectTo: "/logout" })
-
-    expect(post).toHaveBeenCalledWith("/signOut", {
-        searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/logout")
-})
-
-test("signOut prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const response = await client.signOut({
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
+        expect(getSpy).toHaveBeenCalled()
+        expect(postSpy).not.toHaveBeenCalled()
     })
 
-    expect(post).toHaveBeenCalledWith("/signOut", {
-        searchParams: {
-            redirectTo: "/home",
-            redirect: false,
-            token_type_hint: "session_token",
-        },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
+    test("redirects to redirectTo by default after signing out", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+
+        const response = await client.signOut({ redirectTo: "/logout" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).toHaveBeenCalledWith("/logout")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
 
-test("signOut uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    test("returns redirectURL without navigating when redirect is false", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get, post })
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
-    const response = await client.signOut({ redirect: true, redirectTo: "https://untrusted.example/dashboard" })
+        const response = await client.signOut({ redirect: false, redirectTo: "/logout" })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: "/logout" })
 
-    expect(post).toHaveBeenCalledWith("/signOut", {
-        searchParams: {
-            redirectTo: "/home",
-            redirect: false,
-            token_type_hint: "session_token",
-        },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+    test("redirects to redirectTo when redirect is true", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+
+        const response = await client.signOut({ redirect: true, redirectTo: "/logout" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: { redirectTo: "/logout", redirect: false, token_type_hint: "session_token" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(window.location.assign).toHaveBeenCalledWith("/logout")
+    })
+
+    test("uses the per-call fallbackRedirectTo instead of the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+            fallbackRedirectTo: "/admin/settings",
+        })
+        const response = await client.signOut({
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: {
+                redirectTo: "/home",
+                redirect: false,
+                token_type_hint: "session_token",
+            },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(window.location.assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("uses the global fallbackRedirectTo for an untrusted redirectTo", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+            fallbackRedirectTo: "/home",
+        })
+        const response = await client.signOut({ redirect: true, redirectTo: "https://untrusted.example/dashboard" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: {
+                redirectTo: "/home",
+                redirect: false,
+                token_type_hint: "session_token",
+            },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(window.location.assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("returns the API failure payload when the server responds with status 500", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/signOut", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+
+        const response = await client.signOut()
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/signOut", {
+            searchParams: { redirect: false, token_type_hint: "session_token" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+    })
 })

@@ -15,6 +15,7 @@ export const signInCredentials = (ctx: ClientContext) => {
                 },
                 headers: {
                     "X-CSRF-Token": csrfToken,
+                    "Content-Type": "application/json",
                 },
             })
             const json = await redirectIfConfigured(ctx, options, response)

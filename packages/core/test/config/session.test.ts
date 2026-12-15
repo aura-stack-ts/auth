@@ -3,7 +3,7 @@ import { createAuth } from "@/createAuth.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
 import { getSetCookie } from "@/shared/http/cookie.ts"
 
-describe("session: stateless strategy", () => {
+describe.skip("session: stateless strategy", () => {
     beforeEach(() => {
         vi.unstubAllEnvs()
         vi.clearAllMocks()

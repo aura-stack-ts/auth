@@ -1,10 +1,15 @@
 import { createClientContext } from "@/client/context.ts"
 import { redirectIfConfigured } from "@/shared/utils/client.ts"
-import { describe, test, expect, vi } from "vitest"
+import { afterEach, beforeEach, describe, test, expect, vi } from "vitest"
 
-/**
- * @vitest-environment jsdom
- */
+beforeEach(() => {
+    vi.stubGlobal("window", {})
+})
+
+afterEach(() => {
+    vi.unstubAllGlobals()
+})
+
 describe("redirectIfConfigured", () => {
     test("returns the API response when no redirect URL is present and no redirect option is set", async () => {
         const ctx = createClientContext({ baseURL: "https://client.app.com" })
