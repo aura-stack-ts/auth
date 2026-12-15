@@ -57,7 +57,6 @@ export const cancelEmailChange = async (
             redirectURL,
         })
     } catch (error) {
-        console.error("error: ", error)
         errorToLogMessage(error, "CANCEL_EMAIL_CHANGE_ERROR", logger)
         const { errors, statusCode } = handleApiError(
             error,
