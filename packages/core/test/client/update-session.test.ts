@@ -1,56 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { http } from "msw/http"
 import { server } from "@test/mocks/server.ts"
-import { createAuthClient } from "@/client/client.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
 import { CSRF_TOKEN, SESSION_TOKEN } from "@test/setup/auth.ts"
-import type { AuthClient } from "@/@types/client.ts"
-import type { createClient as createRouterClient } from "@aura-stack/router"
-
-type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
-
-const { patchSpy, getSpy } = vi.hoisted(() => ({
-    patchSpy: vi.fn<RouterClient["patch"]>(),
-    getSpy: vi.fn<RouterClient["get"]>(),
-}))
-
-vi.mock("@aura-stack/router", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@aura-stack/router")>()
-
-    return {
-        ...actual,
-        createClient: (...args: Parameters<typeof actual.createClient>) => {
-            const client = actual.createClient<AuthClient>(...args)
-            const originalGet = client.get
-            const originalPatch = client.patch
-
-            const patchSpyMethod = async (...patchArgs: Parameters<typeof originalPatch>) => {
-                patchSpy(...patchArgs)
-                return originalPatch(...patchArgs)
-            }
-            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
-                getSpy(...getArgs)
-                return originalGet(...getArgs)
-            }
-
-            return new Proxy(client, {
-                get(target, property, receiver) {
-                    if (property === "patch") {
-                        return patchSpyMethod
-                    }
-                    if (property === "get") {
-                        return getSpyMethod
-                    }
-                    return Reflect.get(target, property, receiver)
-                },
-            })
-        },
-    }
-})
+// Don't change the order
+import { clearClientSpies, getSpy, patchSpy } from "@test/mocks/client-spy.ts"
+import { createAuthClient } from "@/client/client.ts"
 
 beforeEach(() => {
-    getSpy.mockClear()
-    patchSpy.mockClear()
+    clearClientSpies()
     vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 

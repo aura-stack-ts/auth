@@ -1,44 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { http } from "msw/http"
-import { createAuthClient } from "@/client/client.ts"
-import type { AuthClient } from "@/@types/client.ts"
-import type { createClient as createRouterClient } from "@aura-stack/router"
 import { server } from "@test/mocks/server.ts"
-
-type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
-
-const { postSpy } = vi.hoisted(() => ({
-    postSpy: vi.fn<RouterClient["post"]>(),
-}))
-
-vi.mock("@aura-stack/router", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@aura-stack/router")>()
-
-    return {
-        ...actual,
-        createClient: (...args: Parameters<typeof actual.createClient>) => {
-            const client = actual.createClient<AuthClient>(...args)
-            const originalPost = client.post
-
-            const postSpyMethod = async (...postArgs: Parameters<typeof originalPost>) => {
-                postSpy(...postArgs)
-                return originalPost(...postArgs)
-            }
-
-            return new Proxy(client, {
-                get(target, property, receiver) {
-                    if (property === "post") {
-                        return postSpyMethod
-                    }
-                    return Reflect.get(target, property, receiver)
-                },
-            })
-        },
-    }
-})
+// Don't change the order
+import { clearClientSpies, postSpy } from "@test/mocks/client-spy.ts"
+import { createAuthClient } from "@/client/client.ts"
 
 beforeEach(() => {
-    postSpy.mockClear()
+    clearClientSpies()
     vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 

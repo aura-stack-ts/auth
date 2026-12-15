@@ -1,45 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { http } from "msw/http"
 import { server } from "@test/mocks/server.ts"
+// Don't change the order
+import { clearClientSpies, getSpy } from "@test/mocks/client-spy.ts"
 import { createAuthClient } from "@/client/client.ts"
-import type { AuthClient } from "@/@types/client.ts"
-import type { createClient as createRouterClient } from "@aura-stack/router"
-
-type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
-
-const { getSpy } = vi.hoisted(() => ({
-    getSpy: vi.fn<RouterClient["get"]>(),
-}))
-
-vi.mock("@aura-stack/router", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("@aura-stack/router")>()
-
-    return {
-        ...actual,
-
-        createClient: (...args: Parameters<typeof actual.createClient>) => {
-            const client = actual.createClient<AuthClient>(...args)
-            const originalGet = client.get
-
-            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
-                getSpy(...getArgs)
-                return originalGet(...getArgs)
-            }
-
-            return new Proxy(client, {
-                get(target, property, receiver) {
-                    if (property === "get") {
-                        return getSpyMethod
-                    }
-                    return Reflect.get(target, property, receiver)
-                },
-            })
-        },
-    }
-})
 
 beforeEach(() => {
-    getSpy.mockClear()
+    clearClientSpies()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
 describe("signIn Client", () => {
@@ -47,7 +15,7 @@ describe("signIn Client", () => {
         const assign = vi.fn()
         vi.stubGlobal("window", { location: { assign } })
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github")
         expect(response).toEqual({ success: true, redirect: true, signInURL: null })
@@ -65,7 +33,7 @@ describe("signIn Client", () => {
         const assign = vi.fn()
         vi.stubGlobal("window", { location: { assign } })
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github", { redirectTo: "/dashboard" })
         expect(response).toEqual({ success: true, redirect: true, signInURL: null })
@@ -84,7 +52,7 @@ describe("signIn Client", () => {
         const assign = vi.fn()
         vi.stubGlobal("window", { location: { assign } })
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github", { redirect: false })
         expect(response).toEqual({ success: true, redirect: false, signInURL: "https://client.app.com/auth/signIn/github?" })
@@ -102,7 +70,7 @@ describe("signIn Client", () => {
         const assign = vi.fn()
         vi.stubGlobal("window", { location: { assign } })
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github", { redirect: false, redirectTo: "/dashboard" })
         expect(response).toEqual({
@@ -122,7 +90,7 @@ describe("signIn Client", () => {
         const assign = vi.fn()
         vi.stubGlobal("window", { location: { assign } })
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github", { redirect: true, redirectTo: "/dashboard" })
         expect(response).toEqual({ success: true, redirect: true, signInURL: null })
@@ -176,7 +144,7 @@ describe("signIn Client", () => {
             )
         )
 
-        const client = createAuthClient({ baseURL: "https://client.app.com" })
+        const client = createAuthClient()
 
         const response = await client.signIn("github", { redirect: false })
         expect(response).toEqual({ success: false, redirect: false, signInURL: null })
