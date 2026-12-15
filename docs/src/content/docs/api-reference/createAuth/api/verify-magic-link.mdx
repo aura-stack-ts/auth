@@ -74,6 +74,8 @@ const output = await api.verifyMagicLink("magic-link-token-from-email", {
 
 ### Verify a magic link
 
+With the default `redirect: true`, Aura Auth puts the redirect destination in `output.headers` alongside the session and CSRF cookies. Forward those headers on the outgoing redirect response:
+
 ```ts title="verify-magic-link.ts" lineNumbers
 import { api } from "@/lib/auth"
 
@@ -91,6 +93,7 @@ import { api } from "@/lib/auth"
 const output = await api.verifyMagicLink("magic-link-token-from-email", {
   request: getRequest(),
   redirect: false,
+  redirectTo: "/dashboard",
 })
 
 if (output.success) {
