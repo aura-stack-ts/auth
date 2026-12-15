@@ -309,7 +309,7 @@ Configures email address changes for user accounts. It allows users to replace t
 Configuration options include:
 
 - `expiresIn`: Defines how long an email change confirmation link remains valid.
-- `sendEmailChangeConfirmation`: Callback invoked when an email change confirmation email needs to be sent. It receives the current email address, the new email address, the token, and the confirmation URL.
+- `sendEmailChangeVerification`: Callback invoked when an email change confirmation email needs to be sent. It receives the current email address, the new email address, the token, and the confirmation URL.
 
 <Callout>
 
@@ -327,7 +327,7 @@ import { sendEmail } from "@/lib/email-change"
 export const auth = createAuth({
   emailChange: {
     expiresIn: 3600, // 1 hour
-    sendEmailChangeConfirmation: async ({ email, newEmail, confirmToken, confirmURL, cancelToken, cancelURL }) => {
+    sendEmailChangeVerification: async ({ email, newEmail, confirmToken, confirmURL, cancelToken, cancelURL }) => {
       // Send a confirmation email to the new address
       await sendEmail({
         to: newEmail,
