@@ -9,6 +9,9 @@ export const sendVerificationEmail = (ctx: InternalContextForStateful): SessionS
         if (!user) {
             throw new AuraAuthError({ code: "SILENT_USER_NOT_FOUND" })
         }
+        /**
+         * @todo revoke previous tokens
+         */
         const token = createSecretValue()
         const tokenHash = await createHash(token)
         const expiresIn = emailVerification?.expiresIn ?? 1800

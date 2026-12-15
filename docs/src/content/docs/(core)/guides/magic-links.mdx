@@ -22,91 +22,64 @@ Configure the `magicLinks` object in `createAuth` to set token expiration, sign-
 - `allowSignUp`: Allows new users to register when signing in with a magic link; otherwise, sign-in is restricted to existing accounts.
 - `sendMagicLinkEmail`: Callback invoked to send the magic link, receiving `{ email, token, url }`.
 
-<Tabs items={["resend", "mailtrap"]} persist groupId="email-services">
+See [Email Delivery](/docs/guides/email-delivery) guide and pass the helper into `sendMagicLinkEmail`:
 
-<Tab value="resend">
-
-Install the Resend SDK:
-
-```npm
-npm install resend
-```
-
-Create a reusable email helper:
-
-```ts title="@/lib/magic-links" lineNumbers
-import { Resend } from "resend"
-
-const resend = new Resend(process.env.RESEND_API_KEY)
-
-export const sendEmail = async ({ to, subject, body }: { to: string; subject?: string; body: string }) => {
-  const { data, error } = await resend.emails.send({
-    from: "John Doe <johndoe@aurastack.dev>",
-    to,
-    subject: subject ?? "Verify your email",
-    html: body,
-  })
-  if (!data) {
-    console.error(`[${error.name}] - ${error.message}`)
-    throw new Error("Error while sending the email")
-  }
-  return data
-}
-```
-
-</Tab>
-
-<Tab value="mailtrap">
-
-Install the Mailtrap SDK:
-
-```npm
-npm install mailtrap
-```
-
-Create a reusable email helper:
-
-```ts title="@/lib/magic-links" lineNumbers
-import { MailtrapClient } from "mailtrap"
-
-const mailtrap = new MailtrapClient({
-  token: process.env.MAILTRAP_API_KEY!,
-})
-
-export const sendEmail = async ({ to, subject, body }: { to: string; subject?: string; body: string }) => {
-  const { success, message_ids } = await mailtrap.send({
-    from: { name: "John Doe", email: "johndoe@aurastack.dev" },
-    to: [{ email: to }],
-    subject: subject ?? "Verify your email",
-    html: body,
-  })
-  if (!success) {
-    console.error(`[ERROR]: ${message_ids.join(", ")}`)
-    throw new Error("Error while sending the email")
-  }
-  return message_ids
-}
-```
-
-</Tab>
-
-</Tabs>
-
-Pass the helper into `sendMagicLinkEmail`:
+### Basic Configuration
 
 ```ts
 import { createAuth } from "@aura-stack/auth"
-import { sendEmail } from "@/lib/magic-links"
+import { sendEmail } from "@/lib/email"
 
 export const auth = createAuth({
   magicLinks: {
-    expiresIn: 3600, // 1 hour
+    sendMagicLinkEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Your Magic Link",
+        html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+      })
+    },
+  },
+})
+```
+
+### Allowing Sign Up
+
+Enable `allowSignUp` to let new users register via magic links by linking the email address to an account.
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  magicLinks: {
     allowSignUp: true,
     sendMagicLinkEmail: async ({ email, url }) => {
       await sendEmail({
         to: email,
         subject: "Your Magic Link",
-        body: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+        html: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+      })
+    },
+  },
+})
+```
+
+### Magic Link with Manual Fallback
+
+Include `token` from the `sendMagicLinkEmail` callback payload in your message so users can enter it manually if needed, then verify it with `verifyMagicLink`.
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  magicLinks: {
+    sendMagicLinkEmail: async ({ email, token }) => {
+      await sendEmail({
+        to: email,
+        subject: "Your Magic Link",
+        html: `<p>Your verification token is <code>${token}</code>. Enter it in the verification form to sign in.</p>`,
       })
     },
   },
@@ -121,7 +94,7 @@ Use `sendMagicLink` to generate and dispatch a magic link, and `verifyMagicLink`
 
 Call `sendMagicLink` on your auth instance to trigger `sendMagicLinkEmail`. See the API reference for [Server-side](/docs/api-reference/createAuth/api/send-magic-link) and [Client-side](/docs/api-reference/createAuthClient/send-magic-link) for configuration details.
 
-Magic links point to `BASE_URL/signIn/magicLink/verify`, where a mounted HTTP endpoint automatically validates the token and signs the user in when opened. See [Verify Magic Link Endpoint](/docs/rest-api/sign-in/verifyMagicLink) for endpoint details, or use `verifyMagicLink` for custom handling.
+Send magic links point to `BASE_URL/signIn/magicLink`, where a mounted HTTP endpoint that process the request. See [Send a magic link](/docs/rest-api/sign-in/sendMagicLink) for endpoint details
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
@@ -147,11 +120,17 @@ const { success } = await authClient.sendMagicLink("johndoe@example.com")
 
 </Tabs>
 
+#### Resend a Magic Link
+
+To resend a magic link, call `sendMagicLink` again with the user's email address. This generates a new token, revokes existing magic links for that email, and invokes `sendMagicLinkEmail` again.
+
 ### Verify Magic Link
 
 Magic links are single-use: once a token is validated, it is revoked automatically. Tokens also expire after `expiresIn` (1 hour by default), requiring a new link after expiration.
 
 Call `verifyMagicLink` on your auth instance to verify a token programmatically. See the API reference for [Server-side](/docs/api-reference/createAuth/api/verify-magic-link) and [Client-side](/docs/api-reference/createAuthClient/verify-magic-link) for full options.
+
+Magic links point to `BASE_URL/signIn/magicLink/verify`, where a mounted HTTP endpoint automatically validates the token and signs the user in when opened. See [Verify Magic Link Endpoint](/docs/rest-api/sign-in/verifyMagicLink) for endpoint details, or use `verifyMagicLink` for custom handling.
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
@@ -173,9 +152,54 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
-  redirect: true,
   redirectTo: "/welcome",
 })
+```
+
+</Tab>
+
+</Tabs>
+
+### Expired or Invalid Tokens
+
+A generated magic link fails verification if:
+
+- The token has exceeded its `expiresIn` lifetime (1 hour by default).
+- The token has already been used (magic links are single-use and revoked immediately).
+- The token is malformed or does not exist.
+
+When calling `verifyMagicLink`, check the returned `success` flag (and error details, if returned) to prompt the user to request a new link:
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+
+if (!success) {
+  // Request a new magic link via sendMagicLink
+}
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+
+if (!success) {
+  // Request a new magic link via sendMagicLink
+}
 ```
 
 </Tab>

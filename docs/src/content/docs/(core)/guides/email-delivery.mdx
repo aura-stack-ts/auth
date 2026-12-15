@@ -1,0 +1,199 @@
+---
+title: Email Delivery
+description: Connect an email service to Aura Auth callbacks for verification, password recovery, magic links, and email changes.
+---
+
+Aura Auth creates authentication tokens and links, but it does not deliver email itself. Configure the relevant callback in `createAuth` and send its payload through an email delivery service.
+
+<Callout>
+  These email-based authentication flows require the `database` (stateful) session strategy. Keep provider credentials and all
+  email callbacks on the server; never send API keys or raw authentication tokens to the browser.
+</Callout>
+
+## Email callbacks
+
+Configure only the callbacks for the features your application uses:
+
+| Feature            | Configuration callback                    | Message                                                                                      | Guide                                                   |
+| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Email verification | `emailVerification.sendVerificationEmail` | Sends the verification link to the user's address.                                           | [Email Verification](/docs/guides/email-verification)   |
+| Password recovery  | `passwordReset.sendPasswordResetEmail`    | Sends the password reset link to the user's address.                                         | [Password Management](/docs/guides/password-management) |
+| Magic links        | `magicLinks.sendMagicLinkEmail`           | Sends the sign-in link to the user's address.                                                | [Magic Links](/docs/guides/magic-links)                 |
+| Email changes      | `emailChange.sendEmailChangeVerification` | Sends a confirmation link to the new address and a cancellation link to the current address. | [Change Email](/docs/guides/change-email)               |
+
+## Configure a delivery service
+
+Any provider that can send an HTML email from server code works. The examples below wrap the provider SDK in one reusable `sendEmail` helper, so every callback shares the same sender, error handling, and logging.
+
+<Tabs items={["resend", "mailtrap"]} persist groupId="email-services">
+
+<Tab value="resend">
+
+Install the Resend SDK:
+
+```npm
+npm install resend
+```
+
+Create a reusable email helper:
+
+```ts title="@/lib/email.ts" lineNumbers
+import { Resend } from "resend"
+
+const resend = new Resend(process.env.RESEND_API_KEY)
+
+export const sendEmail = async ({ to, subject, html }: { to: string; subject?: string; html: string }) => {
+  const { data, error } = await resend.emails.send({
+    from: "Acme <no-reply@yourdomain.com>",
+    to,
+    subject: subject ?? "Verify your email",
+    html,
+  })
+  if (error || !data) {
+    console.error(`[${error?.name}] - ${error?.message}`)
+    throw new Error("Error while sending the email")
+  }
+  return data
+}
+```
+
+</Tab>
+
+<Tab value="mailtrap">
+
+Install the Mailtrap SDK:
+
+```npm
+npm install mailtrap
+```
+
+Create a reusable email helper:
+
+```ts title="@/lib/email.ts" lineNumbers
+import { MailtrapClient } from "mailtrap"
+
+const mailtrap = new MailtrapClient({
+  token: process.env.MAILTRAP_API_KEY!,
+})
+
+export const sendEmail = async ({ to, subject, html }: { to: string; subject?: string; html: string }) => {
+  const { success, message_ids } = await mailtrap.send({
+    from: { name: "Acme", email: "no-reply@yourdomain.com" },
+    to: [{ email: to }],
+    subject: subject ?? "Verify your email",
+    html,
+  })
+  if (!success) {
+    console.error("[mailtrap] The email could not be sent")
+    throw new Error("Error while sending the email")
+  }
+  return message_ids
+}
+```
+
+</Tab>
+
+</Tabs>
+
+<Callout type="info">
+  Use a sender address on a domain you have verified with your email provider. Messages sent from unverified domains are commonly
+  rejected or marked as spam, which looks like "the email never arrived."
+</Callout>
+
+## Connect Aura Auth callbacks
+
+Pass the shared helper to each feature's callback. Enable only the configuration sections used by your application:
+
+<Tabs items={["email-verification", "password-reset", "magic-links", "change-email"]} persist groupId="email-callbacks">
+
+<Tab value="email-verification">
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  emailVerification: {
+    sendVerificationEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Verify your email address",
+        html: `<p>Confirm your address: <a href="${url}">Verify email</a></p>`,
+      })
+    },
+  },
+})
+```
+
+</Tab>
+
+<Tab value="password-reset">
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  passwordReset: {
+    sendPasswordResetEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Reset your password",
+        html: `<p>Choose a new password: <a href="${url}">Reset password</a></p>`,
+      })
+    },
+  },
+})
+```
+
+</Tab>
+
+<Tab value="magic-links">
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  magicLinks: {
+    sendMagicLinkEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Your sign-in link",
+        html: `<p>Sign in: <a href="${url}">Continue</a></p>`,
+      })
+    },
+  },
+})
+```
+
+</Tab>
+
+<Tab value="change-email">
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  emailChange: {
+    sendEmailChangeVerification: async ({ email, newEmail, confirmURL, cancelURL }) => {
+      await sendEmail({
+        to: newEmail,
+        subject: "Confirm your new email address",
+        html: `<p>Confirm the change: <a href="${confirmURL}">Verify email</a></p>`,
+      })
+
+      await sendEmail({
+        to: email,
+        subject: "Email change requested",
+        html: `<p>If you did not request this, cancel the change: <a href="${cancelURL}">Cancel email change</a></p>`,
+      })
+    },
+  },
+})
+```
+
+</Tab>
+
+</Tabs>

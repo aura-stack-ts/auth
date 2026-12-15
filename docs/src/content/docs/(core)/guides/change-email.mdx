@@ -1,0 +1,211 @@
+---
+title: Change Email
+description: Safely update a user's email address with confirmation and cancellation.
+---
+
+Changing an account's email address affects sign-in and account recovery, so Aura Auth uses a two-step confirmation flow instead of immediately replacing the current address.
+
+<Callout>
+
+**Notes:**
+
+- Email changes require the `database` (stateful) session strategy.
+- Aura Auth does not send emails directly. Configure the `emailChange.sendEmailChangeVerification` callback to deliver both the confirmation and cancellation messages.
+- This flow verifies the current password, so the user must have a credentials account.
+
+</Callout>
+
+## Setup
+
+Configure the `emailChange` object in `createAuth` to set token expiration and email delivery.
+
+| Option                        | Type                                                            | Default | Description                                                                                         |
+| ----------------------------- | --------------------------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------- |
+| `expiresIn`                   | `number` (seconds)                                              | `1800`  | Lifetime of the confirmation and cancellation tokens (30 minutes by default).                       |
+| `sendEmailChangeVerification` | `({ email, newEmail, confirmURL, cancelURL }) => Promise<void>` | —       | Invoked to deliver both messages: confirmation to the new address, cancellation to the current one. |
+
+Pass your [Email Delivery](/docs/guides/email-delivery) helper into `sendEmailChangeVerification`:
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  emailChange: {
+    expiresIn: 1800,
+    sendEmailChangeVerification: async ({ email, newEmail, confirmURL, cancelURL }) => {
+      await sendEmail({
+        to: newEmail,
+        subject: "Confirm your new email address",
+        html: `<p>Confirm the change: <a href="${confirmURL}">Verify email</a></p>`,
+      })
+
+      await sendEmail({
+        to: email,
+        subject: "Email change requested",
+        html: `<p>If you did not request this change, cancel it: <a href="${cancelURL}">Cancel email change</a></p>`,
+      })
+    },
+  },
+})
+```
+
+## Usage
+
+`changeEmail` starts the flow. It requires an authenticated user, who requests the change and then confirms the new address. See the API reference for [server](/docs/api-reference/server/api/change-email) and [client](/docs/api-reference/client/functions/change-email) options.
+
+This maps to `POST {BASE_URL}/email/change`, where a mounted HTTP endpoint processes the request. See [Request an email change](/docs/rest-api/email-change/changeEmail) for endpoint details.
+
+### Request an email change
+
+From an authenticated account settings page, ask the user to re-enter their current password and the new address, then call `changeEmail`:
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.changeEmail({
+  payload: {
+    currentPassword,
+    newEmail,
+  },
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.changeEmail({
+  payload: {
+    currentPassword,
+    newEmail,
+  },
+})
+```
+
+</Tab>
+
+</Tabs>
+
+The request does not update the account email. The current address remains active until the user confirms ownership of the new one. Aura Auth trims and lowercases the address when storing the pending change.
+
+### Confirm the new address
+
+Use `verifyEmailChange`. See the API reference for [server](/docs/api-reference/server/api/verify-email-change) and [client](/docs/api-reference/client/functions/verify-email-change) options.
+
+This maps to `POST {BASE_URL}/email/change/verify`, where a mounted HTTP endpoint processes the request. See [Verify an email change](/docs/rest-api/email-change/verifyEmailChange) for endpoint details.
+
+The confirmation URL includes a token. Have it open a page in your application that reads the token and calls `verifyEmailChange`:
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyEmailChange({
+  payload: { token: "token-123-abc" },
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyEmailChange({
+  payload: { token: "token-123-abc" },
+})
+```
+
+</Tab>
+
+</Tabs>
+
+<Callout type="warning">
+  Do not make the email link call the verification endpoint directly. The client call requires the user's active session and
+  automatically sends the CSRF token; a normal browser navigation cannot include that header.
+</Callout>
+
+After successful confirmation, Aura Auth updates the account email and marks it verified. Refresh any application-level user data that displays or caches the address.
+
+### Cancel a pending change
+
+Use `cancelEmailChange`. See the API reference for [server](/docs/api-reference/server/api/cancel-email-change) and [client](/docs/api-reference/client/functions/cancel-email-change) options.
+
+This maps to `POST {BASE_URL}/email/change/cancel`, where a mounted HTTP endpoint processes the request. See [Cancel a pending email change](/docs/rest-api/email-change/cancelEmailChange) for endpoint details.
+
+#### Using a token
+
+The message sent to the current address contains a cancellation URL. It can open a page in your application that calls `cancelEmailChange` with its token:
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.cancelEmailChange({
+  payload: { token: "cancellation-token-123" },
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.cancelEmailChange({
+  payload: { token: "cancellation-token-123" },
+})
+```
+
+</Tab>
+
+</Tabs>
+
+#### Using the current session
+
+An authenticated user can also cancel the pending change from account settings by calling `cancelEmailChange()` without a token. Once the new address has been confirmed, the change can no longer be cancelled.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.cancelEmailChange({
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.cancelEmailChange()
+```
+
+</Tab>
+
+</Tabs>

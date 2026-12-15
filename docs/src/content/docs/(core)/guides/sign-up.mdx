@@ -125,6 +125,8 @@ export const auth = createAuth({
 
 Call `signUp` on your auth instance to register a new user. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-up) and [Client-side](/docs/api-reference/createAuthClient/sign-up) for full configuration details.
 
+Sign up Credentials point to `BASE_URL/signUp`, where a mounted HTTP endpoint process the request. See [Create](/docs/rest-api/sign-up/signUp) for endpoint details.
+
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
 <Tab value="API">
@@ -256,7 +258,6 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
-  redirect: true,
   redirectTo: "/welcome",
 })
 ```

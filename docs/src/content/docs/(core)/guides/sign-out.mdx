@@ -9,6 +9,8 @@ Sign out revokes the active session and clears session cookies from the client.
 
 Call `signOut` on your server or client auth instance to end the current session. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-out) and [Client-side](/docs/api-reference/createAuthClient/sign-out) for all available options.
 
+Sign-out points to `BASE_URL/signIn/signOut`, where a mounted HTTP endpoint processes the request. See [Sign out the current session](/docs/rest-api/sign-in/signOut) for endpoint details.
+
 ### Automatic Redirect
 
 When `redirectTo` is provided, calling `signOut` automatically redirects the user to the target path after revoking the session.
@@ -35,7 +37,6 @@ import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.signOut({
   headers: getHeaders(),
-  redirect: true,
   redirectTo: "/dashboard",
 })
 ```

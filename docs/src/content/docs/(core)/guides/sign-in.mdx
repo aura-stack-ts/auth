@@ -31,6 +31,8 @@ Use `signIn` on your server or client auth instance to start an OAuth flow. See 
 
 For provider-specific configuration, see the [GitHub OAuth guide](/docs/oauth/github).
 
+OAuth sign-in points to `BASE_URL/signIn/:providerId`, where a mounted HTTP endpoint process the request. See [Start an OAuth sign-in flow](/docs/rest-api/sign-in/signInOAuth) for endpoint details.
+
 #### Social Login
 
 By default, calling `signIn` redirects the user directly to the provider's authorization endpoint (for example, `https://github.com/login/oauth/authorize`) to start the OAuth 2.0 authorization flow.
@@ -55,7 +57,6 @@ const { success } = await auth.api.signIn("github", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.signIn("github", {
-  redirect: true,
   redirectTo: "/dashboard",
 })
 ```
@@ -224,6 +225,8 @@ export const auth = createAuth({
 
 Call `signInCredentials` on your auth instance to sign in with a username and password. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-in-credentials) and [Client-side](/docs/api-reference/createAuthClient/sign-in-credentials) for full configuration details.
 
+Credential sign-in points to `BASE_URL/signIn/credentials`, where a mounted HTTP endpoint process the request. See [Sign in with credentials](/docs/rest-api/sign-in/signInCredentials) for endpoint details.
+
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
 <Tab value="API">
@@ -349,7 +352,6 @@ const { success } = await auth.api.verifyMagicLink("token-123-abc", {
 import { authClient } from "@/lib/auth-client"
 
 const { success } = await authClient.verifyMagicLink("token-123-abc", {
-  redirect: true,
   redirectTo: "/welcome",
 })
 ```

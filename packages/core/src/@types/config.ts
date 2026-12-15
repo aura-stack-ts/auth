@@ -583,6 +583,9 @@ export interface SignUpConfig<
     onCreateUser: (context: OnCreateUserContext<SignUpSchema>) => Awaitable<FromShapeToObject<NoInfer<Identity>> | null>
 }
 
+/**
+ * @todo support custom path
+ */
 export interface EmailVerificationConfig {
     /**
      * Defines the expiration time for the email verification token in seconds. By default, it is
