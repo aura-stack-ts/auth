@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest"
 import { http } from "msw/http"
 import { server } from "@test/mocks/server.ts"
-import { SESSION_TOKEN } from "@test/setup/auth.ts"
+import { CSRF_TOKEN, SESSION_TOKEN } from "@test/setup/auth.ts"
 // Don't change the order
 import { clearClientSpies, getSpy } from "@test/mocks/client-spy.ts"
 import { createAuthClient } from "@/client/client.ts"
@@ -14,13 +14,15 @@ beforeEach(() => {
 describe("verifyEmailChange Client", () => {
     test("sends the verification token to the server", async () => {
         const client = createAuthClient({
-            headers: { Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}` },
+            headers: { Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
         })
         const response = await client.verifyEmailChange({ payload: { token: "invalid-token" } })
         expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(1, "/csrfToken")
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "invalid-token", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
     })
 
@@ -34,7 +36,9 @@ describe("verifyEmailChange Client", () => {
             )
         )
 
-        const client = createAuthClient()
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
 
         const response = await client.verifyEmailChange({
             payload: { token: "change-token-abc" },
@@ -42,8 +46,9 @@ describe("verifyEmailChange Client", () => {
         })
         expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirectTo: "/email-updated", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
         expect(assign).toHaveBeenCalledWith("/email-updated")
     })
@@ -58,7 +63,9 @@ describe("verifyEmailChange Client", () => {
             )
         )
 
-        const client = createAuthClient()
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
 
         const response = await client.verifyEmailChange({
             payload: { token: "change-token-abc" },
@@ -67,8 +74,9 @@ describe("verifyEmailChange Client", () => {
         })
         expect(response).toEqual({ success: true, redirect: false, redirectURL: "/email-updated" })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirectTo: "/email-updated", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
         expect(assign).not.toHaveBeenCalled()
     })
@@ -83,7 +91,9 @@ describe("verifyEmailChange Client", () => {
             )
         )
 
-        const client = createAuthClient()
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
 
         const response = await client.verifyEmailChange({
             payload: { token: "change-token-abc" },
@@ -92,8 +102,9 @@ describe("verifyEmailChange Client", () => {
         })
         expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirectTo: "/email-updated", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
         expect(assign).toHaveBeenCalledWith("/email-updated")
     })
@@ -109,6 +120,7 @@ describe("verifyEmailChange Client", () => {
         )
 
         const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
             fallbackRedirectTo: "/admin/settings",
         })
 
@@ -120,8 +132,9 @@ describe("verifyEmailChange Client", () => {
         })
         expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirectTo: "/home", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
         expect(assign).toHaveBeenCalledWith("/home")
     })
@@ -137,6 +150,7 @@ describe("verifyEmailChange Client", () => {
         )
 
         const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
             fallbackRedirectTo: "/home",
         })
 
@@ -147,8 +161,9 @@ describe("verifyEmailChange Client", () => {
         })
         expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirectTo: "/home", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
         expect(assign).toHaveBeenCalledWith("/home")
     })
@@ -160,13 +175,27 @@ describe("verifyEmailChange Client", () => {
             )
         )
 
-        const client = createAuthClient()
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
 
         const response = await client.verifyEmailChange({ payload: { token: "change-token-abc" } })
         expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-        expect(getSpy).toHaveBeenCalledWith("/email/change/verify", {
+        expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
             searchParams: { token: "change-token-abc", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
         })
+    })
+
+    test("does not submit when the CSRF token is unavailable", async () => {
+        server.use(http.get("https://client.app.com/auth/csrfToken", () => new Response(null, { status: 500 })))
+
+        const client = createAuthClient()
+        const response = await client.verifyEmailChange({ payload: { token: "change-token-abc" } })
+
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(getSpy).toHaveBeenCalledOnce()
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
     })
 })
