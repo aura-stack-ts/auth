@@ -1,251 +1,298 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
+import type { AuthClient } from "@/@types/client.ts"
+import type { createClient as createRouterClient } from "@aura-stack/router"
+import { server } from "@test/mocks/server.ts"
+import { CSRF_TOKEN } from "@test/setup/auth.ts"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
+type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
+
+const { getSpy } = vi.hoisted(() => ({
+    getSpy: vi.fn<RouterClient["get"]>(),
+}))
+
+vi.mock("@aura-stack/router", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@aura-stack/router")>()
+
     return {
         ...actual,
-        createClient: vi.fn(),
+        createClient: (...args: Parameters<typeof actual.createClient>) => {
+            const client = actual.createClient<AuthClient>(...args)
+            const originalGet = client.get
+
+            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
+                getSpy(...getArgs)
+                return originalGet(...getArgs)
+            }
+
+            return new Proxy(client, {
+                get(target, property, receiver) {
+                    if (property === "get") {
+                        return getSpyMethod
+                    }
+                    return Reflect.get(target, property, receiver)
+                },
+            })
+        },
     }
 })
 
-const createClientMock = vi.mocked(createClient)
-
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
-test("cancelEmailChange cancels via token", async () => {
-    const get = vi.fn()
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
-
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({ payload: { token: "cancel-token-abc" } })
-
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
-    expect(window.location.assign).not.toHaveBeenCalled()
+beforeEach(() => {
+    getSpy.mockClear()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-test("cancelEmailChange cancels for authenticated user without token", async () => {
-    const get = vi.fn()
+describe("cancelEmailChange Client", () => {
+    test("cancels the email change with a token without requesting a CSRF token", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: null })
+            )
+        )
 
-    get.mockResolvedValueOnce(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
+        const client = createAuthClient()
 
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
+        const response = await client.cancelEmailChange({ payload: { token: "cancel-token-abc" } })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({})
-
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: undefined, redirect: false, redirectTo: undefined },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
-})
-
-test("cancelEmailChange via token does not require a CSRF token", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
-
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({ payload: { token: "cancel-token-abc" } })
-
-    expect(get).toHaveBeenCalledTimes(1)
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
-})
-
-test("cancelEmailChange with redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: "/settings" }))
-
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirectTo: "/settings",
+        expect(getSpy).toHaveBeenCalledOnce()
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirect: false },
+        })
     })
 
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/settings")
-})
+    test("cancels the email change for an authenticated user without a token", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: null })
+            )
+        )
 
-test("cancelEmailChange with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
 
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: "/settings" }))
+        const response = await client.cancelEmailChange({})
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
 
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirect: false,
-        redirectTo: "/settings",
-    })
-
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/settings" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("cancelEmailChange with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: true, redirectURL: "/settings" }))
-
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirect: true,
-        redirectTo: "/settings",
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
     })
 
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/settings" },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/settings")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
+    test("redirects by default when redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("cancelEmailChange does not navigate when no redirectURL is returned, even with a global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/settings" })
+            )
+        )
 
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
+        const client = createAuthClient()
 
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirectTo: "/settings",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-    const client = createAuthClient({
-        baseURL: "https://example.com",
-        fallbackRedirectTo: "/home",
-    })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-    })
-
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
-    })
-    expect(window.location.assign).not.toHaveBeenCalled()
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
-})
-
-test("cancelEmailChange does not navigate when no redirectURL is returned, even with a per-call fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
-
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({
-        baseURL: "https://example.com",
-    })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        fallbackRedirectTo: "/home",
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/settings", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/settings")
     })
 
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: undefined },
-    })
-    expect(window.location.assign).not.toHaveBeenCalled()
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
-})
+    test("returns redirectURL without navigating when redirect is false", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("cancelEmailChange uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/settings" })
+            )
+        )
 
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
+        const client = createAuthClient()
 
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirect: false,
+            redirectTo: "/settings",
+        })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: "/settings" })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirect: true,
-        redirectTo: "https://devil.com/settings",
-        fallbackRedirectTo: "/home",
-    })
-
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/home" },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
-
-test("cancelEmailChange prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
-
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/settings", redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/home" },
+    test("redirects when redirect is true and redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/settings" })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirect: true,
+            redirectTo: "/settings",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/settings", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/settings")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
 
-test("cancelEmailChange sets / as trusted redirectTo value", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    test("does not navigate when the response has no redirectURL, even with a global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-    const get = vi.fn()
-    get.mockResolvedValueOnce(createJSONResponse({ success: true, redirect: true, redirectURL: "/" }))
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: null })
+            )
+        )
 
-    createClientMock.mockReturnValue({ get, post: vi.fn() })
+        const client = createAuthClient({ fallbackRedirectTo: "/home" })
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "https://superdevil.com/settings" })
-    const response = await client.cancelEmailChange({
-        payload: { token: "cancel-token-abc" },
-        redirect: true,
-        redirectTo: "https://devil.com/admin",
-        fallbackRedirectTo: "https://hyperdevil.com/admin",
+        const response = await client.cancelEmailChange({ payload: { token: "cancel-token-abc" } })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(get).toHaveBeenCalledWith("/email/change/cancel", {
-        searchParams: { token: "cancel-token-abc", redirect: false, redirectTo: "/" },
+    test("does not navigate when the response has no redirectURL, even with a per-call fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: null })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+    test("uses the global fallbackRedirectTo when redirectTo is untrusted", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirect: true,
+            redirectTo: "https://untrusted.example/settings",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("prefers the per-call fallbackRedirectTo over the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
+
+        const client = createAuthClient({ fallbackRedirectTo: "/admin/settings" })
+
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("uses / as the redirectTo fallback when configured redirects are untrusted", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/" })
+            )
+        )
+
+        const client = createAuthClient({ fallbackRedirectTo: "https://untrusted.example/settings" })
+
+        const response = await client.cancelEmailChange({
+            payload: { token: "cancel-token-abc" },
+            redirect: true,
+            redirectTo: "https://other-untrusted.example/admin",
+            fallbackRedirectTo: "https://another-untrusted.example/admin",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirectTo: "/", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/")
+    })
+
+    test("returns the API failure payload when the server responds with status 500", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/email/change/cancel", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
+
+        const client = createAuthClient()
+        const response = await client.cancelEmailChange({ payload: { token: "cancel-token-abc" } })
+
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(getSpy).toHaveBeenCalledWith("/email/change/cancel", {
+            searchParams: { token: "cancel-token-abc", redirect: false },
+        })
+    })
 })

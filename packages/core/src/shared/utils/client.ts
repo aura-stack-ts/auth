@@ -1,7 +1,6 @@
 import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { getSafeURL } from "@/shared/utils/get-safe-url.ts"
 import type { ClientContext } from "@/client/context.ts"
-import type { ClientSideReturnData } from "@/@types/api.ts"
 import type { OptionsWithRedirectTo } from "@/@types/client.ts"
 
 export const getCSRFToken = async ({ client }: ClientContext) => {
@@ -22,20 +21,14 @@ export const getCSRFToken = async ({ client }: ClientContext) => {
     }
 }
 
-export const clientAuthResponse = async <R extends ClientSideReturnData | {}>(response: Response, override?: R) => {
-    if (!response.ok) {
-        return override ? override : { success: false, redirect: false, redirectURL: null }
-    }
-    return response.json()
-}
-
 export const redirectIfConfigured = async (
     ctx: ClientContext,
     options: OptionsWithRedirectTo | undefined,
     response: Response,
-    name: "redirectURL" | "signInURL" = "redirectURL"
+    name: "redirectURL" | "signInURL" = "redirectURL",
+    defaultError: Record<string, unknown> = {}
 ) => {
-    const json = await clientAuthResponse(response, { success: false, redirect: false, [name]: null })
+    const json = response.ok ? await response.json() : { success: false, redirect: false, [name]: null, ...defaultError }
 
     const shouldRedirect =
         options?.redirect !== false &&

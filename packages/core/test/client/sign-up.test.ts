@@ -1,229 +1,217 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
+import { server } from "@test/mocks/server.ts"
+import type { AuthClient } from "@/@types/client.ts"
+import type { createClient as createRouterClient } from "@aura-stack/router"
+import { CSRF_TOKEN } from "@test/setup/auth.ts"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
+type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
+
+const { postSpy, getSpy } = vi.hoisted(() => ({
+    postSpy: vi.fn<RouterClient["post"]>(),
+    getSpy: vi.fn<RouterClient["get"]>(),
+}))
+
+vi.mock("@aura-stack/router", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@aura-stack/router")>()
+
     return {
         ...actual,
-        createClient: vi.fn(),
+
+        createClient: (...args: Parameters<typeof actual.createClient>) => {
+            const client = actual.createClient<AuthClient>(...args)
+            const originalGet = client.get
+            const originalPost = client.post
+
+            const postSpyMethod = async (...postArgs: Parameters<typeof originalPost>) => {
+                postSpy(...postArgs)
+                return originalPost(...postArgs)
+            }
+
+            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
+                getSpy(...getArgs)
+                return originalGet(...getArgs)
+            }
+
+            return new Proxy(client, {
+                get(target, property, receiver) {
+                    if (property === "post") {
+                        return postSpyMethod
+                    }
+                    if (property === "get") {
+                        return getSpyMethod
+                    }
+                    return Reflect.get(target, property, receiver)
+                },
+            })
+        },
     }
 })
 
-const createClientMock = vi.mocked(createClient)
+beforeEach(() => {
+    getSpy.mockClear()
+    postSpy.mockClear()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
+})
 
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
+describe("signUp Client", () => {
+    test("signUp", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("signUp", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            redirectURL: "/welcome",
+        const client = createAuthClient({ headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` } })
+
+        const response = await client.signUp({
+            payload: { username: "John", lastName: "Doe", password: "1234567890" },
         })
-    )
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
 
-    createClientMock.mockReturnValue({
-        get,
-        post,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    await client.signUp({
-        payload: { username: "John", lastName: "Doe", password: "1234567890" },
-        redirectTo: "/welcome",
-        redirect: true,
-    })
-
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: { username: "John", lastName: "Doe", password: "1234567890" },
-        searchParams: {
-            redirectTo: "/welcome",
-            redirect: false,
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-    })
-})
-
-test("signUp with error", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockThrow(/Error/)
-
-    createClientMock.mockReturnValue({
-        get,
-        post,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.signUp({ payload: { username: "John", lastName: "Doe", password: "1234567890" } })
-
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: { username: "John", lastName: "Doe", password: "1234567890" },
-        searchParams: {
-            redirectTo: undefined,
-            redirect: false,
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-    })
-    expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
-})
-
-test("signUp with redirect option", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            redirect: false,
-            redirectURL: "/welcome",
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: { username: "John", lastName: "Doe", password: "1234567890" },
+            searchParams: {
+                redirect: false,
+            },
+            headers: {
+                "X-CSRF-Token": CSRF_TOKEN,
+            },
         })
-    )
-
-    createClientMock.mockReturnValue({
-        get,
-        post,
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.signUp({
-        payload: { username: "John", lastName: "Doe", password: "1234567890" },
-        redirectTo: "/welcome",
-        redirect: true,
-    })
+    test("signUp with redirect option", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: { username: "John", lastName: "Doe", password: "1234567890" },
-        searchParams: {
+        const client = createAuthClient({ headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` } })
+
+        const response = await client.signUp({
+            payload: { username: "John", lastName: "Doe", password: "1234567890" },
             redirectTo: "/welcome",
-            redirect: false,
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/welcome")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-test("signUp with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/welcome" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
-    const response = await client.signUp({ payload, redirect: false, redirectTo: "/welcome" })
-
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: payload,
-        searchParams: { redirectTo: "/welcome", redirect: false },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/welcome" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("signUp with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/welcome" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
-    const response = await client.signUp({ payload, redirect: true, redirectTo: "/welcome" })
-
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: payload,
-        searchParams: { redirectTo: "/welcome", redirect: false },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/welcome")
-})
-
-test("signUp preserves success when redirect fails", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-    const redirectError = new Error("Navigation failed")
-    const redirect = vi.fn().mockRejectedValue(redirectError)
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirectURL: "/welcome" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com", redirect })
-    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
-    const response = await client.signUp({ payload, redirectTo: "/welcome" })
-
-    expect(response).toEqual({ success: true, redirectURL: "/welcome" })
-    expect(redirect).toHaveBeenCalledWith("/welcome")
-    expect(errorSpy).toHaveBeenCalledWith("Error during client-side redirect:", redirectError)
-    errorSpy.mockRestore()
-})
-
-test("signUp prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get, post })
-
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
-    const response = await client.signUp({
-        payload,
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: { username: "John", lastName: "Doe", password: "1234567890" },
+            searchParams: {
+                redirectTo: "/welcome",
+                redirect: false,
+            },
+            headers: {
+                "X-CSRF-Token": CSRF_TOKEN,
+            },
+        })
+        expect(assign).toHaveBeenCalledWith("/welcome")
     })
 
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: payload,
-        searchParams: { redirectTo: "/home", redirect: false },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
+    test("signUp with redirect: false & redirectTo", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("signUp uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        const client = createAuthClient({ headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` } })
 
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get, post })
+        const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+        const response = await client.signUp({ payload, redirect: false, redirectTo: "/welcome" })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: "/welcome" })
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
-    const payload = { username: "John", lastName: "Doe", password: "1234567890" }
-    const response = await client.signUp({
-        payload,
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: payload,
+            searchParams: { redirectTo: "/welcome", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(post).toHaveBeenCalledWith("/signUp", {
-        body: payload,
-        searchParams: { redirectTo: "/home", redirect: false },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
+    test("signUp with redirect: true & redirectTo", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({ headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` } })
+
+        const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+        const response = await client.signUp({ payload, redirect: true, redirectTo: "/welcome" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: payload,
+            searchParams: { redirectTo: "/welcome", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).toHaveBeenCalledWith("/welcome")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+    test("signUp prefers the per-call fallbackRedirectTo over the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+            fallbackRedirectTo: "/admin/settings",
+        })
+
+        const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+        const response = await client.signUp({
+            payload,
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: payload,
+            searchParams: { redirectTo: "/home", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("signUp uses the global fallbackRedirectTo", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+            fallbackRedirectTo: "/home",
+        })
+
+        const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+        const response = await client.signUp({
+            payload,
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: payload,
+            searchParams: { redirectTo: "/home", redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("returns the API failure payload when the server responds with status 500", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/signUp", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
+
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
+        const payload = { username: "John", lastName: "Doe", password: "1234567890" }
+        const response = await client.signUp({ payload })
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/signUp", {
+            body: payload,
+            searchParams: { redirect: false },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+    })
 })

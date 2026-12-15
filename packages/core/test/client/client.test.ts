@@ -12,15 +12,6 @@ vi.mock(import("@aura-stack/router"), async (importOriginal) => {
 
 const createClientMock = vi.mocked(createClient)
 
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
 describe("createAuthClient", () => {
     beforeEach(() => {
         vi.clearAllMocks()
@@ -62,6 +53,7 @@ describe("createAuthClient", () => {
 
     test("infer baseURL from window.location.origin in browser environment", () => {
         vi.stubGlobal("window", { location: { origin: "https://example.com" } })
+
         createClientMock.mockReturnValue({
             get: vi.fn(),
             post: vi.fn(),
@@ -125,8 +117,8 @@ describe("createAuthClient", () => {
     test("set custom redirect callback", async () => {
         vi.stubGlobal("window", { location: { assign: vi.fn() } })
 
-        const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-        const post = vi.fn().mockResolvedValue(createJSONResponse({ redirect: true, redirectURL: "/logout" }, 202))
+        const get = vi.fn().mockResolvedValue(Response.json({ csrfToken: "csrf_token_1" }))
+        const post = vi.fn().mockResolvedValue(Response.json({ redirect: true, redirectURL: "/logout" }, { status: 202 }))
 
         createClientMock.mockReturnValue({
             get,

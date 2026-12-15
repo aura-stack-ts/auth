@@ -1,277 +1,302 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
+import { server } from "@test/mocks/server.ts"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
+import { sessionPayload } from "@test/setup/presets.ts"
+import { CSRF_TOKEN, SESSION_TOKEN } from "@test/setup/auth.ts"
+import type { AuthClient } from "@/@types/client.ts"
+import type { createClient as createRouterClient } from "@aura-stack/router"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
+type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
+
+const { patchSpy, getSpy } = vi.hoisted(() => ({
+    patchSpy: vi.fn<RouterClient["patch"]>(),
+    getSpy: vi.fn<RouterClient["get"]>(),
+}))
+
+vi.mock("@aura-stack/router", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@aura-stack/router")>()
+
     return {
         ...actual,
-        createClient: vi.fn(),
+        createClient: (...args: Parameters<typeof actual.createClient>) => {
+            const client = actual.createClient<AuthClient>(...args)
+            const originalGet = client.get
+            const originalPatch = client.patch
+
+            const patchSpyMethod = async (...patchArgs: Parameters<typeof originalPatch>) => {
+                patchSpy(...patchArgs)
+                return originalPatch(...patchArgs)
+            }
+            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
+                getSpy(...getArgs)
+                return originalGet(...getArgs)
+            }
+
+            return new Proxy(client, {
+                get(target, property, receiver) {
+                    if (property === "patch") {
+                        return patchSpyMethod
+                    }
+                    if (property === "get") {
+                        return getSpyMethod
+                    }
+                    return Reflect.get(target, property, receiver)
+                },
+            })
+        },
     }
 })
 
-const createClientMock = vi.mocked(createClient)
-
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
-test("updateSession without csrf token", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({}, 500))
-    const patch = vi.fn()
-
-    createClientMock.mockReturnValue({
-        get,
-        patch,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires: new Date().toISOString() },
-    })
-
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(patch).not.toHaveBeenCalled()
-    expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+beforeEach(() => {
+    getSpy.mockClear()
+    patchSpy.mockClear()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-test("updateSession with valid session", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
+describe("updateSession Client", () => {
+    test("updates the session", async () => {
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
         })
-    )
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
 
-    createClientMock.mockReturnValue({
-        get,
-        patch,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const expires = new Date(Date.now() + 60 * 60 * 1000)
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires: expires.toISOString() },
-    })
-
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: {
-            user: { name: "Alice" },
-            expires,
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-        searchParams: {
+        const response = await client.updateSession({ session: { user: { name: "Alice" }, expires: expires.toISOString() } })
+        expect(response).toEqual({
+            success: true,
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expires.toISOString() },
             redirect: false,
-            redirectTo: undefined,
-        },
-    })
-    expect(response).toEqual({ success: true, session: { user: { id: "user_1", name: "Alice" } } })
-})
-
-test("updateSession with no session", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const patch = vi.fn()
-
-    createClientMock.mockReturnValue({
-        get,
-        patch,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.updateSession({ session: {} })
-    expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
-})
-
-test("updateSession with redirectTo option", async () => {
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
-            redirectURL: "/dashboard",
+            redirectURL: null,
         })
-    )
 
-    createClientMock.mockReturnValue({
-        get,
-        patch,
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirect: false },
+        })
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const expires = new Date(Math.floor(Date.now() / 1000) + 60 * 60 * 1000)
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires: expires.toISOString() },
-        redirect: true,
-        redirectTo: "/dashboard",
+    test("does not submit the update when the CSRF token is unavailable", async () => {
+        server.use(
+            http.get("https://client.app.com/auth/csrfToken", () => {
+                return Response.json(null)
+            })
+        )
+
+        const client = createAuthClient({
+            headers: {
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
+            },
+        })
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: new Date().toISOString() },
+        })
+        expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(patchSpy).not.toHaveBeenCalled()
     })
 
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: {
-            user: { name: "Alice" },
-            expires,
-        },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-        searchParams: {
+    test("returns failure when there is no active session", async () => {
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+        const response = await client.updateSession({ session: {} })
+        expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: {}, expires: undefined },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirect: false },
+        })
+    })
+
+    test("redirects by default when redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: expires.toISOString() },
+            redirectTo: "/dashboard",
+        })
+        expect(response).toEqual({
+            success: true,
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expect.any(String) },
+            redirect: true,
+            redirectURL: null,
+        })
+
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirectTo: "/dashboard", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/dashboard")
+    })
+
+    test("returns redirectURL without navigating when redirect is false", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: expires.toISOString() },
             redirect: false,
             redirectTo: "/dashboard",
-        },
-    })
-    expect(response).toEqual({ success: true, session: { user: { id: "user_1", name: "Alice" } }, redirectURL: "/dashboard" })
-})
-
-test("updateSession with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
+        })
+        expect(response).toEqual({
             success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expect.any(String) },
             redirect: false,
             redirectURL: "/dashboard",
         })
-    )
-    createClientMock.mockReturnValue({ get, patch })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const expires = new Date(Date.now() + 60_000).toISOString()
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires },
-        redirect: false,
-        redirectTo: "/dashboard",
-    })
-
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: { user: { name: "Alice" }, expires: new Date(expires) },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-        searchParams: { redirectTo: "/dashboard", redirect: false },
-    })
-    expect(response).toEqual({
-        success: true,
-        session: { user: { id: "user_1", name: "Alice" } },
-        redirect: false,
-        redirectURL: "/dashboard",
-    })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("updateSession with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
-            redirect: false,
-            redirectURL: "/dashboard",
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirectTo: "/dashboard", redirect: false },
         })
-    )
-    createClientMock.mockReturnValue({ get, patch })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const expires = new Date(Date.now() + 60_000).toISOString()
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires },
-        redirect: true,
-        redirectTo: "/dashboard",
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: { user: { name: "Alice" }, expires: new Date(expires) },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-        searchParams: { redirectTo: "/dashboard", redirect: false },
-    })
-    expect(response).toEqual({
-        success: true,
-        session: { user: { id: "user_1", name: "Alice" } },
-        redirect: true,
-        redirectURL: null,
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/dashboard")
-})
+    test("redirects when redirect is true and redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("updateSession prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
-            redirect: false,
-            redirectURL: "/home",
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
         })
-    )
-    createClientMock.mockReturnValue({ get, patch })
-
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const session = { user: { name: "Alice" }, expires: new Date(Date.now() + 60_000).toISOString() }
-    const response = await client.updateSession({
-        session,
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
-    })
-
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: { user: { name: "Alice" }, expires: new Date(session.expires) },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-        searchParams: { redirectTo: "/home", redirect: false },
-    })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({
-        success: true,
-        session: { user: { id: "user_1", name: "Alice" } },
-        redirect: true,
-        redirectURL: null,
-    })
-})
-
-test("updateSession uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const get = vi.fn().mockResolvedValue(createJSONResponse({ csrfToken: "csrf_token_1" }))
-    const patch = vi.fn().mockResolvedValue(
-        createJSONResponse({
-            success: true,
-            session: { user: { id: "user_1", name: "Alice" } },
-            redirect: false,
-            redirectURL: "/home",
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: expires.toISOString() },
+            redirect: true,
+            redirectTo: "/dashboard",
         })
-    )
-    createClientMock.mockReturnValue({ get, patch })
+        expect(response).toEqual({
+            success: true,
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expect.any(String) },
+            redirect: true,
+            redirectURL: null,
+        })
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
-    const expires = new Date(Date.now() + 60_000).toISOString()
-    const response = await client.updateSession({
-        session: { user: { name: "Alice" }, expires },
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirectTo: "/dashboard", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/dashboard")
     })
 
-    expect(patch).toHaveBeenCalledWith("/session", {
-        body: { user: { name: "Alice" }, expires: new Date(expires) },
-        headers: { "X-CSRF-Token": "csrf_token_1" },
-        searchParams: { redirectTo: "/home", redirect: false },
+    test("uses the per-call fallbackRedirectTo before the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+            fallbackRedirectTo: "/admin/settings",
+        })
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: expires.toISOString() },
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+        expect(response).toEqual({
+            success: true,
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expect.any(String) },
+            redirect: true,
+            redirectURL: null,
+        })
+
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({
-        success: true,
-        session: { user: { id: "user_1", name: "Alice" } },
-        redirect: true,
-        redirectURL: null,
+
+    test("uses the global fallbackRedirectTo when redirectTo is untrusted", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+            fallbackRedirectTo: "/home",
+        })
+        const expires = new Date(Date.now() + 60 * 60 * 1000)
+        const response = await client.updateSession({
+            session: { user: { name: "Alice" }, expires: expires.toISOString() },
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+        })
+        expect(response).toEqual({
+            success: true,
+            session: { user: { ...sessionPayload, name: "Alice" }, expires: expect.any(String) },
+            redirect: true,
+            redirectURL: null,
+        })
+
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
+    })
+
+    test("returns the API failure payload when the server responds with status 500", async () => {
+        server.use(
+            http.patch("https://client.app.com/auth/session", () =>
+                Response.json({ success: false, session: null, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
+
+        const client = createAuthClient({
+            headers: {
+                "X-CSRF_Token": CSRF_TOKEN,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+            },
+        })
+        const response = await client.updateSession({ session: { user: { name: "Alice" } } })
+        expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(patchSpy).toHaveBeenCalledWith("/session", {
+            body: { user: { name: "Alice" }, expires: undefined },
+            headers: { "X-CSRF-Token": CSRF_TOKEN, "Content-Type": "application/json" },
+            searchParams: { redirect: false },
+        })
     })
 })

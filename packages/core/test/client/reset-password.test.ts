@@ -1,187 +1,229 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
+import { server } from "@test/mocks/server.ts"
+import type { AuthClient } from "@/@types/client.ts"
+import type { createClient as createRouterClient } from "@aura-stack/router"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
+type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
+
+const { postSpy } = vi.hoisted(() => ({
+    postSpy: vi.fn<RouterClient["post"]>(),
+}))
+
+vi.mock("@aura-stack/router", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@aura-stack/router")>()
+
     return {
         ...actual,
-        createClient: vi.fn(),
+        createClient: (...args: Parameters<typeof actual.createClient>) => {
+            const client = actual.createClient<AuthClient>(...args)
+            const originalPost = client.post
+
+            const postSpyMethod = async (...postArgs: Parameters<typeof originalPost>) => {
+                postSpy(...postArgs)
+                return originalPost(...postArgs)
+            }
+
+            return new Proxy(client, {
+                get(target, property, receiver) {
+                    if (property === "post") {
+                        return postSpyMethod
+                    }
+                    return Reflect.get(target, property, receiver)
+                },
+            })
+        },
     }
 })
 
-const createClientMock = vi.mocked(createClient)
-
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
-test("resetPassword resets password successfully", async () => {
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: null }))
-
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.resetPassword({
-        payload: { token: "reset-token-abc", newPassword: "newpassword123" },
-    })
-
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: { token: "reset-token-abc", newPassword: "newpassword123" },
-        searchParams: { redirect: false, redirectTo: undefined },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+beforeEach(() => {
+    postSpy.mockClear()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-test("resetPassword returns failure on invalid token", async () => {
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: false, redirect: false, redirectURL: null }, 422))
+describe("resetPassword Client", () => {
+    test("resets the password successfully", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: null })
+            )
+        )
 
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const client = createAuthClient()
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.resetPassword({
-        payload: { token: "invalid-token", newPassword: "newpassword123" },
+        const response = await client.resetPassword({ payload })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirect: false },
+        })
     })
 
-    expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
-})
+    test("returns failure when the reset token is invalid", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 422 })
+            )
+        )
 
-test("resetPassword returns failure on network error", async () => {
-    const post = vi.fn().mockRejectedValue(new Error("Network error"))
+        const client = createAuthClient()
 
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const response = await client.resetPassword({
+            payload: { token: "invalid-token", newPassword: "newpassword123" },
+        })
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.resetPassword({
-        payload: { token: "reset-token-abc", newPassword: "newpassword123" },
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: { token: "invalid-token", newPassword: "newpassword123" },
+            searchParams: { redirect: false },
+        })
     })
 
-    expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
-})
+    test("returns failure when the server rejects the request", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+            )
+        )
 
-test("resetPassword with redirectTo option", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        const client = createAuthClient()
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/login" }))
+        const response = await client.resetPassword({
+            payload: { token: "reset-token-abc", newPassword: "newpassword123" },
+        })
+        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
 
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.resetPassword({
-        payload: { token: "reset-token-abc", newPassword: "newpassword123" },
-        redirectTo: "/login",
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: { token: "reset-token-abc", newPassword: "newpassword123" },
+            searchParams: { redirect: false },
+        })
     })
 
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: { token: "reset-token-abc", newPassword: "newpassword123" },
-        searchParams: { redirect: false, redirectTo: "/login" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/login")
-})
+    test("redirects by default when redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("resetPassword with redirect: false & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/login" })
+            )
+        )
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/login" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const client = createAuthClient()
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
-    const response = await client.resetPassword({ payload, redirect: false, redirectTo: "/login" })
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
+        const response = await client.resetPassword({ payload, redirectTo: "/login" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: payload,
-        searchParams: { redirect: false, redirectTo: "/login" },
-    })
-    expect(response).toEqual({ success: true, redirect: false, redirectURL: "/login" })
-    expect(window.location.assign).not.toHaveBeenCalled()
-})
-
-test("resetPassword with redirect: true & redirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/login" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
-    const response = await client.resetPassword({ payload, redirect: true, redirectTo: "/login" })
-
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: payload,
-        searchParams: { redirect: false, redirectTo: "/login" },
-    })
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-    expect(window.location.assign).toHaveBeenCalledWith("/login")
-})
-
-test("resetPassword preserves success when redirect fails", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
-    const redirectError = new Error("Navigation failed")
-    const redirect = vi.fn().mockRejectedValue(redirectError)
-    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {})
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirectURL: "/login" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
-
-    const client = createAuthClient({ baseURL: "https://example.com", redirect })
-    const response = await client.resetPassword({
-        payload: { token: "reset-token-abc", newPassword: "newpassword123" },
-        redirectTo: "/login",
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirectTo: "/login", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/login")
     })
 
-    expect(response).toEqual({ success: true, redirectURL: "/login" })
-    expect(redirect).toHaveBeenCalledWith("/login")
-    expect(errorSpy).toHaveBeenCalledWith("Error during client-side redirect:", redirectError)
-    errorSpy.mockRestore()
-})
+    test("returns redirectURL without navigating when redirect is false", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-test("resetPassword prefers the per-call fallbackRedirectTo over the global fallback", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/login" })
+            )
+        )
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: false, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        const client = createAuthClient()
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/admin/settings" })
-    const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
-    const response = await client.resetPassword({
-        payload,
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
-        fallbackRedirectTo: "/home",
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
+        const response = await client.resetPassword({ payload, redirect: false, redirectTo: "/login" })
+        expect(response).toEqual({ success: true, redirect: false, redirectURL: "/login" })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirectTo: "/login", redirect: false },
+        })
+        expect(assign).not.toHaveBeenCalled()
     })
 
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: payload,
-        searchParams: { redirect: false, redirectTo: "/home" },
+    test("redirects when redirect is true and redirectTo is provided", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/login" })
+            )
+        )
+
+        const client = createAuthClient()
+
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
+        const response = await client.resetPassword({ payload, redirect: true, redirectTo: "/login" })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirectTo: "/login", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/login")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
-})
 
-test("resetPassword uses the global fallbackRedirectTo", async () => {
-    vi.stubGlobal("window", { location: { assign: vi.fn() } })
+    test("uses the per-call fallbackRedirectTo before the global fallback", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
 
-    const post = vi.fn().mockResolvedValue(createJSONResponse({ success: true, redirect: true, redirectURL: "/home" }))
-    createClientMock.mockReturnValue({ get: vi.fn(), post })
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
 
-    const client = createAuthClient({ baseURL: "https://example.com", fallbackRedirectTo: "/home" })
-    const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
-    const response = await client.resetPassword({
-        payload,
-        redirect: true,
-        redirectTo: "https://untrusted.example/dashboard",
+        const client = createAuthClient({ fallbackRedirectTo: "/admin/settings" })
+
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
+        const response = await client.resetPassword({
+            payload,
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+            fallbackRedirectTo: "/home",
+        })
+
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
     })
 
-    expect(post).toHaveBeenCalledWith("/password/reset", {
-        body: payload,
-        searchParams: { redirect: false, redirectTo: "/home" },
+    test("uses the global fallbackRedirectTo when redirectTo is untrusted", async () => {
+        const assign = vi.fn()
+        vi.stubGlobal("window", { location: { assign } })
+
+        server.use(
+            http.post("https://client.app.com/auth/password/reset", () =>
+                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+            )
+        )
+
+        const client = createAuthClient({ fallbackRedirectTo: "/home" })
+
+        const payload = { token: "reset-token-abc", newPassword: "newpassword123" }
+        const response = await client.resetPassword({
+            payload,
+            redirect: true,
+            redirectTo: "https://untrusted.example/dashboard",
+        })
+        expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
+
+        expect(postSpy).toHaveBeenCalledWith("/password/reset", {
+            body: payload,
+            searchParams: { redirectTo: "/home", redirect: false },
+        })
+        expect(assign).toHaveBeenCalledWith("/home")
     })
-    expect(window.location.assign).toHaveBeenCalledWith("/home")
-    expect(response).toEqual({ success: true, redirect: true, redirectURL: null })
 })

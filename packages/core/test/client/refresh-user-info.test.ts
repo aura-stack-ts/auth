@@ -1,87 +1,121 @@
-import { expect, test, vi } from "vitest"
+import { beforeEach, describe, expect, test, vi } from "vitest"
+import { http } from "msw/http"
 import { createAuthClient } from "@/client/client.ts"
-import { createClient } from "@aura-stack/router"
+import type { AuthClient } from "@/@types/client.ts"
+import type { createClient as createRouterClient } from "@aura-stack/router"
+import { server } from "@test/mocks/server.ts"
+import { CSRF_TOKEN } from "@test/setup/auth.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
 
-vi.mock(import("@aura-stack/router"), async (importOriginal) => {
-    const actual = await importOriginal()
+type RouterClient = ReturnType<typeof createRouterClient<AuthClient>>
+
+const { postSpy, getSpy } = vi.hoisted(() => ({
+    postSpy: vi.fn<RouterClient["post"]>(),
+    getSpy: vi.fn<RouterClient["get"]>(),
+}))
+
+vi.mock("@aura-stack/router", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@aura-stack/router")>()
+
     return {
         ...actual,
-        createClient: vi.fn(),
+        createClient: (...args: Parameters<typeof actual.createClient>) => {
+            const client = actual.createClient<AuthClient>(...args)
+            const originalGet = client.get
+            const originalPost = client.post
+
+            const postSpyMethod = async (...postArgs: Parameters<typeof originalPost>) => {
+                postSpy(...postArgs)
+                return originalPost(...postArgs)
+            }
+
+            const getSpyMethod = async (...getArgs: Parameters<typeof originalGet>) => {
+                getSpy(...getArgs)
+                return originalGet(...getArgs)
+            }
+
+            return new Proxy(client, {
+                get(target, property, receiver) {
+                    if (property === "post") {
+                        return postSpyMethod
+                    }
+                    if (property === "get") {
+                        return getSpyMethod
+                    }
+                    return Reflect.get(target, property, receiver)
+                },
+            })
+        },
     }
 })
 
-const createClientMock = vi.mocked(createClient)
-
-const createJSONResponse = (body: unknown, status = 200) => {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: {
-            "Content-Type": "application/json",
-        },
-    })
-}
-
-test("refreshUserInfo with valid response", async () => {
-    const get = vi.fn()
-    const post = vi.fn()
-
-    get.mockResolvedValueOnce(createJSONResponse({ csrfToken: "csrf_token_1" }))
-
-    post.mockResolvedValueOnce(
-        createJSONResponse({
-            success: true,
-            session: sessionPayload,
-        })
-    )
-
-    createClientMock.mockReturnValue({
-        get,
-        post,
-    })
-
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.refreshUserInfo("github")
-
-    expect(get).toHaveBeenCalledOnce()
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/providers/:oauth/user/refresh", {
-        params: { oauth: "github" },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
-    })
-    expect(response).toEqual(sessionPayload)
+beforeEach(() => {
+    getSpy.mockClear()
+    postSpy.mockClear()
+    vi.stubEnv("BASE_URL", "https://client.app.com")
 })
 
-test("refreshUserInfo with invalid response", async () => {
-    const get = vi.fn()
-    const post = vi.fn()
+describe("refreshUserInfo Client", () => {
+    test("refreshes user info successfully", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/providers/github/user/refresh", () =>
+                Response.json({ success: true, session: sessionPayload })
+            )
+        )
 
-    get.mockResolvedValueOnce(createJSONResponse({ csrfToken: "csrf_token_1" }))
-
-    post.mockResolvedValueOnce(
-        createJSONResponse({
-            success: false,
-            session: null,
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
         })
-    )
 
-    createClientMock.mockReturnValue({
-        get,
-        post,
+        const response = await client.refreshUserInfo("github")
+        expect(response).toEqual(sessionPayload)
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/providers/:oauth/user/refresh", {
+            params: { oauth: "github" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
     })
 
-    const client = createAuthClient({ baseURL: "https://example.com" })
-    const response = await client.refreshUserInfo("github")
+    test("returns null when the response has no session", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/providers/github/user/refresh", () =>
+                Response.json({ success: false, session: null })
+            )
+        )
 
-    expect(get).toHaveBeenCalledOnce()
-    expect(get).toHaveBeenCalledWith("/csrfToken")
-    expect(post).toHaveBeenCalledWith("/providers/:oauth/user/refresh", {
-        params: { oauth: "github" },
-        headers: {
-            "X-CSRF-Token": "csrf_token_1",
-        },
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
+
+        const response = await client.refreshUserInfo("github")
+        expect(response).toBeNull()
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/providers/:oauth/user/refresh", {
+            params: { oauth: "github" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
     })
-    expect(response).toEqual(null)
+
+    test("returns null when the server responds with status 500", async () => {
+        server.use(
+            http.post("https://client.app.com/auth/providers/github/user/refresh", () =>
+                Response.json({ success: false, session: null }, { status: 500 })
+            )
+        )
+
+        const client = createAuthClient({
+            headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+        })
+
+        const response = await client.refreshUserInfo("github")
+        expect(response).toBeNull()
+
+        expect(getSpy).toHaveBeenCalledWith("/csrfToken")
+        expect(postSpy).toHaveBeenCalledWith("/providers/:oauth/user/refresh", {
+            params: { oauth: "github" },
+            headers: { "X-CSRF-Token": CSRF_TOKEN },
+        })
+    })
 })

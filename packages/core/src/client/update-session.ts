@@ -11,7 +11,10 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
             const { session } = options ?? {}
             const redirectTo = ctx.getSafeRedirect(options)
             if (!session) {
-                return { success: false, session: null } as UpdateSessionReturn<Options, DefaultUser>
+                return { success: false, session: null, redirect: false, redirectURL: null } as UpdateSessionReturn<
+                    Options,
+                    DefaultUser
+                >
             }
             const user = session.user ?? {}
             const response = await ctx.client.patch("/session", {
@@ -27,9 +30,10 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
                 },
                 headers: {
                     "X-CSRF-Token": csrfToken,
+                    "Content-Type": "application/json",
                 },
             })
-            const json = await redirectIfConfigured(ctx, options, response)
+            const json = await redirectIfConfigured(ctx, options, response, "redirectURL", { session: null })
             return json as unknown as UpdateSessionReturn<Options, DefaultUser>
         } catch (error) {
             console.error("Error updating session:", error)
