@@ -1,0 +1,267 @@
+---
+title: Sign Up
+description: Register new users with credential payloads or passwordless magic links in Aura Auth.
+---
+
+Aura Auth supports two sign-up methods: **Credentials (Object Payload)** and **Magic Links**. Each method registers the user and establishes an authenticated session according to your configuration.
+
+## Credentials
+
+Credential sign-up creates a new user account and session from a submitted registration payload.
+
+<Callout>
+  Credential sign-up is only for registering new users. To authenticate existing accounts, see [Sign
+  In](/docs/guides/sign-in#username--password).
+</Callout>
+
+### Setup
+
+Configure `signUp.onCreateUser` to persist the new user and return the authenticated user object, or `null` if registration fails. The returned user is validated against `identity.schema`. See [identity.schema](/docs/configuration/identity-schema) for details on extending user fields.
+
+The `onCreateUser` callback receives `{ payload }` containing the registration data passed to `signUp`. You can also define `signUp.schema` to validate the incoming payload before `onCreateUser` runs.
+
+<Callout type="warning">
+  Return generic error messages to end users on failed sign-up attempts to avoid leaking whether an email or account already
+  exists.
+</Callout>
+
+#### Basic Configuration
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { createSecretValue } from "@aura-stack/auth/crypto"
+
+export const auth = createAuth({
+  signUp: {
+    onCreateUser: async ({ payload }) => {
+      const { email, firstName, lastName, password } = payload
+      if (!email || !firstName || !lastName || !password) {
+        return null
+      }
+      // ...Hash the password and store the user in your database here
+      const sub = createSecretValue(16)
+      return {
+        sub,
+        email,
+        name: `${firstName} ${lastName}`,
+        image: "https://example.com/image.jpg",
+      }
+    },
+  },
+})
+```
+
+#### Schema Validation
+
+Use `signUp.schema` to validate incoming registration payloads. See [Identity Schema](/docs/configuration/identity-schema) for schema helpers and extensions.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { zod } from "@aura-stack/auth/identity/zod"
+import { createSecretValue } from "@aura-stack/auth/crypto"
+
+export const auth = createAuth({
+  signUp: {
+    schema: zod.object({
+      email: zod.email(),
+      firstName: zod.string(),
+      lastName: zod.string(),
+      password: zod.string().min(8),
+    }),
+    onCreateUser: async ({ payload }) => {
+      const { email, firstName, lastName, password } = payload
+      if (!email || !firstName || !lastName || !password) {
+        return null
+      }
+      // ...Hash the password and store the user in your database here
+      const sub = createSecretValue(16)
+      return {
+        sub,
+        email,
+        name: `${firstName} ${lastName}`,
+        image: "https://example.com/image.jpg",
+      }
+    },
+  },
+})
+```
+
+#### Extending User Identity
+
+Use `identity.schema` to add custom fields and validation rules to the authenticated user identity returned by `onCreateUser`.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { zod, identitySchema } from "@aura-stack/auth/identity/zod"
+import { createSecretValue } from "@aura-stack/auth/crypto"
+
+export const auth = createAuth({
+  identity: {
+    schema: identitySchema.extend({
+      role: zod.enum(["admin", "user"]),
+    }),
+  },
+  signUp: {
+    onCreateUser: async ({ payload }) => {
+      const { email, firstName, lastName, password } = payload
+      if (!email || !firstName || !lastName || !password) {
+        return null
+      }
+      // ...Hash the password and store the user in your database here
+      const sub = createSecretValue(16)
+      return {
+        sub,
+        email,
+        name: `${firstName} ${lastName}`,
+        image: "https://example.com/image.jpg",
+        role: "user",
+      }
+    },
+  },
+})
+```
+
+### Usage
+
+Call `signUp` on your auth instance to register a new user. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-up) and [Client-side](/docs/api-reference/createAuthClient/sign-up) for full configuration details.
+
+Sign up Credentials point to `BASE_URL/signUp`, where a mounted HTTP endpoint process the request. See [Create](/docs/rest-api/sign-up/signUp) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.signUp({
+  payload: {
+    firstName: "John",
+    lastName: "Doe",
+    email: "johndoe@example.com",
+    password: "123456789",
+  },
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.signUp({
+  payload: {
+    firstName: "John",
+    lastName: "Doe",
+    email: "johndoe@example.com",
+    password: "123456789",
+  },
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+## Magic Links
+
+Magic links are single-use sign-in URLs or tokens that authenticate users without a password, typically delivered via email or SMS. For email provider setup and full details, see the [Magic Links guide](/docs/guides/magic-links).
+
+<Callout>
+  When `allowSignUp` is enabled, a new user record is created automatically for the targeted email address when `sendMagicLink` is
+  called.
+</Callout>
+
+### Setup
+
+Configure `magicLinks` in createAuth with `allowSignUp`, `sendMagicLinkEmail`, and an optional `expiresIn` duration:
+
+- `expiresIn`: Lifetime of the magic link token in seconds (`1800` for 30 minutes by default).
+- `allowSignUp`: Allows new users to register when signing in with a magic link; otherwise, sign-in is restricted to existing accounts.
+- `sendMagicLinkEmail`: Callback invoked to deliver the sign-in link, receiving `{ email, token, url }`.
+
+```ts
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/magic-links"
+
+export const auth = createAuth({
+  magicLinks: {
+    allowSignUp: true,
+    sendMagicLinkEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Your Magic Link",
+        body: `<p>Click <a href="${url}">here</a> to sign in.</p>`,
+      })
+    },
+  },
+})
+```
+
+### Usage
+
+Use `sendMagicLink` to generate and dispatch a magic link, and `verifyMagicLink` to validate a token when needed.
+
+#### Send Magic Link
+
+Call `sendMagicLink` on your auth instance to trigger `sendMagicLinkEmail`. See the API reference for [Server-side](/docs/api-reference/createAuth/api/send-magic-link) and [Client-side](/docs/api-reference/createAuthClient/send-magic-link) for configuration details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.sendMagicLink("johndoe@example.com")
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.sendMagicLink("johndoe@example.com")
+```
+
+</Tab>
+
+</Tabs>
+
+#### Verify Magic Link
+
+Call `verifyMagicLink` on your auth instance to verify a token programmatically. See the API reference for [Server-side](/docs/api-reference/createAuth/api/verify-magic-link) and [Client-side](/docs/api-reference/createAuthClient/verify-magic-link) for full options.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyMagicLink("token-123-abc", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+</Tabs>

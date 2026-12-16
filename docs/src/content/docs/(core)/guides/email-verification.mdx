@@ -1,0 +1,184 @@
+---
+title: Email Verification
+description: Configure email verification and let users confirm ownership of their email address.
+---
+
+Email verification confirms that a user can receive messages at the email address on their account. It is useful after credential sign-up and before allowing actions that depend on a verified address.
+
+<Callout>
+  Email verification requires the `database` (stateful) session strategy. Aura Auth does not send emails directly; configure a
+  `sendVerificationEmail` callback and use your email provider to deliver the link.
+</Callout>
+
+## Setup
+
+Configure the `emailVerification` object in `createAuth` to set token expiration and email delivery.
+
+| Option                  | Type                                       | Default | Description                                                                                   |
+| ----------------------- | ------------------------------------------ | ------- | --------------------------------------------------------------------------------------------- |
+| `expiresIn`             | `number` (seconds)                         | `1800`  | Lifetime of the verification token (30 minutes by default).                                   |
+| `sendVerificationEmail` | `({ email, token, url }) => Promise<void>` | —       | Invoked to deliver the verification message. Receives the recipient, the token, and the link. |
+
+Pass your [Email Delivery](/docs/guides/email-delivery) helper into `sendVerificationEmail`:
+
+### Basic configuration
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  emailVerification: {
+    expiresIn: 1800,
+    sendVerificationEmail: async ({ email, url }) => {
+      await sendEmail({
+        to: email,
+        subject: "Verify your email",
+        html: `<p>Confirm your email address: <a href="${url}">Verify email</a></p>`,
+      })
+    },
+  },
+})
+```
+
+### Manual token entry
+
+Include the `token` from the callback payload in your message so users can enter it manually if needed, then verify it with `verifyEmail`.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { sendEmail } from "@/lib/email"
+
+export const auth = createAuth({
+  emailVerification: {
+    expiresIn: 1800,
+    sendVerificationEmail: async ({ email, token }) => {
+      await sendEmail({
+        to: email,
+        subject: "Verify your email",
+        html: `<p>Your verification token is <code>${token}</code>. Enter it in the verification form to verify your email.</p>`,
+      })
+    },
+  },
+})
+```
+
+## Usage
+
+Call `sendVerificationEmail` to create and send a verification link, then call `verifyEmail` with the token to mark the address as verified. See the API reference for [server](/docs/api-reference/createAuth/api/send-verification-email) and [client](/docs/api-reference/createAuthClient/send-verification-email) options.
+
+### Send a verification email
+
+Call this after sign-up or when a user requests another verification message. It sends the configured email; it does not verify the address until the user completes the flow.
+
+This maps to `POST {BASE_URL}/auth/emailVerification/send`, which a mounted HTTP endpoint handles automatically. See [Send an email verification message](/docs/rest-api/email-verification/sendVerificationEmail) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.sendVerificationEmail("user@example.com")
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.sendVerificationEmail("user@example.com")
+```
+
+</Tab>
+
+</Tabs>
+
+#### Resend a verification email
+
+To resend, call `sendVerificationEmail` again with the user's address. This generates a new token, revokes any earlier verification tokens for that address, and invokes your `sendVerificationEmail` callback again.
+
+### Verify an email address
+
+The verification URL includes a single-use token. If the token is expired or has already been used, send a new verification email.
+
+This maps to `{BASE_URL}/auth/emailVerification/verify`, where a mounted HTTP endpoint validates the token and signs the user in when the link is opened. See [Verify an email address](/docs/rest-api/email-verification/verifyEmail) for endpoint details, or call `verifyEmail` for custom handling.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyEmail("verification-token", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyEmail("verification-token", {
+  redirectTo: "/welcome",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+On successful verification, Aura Auth marks the user's email as verified. Do not treat delivery of the verification email as proof that the address is verified.
+
+### Expired or invalid tokens
+
+Verification fails if:
+
+- The token has exceeded its `expiresIn` lifetime (30 minutes by default).
+- The token has already been used. Verification tokens are single-use.
+- The token is malformed or does not exist.
+
+Check the returned `success` flag and prompt the user to request a new link:
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.verifyEmail("token-123-abc", {
+  redirectTo: "/welcome",
+})
+
+if (!success) {
+  // Ask the user to request a new link with sendVerificationEmail
+}
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.verifyEmail("token-123-abc", {
+  redirectTo: "/welcome",
+})
+
+if (!success) {
+  // Ask the user to request a new link with sendVerificationEmail
+}
+```
+
+</Tab>
+
+</Tabs>

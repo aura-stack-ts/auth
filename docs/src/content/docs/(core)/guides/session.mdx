@@ -1,0 +1,130 @@
+---
+title: Session Management
+description: Retrieve, update, and renew sessions, and understand stateful versus stateless session behavior.
+---
+
+Sessions represent a user's authenticated state after sign-in. Aura Auth supports stateless JWT sessions (the default) and stateful database sessions. Choose the strategy based on whether you need database-backed session state and immediate revocation.
+
+<Callout type="info">
+  `jwt` is the default session strategy. The `database` strategy requires a configured database adapter.
+</Callout>
+
+## Retrieve the current session
+
+Call `getSession` to read and validate the session. See the API reference for [server](/docs/api-reference/createAuth/api/get-session) and [client](/docs/api-reference/createAuthClient/get-session) usage.
+
+This maps to `GET {BASE_URL}/session`, where a mounted HTTP endpoint processes the request. See [Get the current session](/docs/rest-api/session/getSession) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, session, headers } = await auth.api.getSession({
+  headers: getHeaders(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const session = await authClient.getSession()
+```
+
+</Tab>
+
+</Tabs>
+
+The server API returns `{ session, success, headers }`; the client method returns only the session. When there is no session (missing, expired, or invalid), `session` is `null`, and the client method resolves to `null`.
+
+## Update session data
+
+Use `updateSession` to merge allowed user fields into the current session without signing out. See the API reference for [server](/docs/api-reference/createAuth/api/update-session) and [client](/docs/api-reference/createAuthClient/update-session) options.
+
+This maps to `PATCH {BASE_URL}/session`, where a mounted HTTP endpoint processes the request. See [Update the current session](/docs/rest-api/session/updateSession) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { session, success } = await auth.api.updateSession({
+  session: {
+    user: { name: "New display name" },
+  },
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { session, success } = await authClient.updateSession({
+  session: {
+    user: { name: "New display name" },
+  },
+})
+```
+
+</Tab>
+
+</Tabs>
+
+The submitted user data is validated against your configured [`identity.schema`](/docs/configuration/identity). The result depends on the strategy:
+
+- **`database` (stateful):** accepted user fields are also written to the database.
+- **`jwt` (stateless):** the updated data is placed in a new token and is **not** persisted to a database by this operation.
+
+<Callout type="warning">
+  With stateless sessions, a token issued before the update stays valid until it expires, and it still carries the old data. If a
+  change must take effect everywhere immediately (for example a role or permission change), use the `database` strategy.
+</Callout>
+
+## Renew sessions
+
+A session lasts until its token expires. Use `expirationStrategy` to choose how that expiry behaves for the `jwt` strategy:
+
+- `absolute` (default): the token expires a fixed time after it was issued, and the user must sign in again.
+- `rolling`: expiry is extended on each request, so active users stay signed in. Use `maxExpiration` as a hard ceiling so a session cannot be extended forever.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  oauth: [],
+  session: {
+    strategy: "jwt",
+    jwt: {
+      mode: "sealed",
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+      expirationStrategy: "rolling",
+      maxExpiration: 60 * 60 * 24 * 30, // never extend past 30 days
+    },
+  },
+})
+```
+
+## Stateful vs. stateless
+
+|                                                               | `jwt` (stateless)          | `database` (stateful) |
+| ------------------------------------------------------------- | -------------------------- | --------------------- |
+| Default                                                       | Yes                        | No                    |
+| Requires a database adapter                                   | No                         | Yes                   |
+| Session state stored in                                       | The signed/encrypted token | The database          |
+| `updateSession` persists to the database                      | No (issues a new token)    | Yes                   |
+| Immediate revocation                                          | No                         | Yes                   |
+| Email verification, password reset, magic links, email change | Not supported              | Required              |
+
+Choose `jwt` when you want the simplest setup with no database dependency. Choose `database` when you need to revoke sessions immediately or use the email-based flows in the [Password Management](/docs/guides/password), [Email Verification](/docs/guides/email-verification), and [Change Email](/docs/guides/change-email) guides.

@@ -1,0 +1,88 @@
+---
+title: Sign Out
+description: Revoke the active session, clear session cookies, and sign users out of your application with Aura Auth.
+---
+
+Sign out revokes the active session and clears session cookies from the client.
+
+## Usage
+
+Call `signOut` on your server or client auth instance to end the current session. See the API reference for [Server-side](/docs/api-reference/createAuth/api/sign-out) and [Client-side](/docs/api-reference/createAuthClient/sign-out) for all available options.
+
+Sign-out points to `BASE_URL/signIn/signOut`, where a mounted HTTP endpoint processes the request. See [Sign out the current session](/docs/rest-api/sign-out/signOut) for endpoint details.
+
+### Automatic Redirect
+
+When `redirectTo` is provided, calling `signOut` automatically redirects the user to the target path after revoking the session.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.signOut({
+  headers: getHeaders(),
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.signOut({
+  headers: getHeaders(),
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+### Manual Redirect
+
+If you need to handle the redirect yourself, set `redirect: false` and use the returned `redirectURL` to navigate the user.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, redirectURL } = await auth.api.signOut({
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success) {
+  redirect(redirectURL)
+}
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success, redirectURL } = await authClient.signOut({
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success) {
+  window.location.assign(redirectURL)
+}
+```
+
+</Tab>
+
+</Tabs>

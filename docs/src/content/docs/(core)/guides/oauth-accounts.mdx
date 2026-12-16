@@ -1,0 +1,248 @@
+---
+title: OAuth Accounts
+description: Connect and manage OAuth accounts linked to a user's Aura Auth account.
+---
+
+OAuth provider configuration and connected-account management are separate tasks. To configure available providers and credentials, see the [OAuth provider guide](/docs/oauth). This guide covers how users manage provider accounts after OAuth is configured.
+
+## Connect an OAuth account
+
+Start the provider's OAuth flow from your connections page with `signIn`. See the API reference for [server](/docs/api-reference/createAuth/api/sign-in) and [client](/docs/api-reference/createAuthClient/sign-in) usage.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+await auth.api.signIn("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.signIn("github")
+```
+
+</Tab>
+
+</Tabs>
+
+<Callout>
+  `signIn("github")` starts an OAuth sign-in; it is not an arbitrary account-linking operation. On callback, Aura Auth uses the
+  email returned by GitHub to find an existing user or create a new one, then creates a session for that user. The GitHub account
+  is not attached to whichever user happened to be signed in before the flow. If the authorized GitHub account has a different
+  email, Aura Auth resolves or creates the user for that email and signs in as that user instead of linking it to the current
+  account. A GitHub identity already associated with a different Aura Auth user is rejected.
+</Callout>
+
+See [Sign In - OAuth](/docs/guides/sign-in#oauth) for complete guidance.
+
+## Manage connected accounts
+
+### Check whether a provider is connected
+
+Use `isProviderConnected` to check the current session's connection status. See [server](/docs/api-reference/createAuth/api/is-provider-connected) and [client](/docs/api-reference/createAuthClient/is-provider-connected) for full options.
+
+This maps to `GET {BASE_URL}/providers/:oauth`, where a mounted HTTP endpoint processes the request. See [Check whether an OAuth provider is connected](/docs/rest-api/oauth-providers/isProviderConnected) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, connected } = await auth.api.isProviderConnected("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const connected = await authClient.isProviderConnected("github")
+```
+
+</Tab>
+
+</Tabs>
+
+### Retrieve provider tokens
+
+Use `getProviderTokens` when your application needs the stored access, refresh, or ID token data. See the [server](/docs/api-reference/createAuth/api/get-provider-tokens) and [client](/docs/api-reference/createAuthClient/get-provider-tokens) references for full options.
+
+This maps to `GET {BASE_URL}/providers/:oauth/tokens`, where a mounted HTTP endpoint processes the request. See [Get OAuth provider tokens](/docs/rest-api/oauth-providers/getProviderTokens) for endpoint details.
+
+<Callout type="warning">
+  Treat all provider tokens as secrets. Do not log them or store them in browser storage, and prefer retrieving and using them on
+  the server. The client method returns raw tokens to browser JavaScript, so any XSS vulnerability in your app can read them. If
+  you only need an access token, [`getAccessToken`](/docs/api-reference/createAuth/api/get-access-token) is a simpler alternative.
+</Callout>
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, tokens } = await auth.api.getProviderTokens("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success, tokens } = await authClient.getProviderTokens("github")
+```
+
+</Tab>
+
+</Tabs>
+
+#### Refresh access tokens
+
+There is no separate method to refresh a provider token manually. `getProviderTokens` checks whether the access token is expired or within the provider's refresh window and refreshes it when possible. The refreshed token set is saved for subsequent requests. The default refresh window is 300 seconds; providers and custom provider configurations can set `refreshWindow`.
+
+Token refresh requires the provider to support refresh tokens and Aura Auth to have the provider's refresh configuration. If a token cannot be refreshed, handle the failed result by asking the user to reconnect the provider.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { github } from "@aura-stack/auth/oauth/github"
+
+export const auth = createAuth({
+  oauth: [github({ refreshWindow: 300 })],
+})
+```
+
+### Refresh user information
+
+Use `refreshUserInfo` to fetch the user's profile from the connected provider and update the Aura Auth session's user information. See the API reference for [server](/docs/api-reference/createAuth/api/refresh-user-info) and [client](/docs/api-reference/createAuthClient/refresh-user-info) usage.
+
+This maps to `POST {BASE_URL}/providers/:oauth/user/refresh`, where a mounted HTTP endpoint processes the request. See [Refresh user info from an OAuth provider](/docs/rest-api/oauth-providers/refreshProviderUserInfo) for endpoint details.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, session } = await auth.api.refreshUserInfo("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const session = await authClient.refreshUserInfo("github")
+
+if (!session) {
+  // The provider request failed or the connection is no longer usable.
+}
+```
+
+</Tab>
+
+</Tabs>
+
+This uses the existing provider access token; it does not start a new authorization flow. The client method returns the refreshed session on success or `null` on failure.
+
+### Revoke provider tokens
+
+Use `revokeToken` when you want Aura Auth to request revocation of the provider's access token. This depends on the provider supporting a configured revocation endpoint. See the API reference for [server](/docs/api-reference/createAuth/api/revoke-token) and [client](/docs/api-reference/createAuthClient/revoke-token) usage.
+
+This maps to `POST {BASE_URL}/providers/:oauth/tokens/revoke`, where a mounted HTTP endpoint processes the request. See [Revoke OAuth provider tokens](/docs/rest-api/oauth-providers/revokeProviderTokens) for endpoint details.
+
+<Callout type="warning">
+  The OAuth provider must support token revocation. TODO — confirm before publishing: this guide previously said Aura Auth "will
+  throw an error" for unsupported providers, while the `api.revokeToken` reference says it returns `success: false`. Both cannot
+  be true; pick the real behavior and make the two pages agree.
+</Callout>
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.revokeToken("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const success = await authClient.revokeToken("github")
+```
+
+</Tab>
+
+</Tabs>
+
+A failed result means the token could not be revoked or there was no active connection.
+
+### Disconnect a provider
+
+Use `disconnectProvider` to remove the OAuth connection from the Aura Auth account without calling the provider's token-revocation endpoint. See the API reference for [server](/docs/api-reference/createAuth/api/disconnect-provider) and [client](/docs/api-reference/createAuthClient/disconnect-provider) usage.
+
+This maps to `DELETE {BASE_URL}/providers/:oauth`, where a mounted HTTP endpoint processes the request. See [Disconnect an OAuth provider](/docs/rest-api/oauth-providers/disconnectProvider) for endpoint details.
+
+<Callout>
+  Disconnecting is not the same as revoking: the provider's token may remain valid until it expires or is revoked separately.
+  Choose `revokeToken` when you need Aura Auth to ask the provider to invalidate the access token.
+</Callout>
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.disconnectProvider("github", {
+  request: getRequest(),
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const success = await authClient.disconnectProvider("github")
+```
+
+</Tab>
+
+</Tabs>
