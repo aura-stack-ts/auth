@@ -7,7 +7,7 @@ OAuth provider configuration and connected-account management are separate tasks
 
 ## Connect an OAuth account
 
-Start the provider's OAuth flow from your connections page with `signIn`. See the API reference for [server](/docs/api-reference/server/api/sign-in) and [client](/docs/api-reference/client/functions/sign-in) usage.
+Start the provider's OAuth flow from your connections page with `signIn`. See the API reference for [server](/docs/api-reference/createAuth/api/sign-in) and [client](/docs/api-reference/createAuthClient/sign-in) usage.
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
@@ -35,13 +35,21 @@ await authClient.signIn("github")
 
 </Tabs>
 
+<Callout>
+  `signIn("github")` starts an OAuth sign-in; it is not an arbitrary account-linking operation. On callback, Aura Auth uses the
+  email returned by GitHub to find an existing user or create a new one, then creates a session for that user. The GitHub account
+  is not attached to whichever user happened to be signed in before the flow. If the authorized GitHub account has a different
+  email, Aura Auth resolves or creates the user for that email and signs in as that user instead of linking it to the current
+  account. A GitHub identity already associated with a different Aura Auth user is rejected.
+</Callout>
+
 See [Sign In - OAuth](/docs/guides/sign-in#oauth) for complete guidance.
 
 ## Manage connected accounts
 
 ### Check whether a provider is connected
 
-Use `isProviderConnected` to check the current session's connection status. See [server](/docs/api-reference/server/api/is-provider-connected) and [client](/docs/api-reference/client/functions/is-provider-connected) for full options.
+Use `isProviderConnected` to check the current session's connection status. See [server](/docs/api-reference/createAuth/api/is-provider-connected) and [client](/docs/api-reference/createAuthClient/is-provider-connected) for full options.
 
 This maps to `GET {BASE_URL}/providers/:oauth`, where a mounted HTTP endpoint processes the request. See [Check whether an OAuth provider is connected](/docs/rest-api/oauth-providers/isProviderConnected) for endpoint details.
 
@@ -73,14 +81,14 @@ const connected = await authClient.isProviderConnected("github")
 
 ### Retrieve provider tokens
 
-Use `getProviderTokens` when your application needs the stored access, refresh, or ID token data. See the [server](/docs/api-reference/server/api/get-provider-tokens) and [client](/docs/api-reference/client/functions/get-provider-tokens) references for full options.
+Use `getProviderTokens` when your application needs the stored access, refresh, or ID token data. See the [server](/docs/api-reference/createAuth/api/get-provider-tokens) and [client](/docs/api-reference/createAuthClient/get-provider-tokens) references for full options.
 
 This maps to `GET {BASE_URL}/providers/:oauth/tokens`, where a mounted HTTP endpoint processes the request. See [Get OAuth provider tokens](/docs/rest-api/oauth-providers/getProviderTokens) for endpoint details.
 
 <Callout type="warning">
   Treat all provider tokens as secrets. Do not log them or store them in browser storage, and prefer retrieving and using them on
   the server. The client method returns raw tokens to browser JavaScript, so any XSS vulnerability in your app can read them. If
-  you only need an access token, [`getAccessToken`](/docs/api-reference/server/api/get-access-token) is a simpler alternative.
+  you only need an access token, [`getAccessToken`](/docs/api-reference/createAuth/api/get-access-token) is a simpler alternative.
 </Callout>
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
@@ -126,7 +134,7 @@ export const auth = createAuth({
 
 ### Refresh user information
 
-Use `refreshUserInfo` to fetch the user's profile from the connected provider and update the Aura Auth session's user information. See the API reference for [server](/docs/api-reference/server/api/refresh-user-info) and [client](/docs/api-reference/client/functions/refresh-user-info) usage.
+Use `refreshUserInfo` to fetch the user's profile from the connected provider and update the Aura Auth session's user information. See the API reference for [server](/docs/api-reference/createAuth/api/refresh-user-info) and [client](/docs/api-reference/createAuthClient/refresh-user-info) usage.
 
 This maps to `POST {BASE_URL}/providers/:oauth/user/refresh`, where a mounted HTTP endpoint processes the request. See [Refresh user info from an OAuth provider](/docs/rest-api/oauth-providers/refreshProviderUserInfo) for endpoint details.
 
@@ -164,7 +172,7 @@ This uses the existing provider access token; it does not start a new authorizat
 
 ### Revoke provider tokens
 
-Use `revokeToken` when you want Aura Auth to request revocation of the provider's access token. This depends on the provider supporting a configured revocation endpoint. See the API reference for [server](/docs/api-reference/server/api/revoke-token) and [client](/docs/api-reference/client/functions/revoke-token) usage.
+Use `revokeToken` when you want Aura Auth to request revocation of the provider's access token. This depends on the provider supporting a configured revocation endpoint. See the API reference for [server](/docs/api-reference/createAuth/api/revoke-token) and [client](/docs/api-reference/createAuthClient/revoke-token) usage.
 
 This maps to `POST {BASE_URL}/providers/:oauth/tokens/revoke`, where a mounted HTTP endpoint processes the request. See [Revoke OAuth provider tokens](/docs/rest-api/oauth-providers/revokeProviderTokens) for endpoint details.
 
@@ -204,7 +212,7 @@ A failed result means the token could not be revoked or there was no active conn
 
 ### Disconnect a provider
 
-Use `disconnectProvider` to remove the OAuth connection from the Aura Auth account without calling the provider's token-revocation endpoint. See the API reference for [server](/docs/api-reference/server/api/disconnect-provider) and [client](/docs/api-reference/client/functions/disconnect-provider) usage.
+Use `disconnectProvider` to remove the OAuth connection from the Aura Auth account without calling the provider's token-revocation endpoint. See the API reference for [server](/docs/api-reference/createAuth/api/disconnect-provider) and [client](/docs/api-reference/createAuthClient/disconnect-provider) usage.
 
 This maps to `DELETE {BASE_URL}/providers/:oauth`, where a mounted HTTP endpoint processes the request. See [Disconnect an OAuth provider](/docs/rest-api/oauth-providers/disconnectProvider) for endpoint details.
 

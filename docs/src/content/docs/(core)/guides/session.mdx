@@ -11,7 +11,7 @@ Sessions represent a user's authenticated state after sign-in. Aura Auth support
 
 ## Retrieve the current session
 
-Call `getSession` to read and validate the session. See the API reference for [server](/docs/api-reference/server/api/get-session) and [client](/docs/api-reference/client/functions/get-session) usage.
+Call `getSession` to read and validate the session. See the API reference for [server](/docs/api-reference/createAuth/api/get-session) and [client](/docs/api-reference/createAuthClient/get-session) usage.
 
 This maps to `GET {BASE_URL}/session`, where a mounted HTTP endpoint processes the request. See [Get the current session](/docs/rest-api/session/getSession) for endpoint details.
 
@@ -45,7 +45,7 @@ The server API returns `{ session, success, headers }`; the client method return
 
 ## Update session data
 
-Use `updateSession` to merge allowed user fields into the current session without signing out. See the API reference for [server](/docs/api-reference/server/api/update-session) and [client](/docs/api-reference/client/functions/update-session) options.
+Use `updateSession` to merge allowed user fields into the current session without signing out. See the API reference for [server](/docs/api-reference/createAuth/api/update-session) and [client](/docs/api-reference/createAuthClient/update-session) options.
 
 This maps to `PATCH {BASE_URL}/session`, where a mounted HTTP endpoint processes the request. See [Update the current session](/docs/rest-api/session/updateSession) for endpoint details.
 
