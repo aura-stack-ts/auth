@@ -1,0 +1,106 @@
+---
+title: sendVerificationEmail
+description: Send an email verification link to the authenticated user's address, from a client-side or browser context.
+---
+
+The `sendVerificationEmail` client method requests a verification email for the specified address. The server generates a secure, time-limited token and delivers it via your configured `sendVerificationEmail` callback. An active session is required, and this method only works with stateful session strategies.
+
+```ts title="send-verification-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.sendVerificationEmail("user@example.com", {
+  redirectTo: "/auth/verify-email/sent",
+})
+```
+
+<Callout type="warn">
+  The server-side `emailVerification.sendVerificationEmail` callback must be configured in `createAuth` before using this method.
+  Without it the server will throw immediately. This method also only works with stateful session strategies. See
+  [`api.sendVerificationEmail`](/docs/api-reference/createAuth/api/send-verification-email#setup) for the required setup.
+</Callout>
+
+<Callout type="info">
+  `sendVerificationEmail` only initiates the flow. To complete email verification, the user must follow the link in the email and
+  your app must call [`verifyEmail`](/docs/api-reference/createAuthClient/verify-email) with the token.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                           | Required | Description                                         |
+| --------- | ------------------------------ | -------- | --------------------------------------------------- |
+| email     | `string`                       | Yes      | The email address to send the verification link to. |
+| options   | `SendVerificationEmailOptions` | No       | An object containing optional redirect behavior.    |
+
+### SendVerificationEmailOptions
+
+| Option             | Type      | Default   | Description                                                                                            |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| redirect           | `boolean` | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after the verification email is sent.                                           |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                                     | Description                                                                                                                         |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<SendVerificationEmailReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- Cookies and the CSRF token are handled automatically — you don't need to manage them manually.
+- An active session is required. If no valid session exists, the call resolves with `success: false`.
+- This method only works with stateful session strategies. Using it with a stateless (JWT-only) strategy will fail on the server.
+- The token TTL is controlled by the `emailVerification.expiresIn` configuration option in `createAuth` (default: 1800 seconds / 30 minutes).
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success`.
+
+## Usage
+
+### Send a verification email
+
+```ts title="send-verification-email.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.sendVerificationEmail("user@example.com", {
+  redirectTo: "/auth/verify-email/sent",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.sendVerificationEmail("user@example.com", {
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/auth/verify-email/sent")
+} else {
+  console.error("Could not send verification email.")
+}
+```
+
+### Sending a verification email after sign-up
+
+```tsx title="post-signup.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const signUpOutput = await authClient.signUp({
+  payload: {
+    email: "user@example.com",
+    password: "password",
+  },
+  redirect: false,
+})
+
+if (signUpOutput.success) {
+  await authClient.sendVerificationEmail("user@example.com", {
+    redirectTo: "/auth/verify-email/sent",
+  })
+}
+```

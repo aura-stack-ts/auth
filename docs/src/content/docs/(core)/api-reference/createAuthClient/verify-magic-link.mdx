@@ -1,0 +1,81 @@
+---
+title: verifyMagicLink
+description: Complete a magic link sign-in by validating the token from the email link and creating an authenticated session, from a client-side or browser context.
+---
+
+The `verifyMagicLink` client method completes the magic link authentication flow. It validates the token from the magic link email, creates an authenticated session, and sets the session and CSRF cookies in the browser. No prior session is required — this is for users arriving from a magic link.
+
+```ts title="verify-magic-link.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyMagicLink("magic-link-token-from-email", {
+  redirectTo: "/dashboard",
+})
+```
+
+<Callout type="info">
+  `verifyMagicLink` is the second step of the magic link flow. The first step is
+  [`sendMagicLink`](/docs/api-reference/createAuthClient/send-magic-link), which sends the token to the user's email address.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                     | Required | Description                                      |
+| --------- | ------------------------ | -------- | ------------------------------------------------ |
+| token     | `string`                 | Yes      | The magic link token received from the email.    |
+| options   | `VerifyMagicLinkOptions` | No       | An object containing optional redirect behavior. |
+
+### VerifyMagicLinkOptions
+
+| Option             | Type      | Default   | Description                                                                                            |
+| ------------------ | --------- | --------- | ------------------------------------------------------------------------------------------------------ |
+| redirect           | `boolean` | `true`    | Whether to redirect via `window.location.assign` (`true`) or return the result as an object (`false`). |
+| redirectTo         | `string`  | undefined | The URL to redirect to after successful sign-in.                                                       |
+| fallbackRedirectTo | `string`  | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                   |
+
+### Returns
+
+| Return Type                               | Description                                                                                                                         |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `Promise<VerifyMagicLinkReturn<Options>>` | `void` when `redirect: true` (navigation is handled automatically), or `{ success, redirect, redirectURL }` when `redirect: false`. |
+
+## Behavior
+
+- No prior session is required. This method is safe to call from an unauthenticated context.
+- No CSRF token is fetched — this endpoint is reached via a link in an email.
+- On success, the browser receives the session cookie and CSRF token cookie automatically via the response headers. You don't need to handle cookies manually.
+- The token is single-use. After a successful verification, the token is invalidated and cannot be reused.
+- The token TTL is controlled by the `magicLinks.expiresIn` configuration option in `createAuth` (default: 1800 seconds / 30 minutes). If the token has expired or is invalid, the call resolves with `success: false`.
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — navigates to `redirectTo` (or the default post-login URL) via `window.location.assign`.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Verify a magic link
+
+```ts title="verify-magic-link.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+await authClient.verifyMagicLink("magic-link-token-from-email", {
+  redirectTo: "/dashboard",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const output = await authClient.verifyMagicLink("magic-link-token-from-email", {
+  redirect: false,
+})
+
+if (output.success) {
+  window.location.assign("/dashboard")
+} else {
+  console.error("Magic link expired or already used.")
+}
+```

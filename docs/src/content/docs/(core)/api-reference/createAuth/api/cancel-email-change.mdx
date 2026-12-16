@@ -1,0 +1,138 @@
+---
+title: cancelEmailChange
+description: Complete API reference for the api.cancelEmailChange method, aborting a pending email change either via a cancellation token from an email link or directly from an authenticated session.
+---
+
+The `api.cancelEmailChange` method aborts a pending email change before it is confirmed. It supports two modes of operation: a **token mode** where the user follows a cancellation link in their email, and a **session mode** where an authenticated user cancels the pending change directly from their account.
+
+```ts title="cancel-email-change.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.cancelEmailChange({
+  payload: {
+    token: "cancel-token-from-email",
+  },
+  request: getRequest(),
+})
+
+const output = await api.cancelEmailChange({
+  headers: getHeaders(),
+})
+```
+
+<Callout type="info">
+  `api.cancelEmailChange` is the safety valve of the email change flow. The pending change is initiated by
+  [`api.changeEmail`](/docs/api-reference/createAuth/api/change-email) and confirmed by
+  [`api.verifyEmailChange`](/docs/api-reference/createAuth/api/verify-email-change). Once a change is confirmed, it cannot be
+  cancelled.
+</Callout>
+
+## Reference
+
+### Parameters
+
+| Parameter | Type                          | Required | Description                                                              |
+| --------- | ----------------------------- | -------- | ------------------------------------------------------------------------ |
+| options   | `CancelEmailChangeAPIOptions` | Yes      | An object containing an optional cancellation token and request context. |
+
+### CancelEmailChangeAPIOptions
+
+| Option             | Type                 | Default   | Description                                                                                                   |
+| ------------------ | -------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
+| payload            | `{ token?: string }` | No        | An optional cancellation token from the email. When omitted, the method operates in session mode.             |
+| request            | `Request`            | undefined | The request object from the server-side context.                                                              |
+| headers            | `Headers`            | undefined | The headers object from the server-side context.                                                              |
+| redirect           | `boolean`            | `true`    | Whether to redirect via the `Location` header (`true`) or return the result as an object (`false`).           |
+| redirectTo         | `string`             | undefined | The URL to redirect to after the cancellation.                                                                |
+| fallbackRedirectTo | `string`             | `"/"`     | Redirect destination used when `redirectTo` is untrusted or invalid.                                          |
+| ~~skipCSRFCheck~~  | `boolean`            | `false`   | ~~Deprecated~~. This option has been replaced by `doubleSubmitToken` and will be removed in a future release. |
+| doubleSubmitToken  | `string`             | undefined | Optional CSRF token used to explicitly enable Double-Submit Cookie validation for server-side API functions.  |
+
+### Returns
+
+| Return Type                           | Description                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `Promise<CancelEmailChangeAPIReturn>` | Resolves to an object containing `redirect`, `redirectURL`, and `success` — see [Behavior](#behavior). |
+
+| Field         | Type                                | Description                                                                                  |
+| ------------- | ----------------------------------- | -------------------------------------------------------------------------------------------- |
+| `success`     | `boolean`                           | `true` when the pending email change was cancelled, `false` otherwise.                       |
+| `redirect`    | `boolean`                           | Mirrors the `redirect` option passed in.                                                     |
+| `redirectURL` | `string \| null`                    | The redirect destination when `redirect: false`. `null` when `redirect: true` or on failure. |
+| `headers`     | `Headers`                           | Response headers to forward.                                                                 |
+| `error`       | `{ code: string; message: string }` | Present only when `success: false`. Describes what went wrong.                               |
+
+## Behavior
+
+This method operates in one of two modes, determined by whether `payload.token` is present:
+
+**Token mode** (`payload.token` provided):
+
+- No session or CSRF token is required. This mode is designed to be called directly from an email link.
+- The token is validated against the pending change stored by the session strategy.
+
+**Session mode** (no `payload.token`):
+
+- An active session is required. If no valid session is found, the call resolves with `success: false`.
+- The pending change is looked up by the authenticated user's ID, so no token needs to be passed.
+- CSRF verification is performed in session mode.
+
+In both modes:
+
+- If there is no pending email change to cancel, or the token is invalid/expired, the call resolves with `success: false`.
+- The `doubleSubmitToken` option enables Double-Submit Cookie validation when calling Aura Auth server-side API functions. By default, API functions execute in a trusted server environment, where browser-based CSRF attacks are not possible because requests originate from server-side code rather than from a user's browser. For that reason, Aura Auth performs the standard CSRF validation but skips the additional Double-Submit Cookie verification.
+
+  This option is intended for advanced scenarios where server-side requests should enforce the same CSRF guarantees as browser-initiated requests.
+
+  <Callout>
+    Providing `doubleSubmitToken` does not replace or disable CSRF protection. It enables the additional Double-Submit Cookie
+    validation on top of the standard CSRF checks already performed by Aura Auth.
+  </Callout>
+
+- The return value depends on the `redirect` option:
+  - **`redirect: true`** (default) — redirects to `redirectTo` (or the default post-action URL) via the `Location` header.
+  - **`redirect: false`** — resolves to an object with `redirectURL`, `redirect: false`, and `success` for custom navigation.
+
+## Usage
+
+### Cancel via token (email link)
+
+```ts title="cancel-via-token.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.cancelEmailChange({
+  payload: {
+    token: "cancel-token-from-email",
+  },
+  request: getRequest(),
+  redirectTo: "/auth/sign-in",
+})
+```
+
+### Cancel from an authenticated settings page
+
+```ts title="cancel-from-settings.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.cancelEmailChange({
+  headers: getHeaders(),
+  redirectTo: "/settings",
+})
+```
+
+### Manual navigation
+
+```tsx title="manual-navigation.ts" lineNumbers
+import { api } from "@/lib/auth"
+
+const output = await api.cancelEmailChange({
+  headers: getHeaders(),
+  redirect: false,
+})
+
+if (output.success) {
+  redirect("/settings?email=cancelled")
+} else {
+  console.error(output.error.message)
+}
+```
