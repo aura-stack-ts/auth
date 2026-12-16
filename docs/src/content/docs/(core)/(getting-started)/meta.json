@@ -1,5 +1,5 @@
 {
   "title": "Getting Started",
-  "pages": ["index", "installation", "quick-start"],
+  "pages": ["index", "installation", "quick-start", "typescript", "env"],
   "defaultOpen": true
 }
