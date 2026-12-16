@@ -4,14 +4,11 @@
   "root": true,
   "pages": [
     "(getting-started)",
-    "concepts",
     "configuration",
-    "guides",
     "integrations",
     "oauth",
     "ai-resources",
     "api-reference",
-    "about",
     "---Community---",
     "contributing",
     "faq"

@@ -1,6 +1,6 @@
 {
   "title": "OAuth Providers",
   "description": "Reference for built-in OAuth 2.0 and OpenID Connect (OIDC) providers supported by Aura Auth.",
-  "pages": ["..."],
+  "pages": ["custom-provider", "---Providers---", "..."],
   "defaultOpen": false
 }
