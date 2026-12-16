@@ -61,7 +61,7 @@
         "lucide-react": "^0.561.0"
       },
       "next": {
-        "next": "^16.2.6"
+        "next": "^16.5.1"
       },
       "node": {
         "@types/node": "^24.13.2"

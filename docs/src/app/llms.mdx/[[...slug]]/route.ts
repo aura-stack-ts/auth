@@ -1,20 +1,16 @@
-import { source, getLLMText } from "@/lib/source"
-import { notFound } from "next/navigation"
+import { docsLlms } from "@/lib/llms"
 
 export const revalidate = false
 
 export async function GET(_req: Request, { params }: RouteContext<"/llms.mdx/[[...slug]]">) {
     const { slug } = await params
-    const page = source.getPage(slug)
-    if (!page) notFound()
-
-    return new Response(await getLLMText(page), {
-        headers: {
-            "Content-Type": "text/markdown",
-        },
-    })
+    return (await docsLlms.serve(`/${slug?.join("/")}`)) ?? new Response(null, { status: 404 })
 }
 
-export function generateStaticParams() {
-    return source.generateParams()
+export async function generateStaticParams() {
+    const params: { slug: string[] }[] = []
+    for (const path of await docsLlms.files()) {
+        if (/^(?:\/[^/]+)?\/docs/.test(path)) params.push({ slug: decodeURI(path).slice(1).split("/") })
+    }
+    return params
 }
