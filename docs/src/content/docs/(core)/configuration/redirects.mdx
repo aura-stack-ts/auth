@@ -1,0 +1,215 @@
+---
+title: Redirects
+description: Control automatic and manual redirects, fallback destinations, and origin validation across server and client calls.
+---
+
+Aura Auth resolves redirect destinations consistently across server (`auth.api`) and client (`authClient`) calls. Depending on your options, a call can either perform an automatic redirect or return the resolved target URL for manual navigation.
+
+Aura Auth uses three options to govern redirect behavior:
+
+- `redirectTo`: Requested destination (same-origin path or external URL).
+- `fallbackRedirectTo`: Fallback destination when `redirectTo` is missing or rejected.
+- `redirect`: Boolean toggle controlling automatic navigation vs. returning the URL.
+
+See [createAuth.api](/docs/api-reference/createAuth/api) and [createAuthClient](/docs/api-reference/createAuthClient) for the full list of functions that accept these options.
+
+## Resolution Order & Same-Origin
+
+1. Validate `redirectTo` against the current origin and `trustedOrigins`.
+2. If `redirectTo` is omitted or untrusted, validate `fallbackRedirectTo`.
+3. If neither is valid, cancel the redirect and return `null` for the URL.
+
+When a valid destination shares the app's origin, Aura Auth normalizes it to a relative path (`/dashboard`). External URLs stay intact once allowlisted.
+
+<Callout type="warning">
+  Always pass redirect targets through Aura Auth's validation rather than trusting raw query parameters. Unvalidated external
+  redirects can introduce open-redirect vulnerabilities.
+</Callout>
+
+## Redirect Destination (`redirectTo`)
+
+Pass `redirectTo` on supported flow calls (placeholder `authFn` below stands in for any redirect-capable method).
+
+<Callout>
+  We always recommend to pass the redirect values into the function to being validated and make sure they are trusted.
+</Callout>
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.apiFn({
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.clientFn({
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+### External Destinations
+
+Redirecting to another origin requires listing that origin in `trustedOrigins` on `createAuth`. Unlisted external targets are rejected and resolve to `null`. See [Trusted Origins](/docs/configuration/trusted-origins) for wildcard and dynamic rules.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+
+export const auth = createAuth({
+  trustedOrigins: ["https://example.com", "https://app.com"],
+})
+```
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.apiFn({
+  redirectTo: "https://app.com/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.clientFn({
+  redirectTo: "https://app.com/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+## Fallback Destination
+
+Use `fallbackRedirectTo` as a safe backup when `redirectTo` is untrusted or omitted.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.apiFn({
+  redirectTo: "https://devil.com/account",
+  fallbackRedirectTo: "/home",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.clientFn({
+  redirectTo: "https://devil.com/account",
+  fallbackRedirectTo: "/home",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+## Automatic vs. Manual Redirect
+
+### Automatic Redirect
+
+When `redirect` is omitted or true (and a valid destination is resolved), the handler or client performs the `redirect` automatically, for example, sending the user to `/dashboard` after signOut revokes the session.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success } = await auth.api.signOut({
+  headers: getHeaders(),
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success } = await authClient.signOut({
+  headers: getHeaders(),
+  redirectTo: "/dashboard",
+})
+```
+
+</Tab>
+
+</Tabs>
+
+### Manual Redirect
+
+Set `redirect: false` to suppress automatic navigation and handle the returned URL (`redirectURL` or `signInURL`, depending on the endpoint) yourself. Check for `null` before navigating.
+
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
+```ts lineNumbers
+import { auth } from "@/lib/auth"
+
+const { success, redirectURL } = await auth.api.apiFn({
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success && redirectURL) {
+  redirect(redirectURL)
+}
+```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts lineNumbers
+import { authClient } from "@/lib/auth-client"
+
+const { success, redirectURL } = await authClient.clientFn({
+  redirect: false,
+  redirectTo: "/dashboard",
+})
+
+if (success && redirectURL) {
+  window.location.assign(redirectURL)
+}
+```
+
+</Tab>
+
+</Tabs>

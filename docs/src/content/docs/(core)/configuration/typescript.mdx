@@ -22,7 +22,7 @@ Enable strict mode in your `tsconfig.json` file so TypeScript checks types more 
 }
 ```
 
-### Aliases
+### Path Aliases
 
 Define path aliases in your `tsconfig.json` to simplify imports and improve code readability.
 
@@ -37,7 +37,7 @@ Define path aliases in your `tsconfig.json` to simplify imports and improve code
 }
 ```
 
-### Type and Linter Checking
+### Strict Checking Flags
 
 Enable type and lint checking to enforce clean code and catch potential issues early.
 
@@ -53,4 +53,56 @@ Enable type and lint checking to enforce clean code and catch potential issues e
     "strictFunctionTypes": true
   }
 }
+```
+
+## Type Inference
+
+Export inferred types from your central auth module so server handlers and client wrappers stay in sync with [`identity.schema`](/docs/configuration/identity-schema).
+
+### Inferring `User` and `Session`
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { identitySchema } from "@aura-stack/auth/identity/zod"
+import type { InferUser, InferSession } from "@aura-stack/auth/identity"
+
+export const auth = createAuth({
+  identity: {
+    schema: identitySchema,
+  },
+})
+
+export type User = InferUser<typeof auth>
+export type Session = InferSession<typeof auth>
+```
+
+### Inferring `SignUp`
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { zod } from "@aura-stack/auth/identity/zod"
+import type { InferSignUp } from "@aura-stack/auth/identity"
+
+export const auth = createAuth({
+  signUp: {
+    schema: zod.object({
+      email: zod.email(),
+      nickname: zod.string().min(5),
+      password: zod.string().min(8),
+    }),
+  },
+})
+
+export type SignUp = InferSignUp<typeof auth>
+```
+
+### Passing Types to the Client Instance
+
+Pass your inferred types to `createAuthClient` so client methods match your server contract.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuthClient } from "@aura-stack/auth/client"
+import type { User, SignUp } from "@/lib/auth"
+
+export const authClient = createAuthClient<User, SignUp>()
 ```
