@@ -3,7 +3,7 @@ title: Identity Schema
 description: Configure and extend the identity schema Aura Auth uses to validate user data, across Zod, Valibot, ArkType, and TypeBox.
 ---
 
-The `identity` option on [`createAuth`](/docs/api-reference/server/create-auth#identity) defines the schema Aura Auth uses to validate and shape user identity data. The schema you provide is also used to derive the `User` and `Session` types across the library, so setting it up correctly gives you type-safe access to your custom fields everywhere those types appear.
+The `identity` option on [`createAuth`](/docs/api-reference/createAuth#identity) defines the schema Aura Auth uses to validate and shape user identity data. The schema you provide is also used to derive the `User` and `Session` types across the library, so setting it up correctly gives you type-safe access to your custom fields everywhere those types appear.
 
 ```ts title="@/lib/auth.ts" lineNumbers
 import { createAuth } from "@aura-stack/auth"
@@ -34,12 +34,12 @@ Aura Auth provides first-class default schemas under `@aura-stack/auth/identity/
 
 Each validator exports a default `identitySchema` containing the required base fields:
 
-| Field   | Type     | Required | Description                    |
-| ------- | -------- | -------- | ------------------------------ |
-| `sub`   | `string` | Yes      | Unique identifier of the user. |
-| `name`  | `string` | No       | Display name.                  |
-| `email` | `string` | No       | Email address.                 |
-| `image` | `string` | No       | Avatar URL.                    |
+| Field   | Type             | Required | Description                    |
+| ------- | ---------------- | -------- | ------------------------------ |
+| `sub`   | `string`         | Yes      | Unique identifier of the user. |
+| `name`  | `string \| null` | No       | Display name.                  |
+| `email` | `string \| null` | No       | Email address.                 |
+| `image` | `string \| null` | No       | Avatar URL.                    |
 
 <Tabs items={["zod", "valibot", "arktype", "typebox"]} groupId="schema-validation" persist>
 
@@ -185,7 +185,7 @@ export const auth = createAuth({
 
 <Callout type="info">
   `identity.schema` describes the user. The data collected at registration is validated separately by `signUp.schema`; see
-  [Inferring `SignUp`](/docs/configuration/typescript#inferring-signup).
+  [Inferring `SignUp`](/docs/typescript#inferring-signup).
 </Callout>
 
 ## `unknownKeys`
@@ -227,7 +227,7 @@ export const auth = createAuth({
 
 ## Type inference
 
-Infer `User` and `Session` from the `auth` instance (`InferUser`, `InferSession`) or directly from a schema (`UserFrom`, `SessionFrom`). For client-side wiring, see [TypeScript](/docs/configuration/typescript).
+Infer `User` and `Session` from the `auth` instance (`InferUser`, `InferSession`) or directly from a schema (`UserFrom`, `SessionFrom`). For client-side wiring, see [TypeScript](/docs/typescript).
 
 <Tabs items={["zod", "valibot", "arktype", "typebox"]} groupId="schema-validation" persist>
 

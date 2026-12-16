@@ -8,16 +8,17 @@ Aura Auth resolves redirect destinations consistently across server (`auth.api`)
 Aura Auth uses three options to govern redirect behavior:
 
 - `redirectTo`: Requested destination (same-origin path or external URL).
-- `fallbackRedirectTo`: Fallback destination when `redirectTo` is missing or rejected.
+- `fallbackRedirectTo`: Validated fallback when an explicit `redirectTo` is rejected, or when no valid request-header destination is available after `redirectTo` is omitted.
 - `redirect`: Boolean toggle controlling automatic navigation vs. returning the URL.
 
 See [createAuth.api](/docs/api-reference/createAuth/api) and [createAuthClient](/docs/api-reference/createAuthClient) for the full list of functions that accept these options.
 
 ## Resolution Order & Same-Origin
 
-1. Validate `redirectTo` against the current origin and `trustedOrigins`.
-2. If `redirectTo` is omitted or untrusted, validate `fallbackRedirectTo`.
-3. If neither is valid, cancel the redirect and return `null` for the URL.
+1. If `redirectTo` is provided, validate it against the current origin and `trustedOrigins`. If it is invalid, skip the request-header candidates.
+2. Only when `redirectTo` is omitted, use the `Referer` header first, or `Origin` if `Referer` is absent, and validate that destination.
+3. If the selected destination is absent or invalid, validate the per-call `fallbackRedirectTo`, then the configured fallback.
+4. If no destination is valid, cancel the redirect and return `/` for the URL.
 
 When a valid destination shares the app's origin, Aura Auth normalizes it to a relative path (`/dashboard`). External URLs stay intact once allowlisted.
 
@@ -66,6 +67,10 @@ const { success } = await authClient.clientFn({
 
 Redirecting to another origin requires listing that origin in `trustedOrigins` on `createAuth`. Unlisted external targets are rejected and resolve to `null`. See [Trusted Origins](/docs/configuration/trusted-origins) for wildcard and dynamic rules.
 
+<Tabs items={["API", "Client"]} persist groupId="runtime-side">
+
+<Tab value="API">
+
 ```ts title="@/lib/auth.ts" lineNumbers
 import { createAuth } from "@aura-stack/auth"
 
@@ -73,6 +78,22 @@ export const auth = createAuth({
   trustedOrigins: ["https://example.com", "https://app.com"],
 })
 ```
+
+</Tab>
+
+<Tab value="Client">
+
+```ts title="@/lib/auth-client.ts" lineNumbers
+import { createAuthClient } from "@aura-stack/auth/client"
+
+export const authClient = createAuth({
+  trustedOrigins: ["https://example.com", "https://app.com"],
+})
+```
+
+</Tab>
+
+</Tabs>
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 
@@ -104,7 +125,7 @@ const { success } = await authClient.clientFn({
 
 ## Fallback Destination
 
-Use `fallbackRedirectTo` as a safe backup when `redirectTo` is untrusted or omitted.
+Use `fallbackRedirectTo` as a validated backup when an explicit `redirectTo` is untrusted. When `redirectTo` is omitted, the server considers the `Referer` header, then `Origin` if `Referer` is absent, before using the per-call or configured fallback. Fallback destinations are validated against the current origin and `trustedOrigins` just like `redirectTo`.
 
 <Tabs items={["API", "Client"]} persist groupId="runtime-side">
 

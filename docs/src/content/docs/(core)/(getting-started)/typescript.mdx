@@ -81,7 +81,7 @@ export type Session = InferSession<typeof auth>
 ```ts title="@/lib/auth.ts" lineNumbers
 import { createAuth } from "@aura-stack/auth"
 import { zod } from "@aura-stack/auth/identity/zod"
-import type { InferSignUp } from "@aura-stack/auth/identity"
+import type { InferSignUp } from "@aura-stack/auth/types"
 
 export const auth = createAuth({
   signUp: {
