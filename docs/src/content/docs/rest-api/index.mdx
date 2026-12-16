@@ -1,0 +1,75 @@
+---
+description: Overview of the Aura Stack Auth REST API endpoints.
+title: REST API
+---
+
+# REST API
+
+Aura Stack Auth exposes an HTTP API for authentication, session management, OAuth provider connections, and account security. By default, endpoints are mounted under `/auth`; the prefix can be changed through the `basePath` configuration.
+
+All endpoints use standard HTTP requests and responses. Depending on the operation and configuration, successful requests may return JSON, set cookies, or issue an HTTP redirect.
+
+## Authentication and request security
+
+- **Session cookie:** Authenticated endpoints use the session cookie issued by Aura Stack Auth.
+- **CSRF protection:** State-changing requests that require CSRF protection must send the CSRF token using the configured CSRF header. The token is associated with the CSRF cookie.
+- **OAuth cookies:** OAuth flows use temporary cookies and state validation to protect the authorization flow.
+- **Redirects:** OAuth and verification flows may return an HTTP redirect. A `Location` header can be present alongside a response body.
+
+Cookie names may use the configured cookie prefix. Secure cookie prefixes such as `__Host-` or `__Secure-` may be used depending on the deployment and cookie configuration.
+
+## Endpoint overview
+
+### CSRF
+
+`GET` `/auth/csrfToken` Creates or reuses a CSRF token and sets the corresponding cookie. Returns the token required by protected requests.
+
+### Sessions
+
+- `GET` `/auth/session` Retrieves the current session. Returns `null` when no valid session exists.
+- `PATCH` `/auth/session` Updates the current session using the supplied session update data.
+
+### Sign in
+
+- `GET` `/auth/signIn/{oauth}` Starts an OAuth sign-in flow for the specified provider.
+- `POST` `/auth/signIn/credentials` Authenticates a user with email and password credentials.
+- `POST` `/auth/signIn/magicLink` Requests a magic link to authenticate the user by email.
+- `GET` `/auth/signIn/magicLink/verify` Verifies and consumes a magic-link token, then establishes an authenticated session.
+- `GET` `/auth/callback/{oauth}` Handles the OAuth provider callback and completes the sign-in flow.
+
+### Sign up
+
+- `POST` `/auth/signUp` Registers a user using the supplied sign-up information.
+
+### Sign out
+
+- `POST` `/auth/signOut` Ends the current session and clears the associated authentication cookies. May return a redirect when a redirect target is supplied.
+
+### OAuth provider connections
+
+- `GET` `/auth/providers/{oauth}` Checks whether the specified OAuth provider is connected.
+- `DELETE` `/auth/providers/{oauth}` Disconnects the specified OAuth provider.
+- `GET` `/auth/providers/{oauth}/tokens` Retrieves the stored token information for the connected provider.
+- `POST` `/auth/providers/{oauth}/tokens/revoke` Revokes the provider token.
+- `POST` `/auth/providers/{oauth}/user/refresh` Refreshes the user's profile information using the connected provider.
+
+### Email verification
+
+- `POST` `/auth/emailVerification/send` Sends an email verification message to the user.
+- `GET` `/auth/emailVerification/verify` Verifies and consumes an email verification token, marking the email address as verified.
+
+### Email change
+
+- `POST` `/auth/email/change` Starts an email address change flow.
+- `GET` `/auth/email/change/verify` Verifies the email-change token and applies the pending email address change.
+- `GET` `/auth/email/change/cancel` Cancels a pending email change. The request can use a cancellation token; without one, the authenticated session and CSRF requirements apply.
+
+### Password management
+
+- `POST` `/auth/password/forgot` Starts the password recovery flow by requesting a password reset message.
+- `POST` `/auth/password/reset` Resets the user's password using a valid reset token.
+- `POST` `/auth/password/change` Changes the password for the authenticated user.
+
+## OpenAPI specification
+
+For the complete request and response schemas, parameters, security requirements, and status codes, refer to the Aura Stack Auth OpenAPI specification.
