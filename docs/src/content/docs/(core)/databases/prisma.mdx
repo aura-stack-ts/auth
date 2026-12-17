@@ -538,6 +538,7 @@ Import the `prisma` instance and pass it to `prismaAdapter`.
 
 ```ts title="@/lib/adapter.ts" lineNumbers
 import { prisma } from "@/lib/prisma"
+import { prismaAdapter } from "@aura-stack/prisma"
 
 export const adapter = prismaAdapter({
   client: prisma,
