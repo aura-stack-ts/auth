@@ -1,0 +1,301 @@
+---
+title: Databases
+description: Database adapters, persistence strategies, and the data models used by Aura Auth.
+---
+
+Aura Auth supports two session strategies: `jwt` (stateless) and `database` (stateful). The `database` strategy persists authentication data in a database, enabling features that need durable storage across requests and sessions.
+
+To work with different database systems without coupling the authentication core to a specific persistence technology, Aura Auth uses a **database adapter abstraction**. Adapters implement the persistence operations the authentication core needs, so the underlying database can be replaced without changing authentication logic.
+
+Aura Auth provides an official Prisma ORM adapter.
+
+## Session strategies
+
+The `jwt` strategy is stateless: session information lives in signed tokens, with no database lookup for each session. The `database` strategy is stateful: session records are persisted and can be retrieved, updated, and revoked through the adapter. To compare them in detail, see [Session Management](/docs/guides/session).
+
+The `database` strategy also enables persistence for other authentication resources:
+
+- **Users and accounts:** store user profiles and linked OAuth accounts.
+- **Sessions:** persist session records and their associated state.
+- **OAuth transactions:** store the data needed to validate OAuth and OpenID Connect flows.
+- **Verification tokens:** manage tokens used by email verification, password reset, magic links, and email changes.
+- **Revocation data:** persist the information needed to revoke sessions and other credentials.
+- **MFA resources:** store enrolled credentials, challenges, and backup codes.
+
+These resources enable workflows that need persistent state, including email verification, password management, magic links, account linking, and multi-factor authentication.
+
+<Callout type="info">
+  Aura Auth uses database adapters only with the `database` session strategy. The `jwt` strategy does not require an adapter for
+  session persistence.
+</Callout>
+
+## Configure an adapter
+
+Pass an adapter to `createAuth` through the `session.adapter` option, with `strategy` set to `"database"`:
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { prismaAdapter } from "@aura-stack/auth/adapters/prisma"
+import { prisma } from "@/lib/prisma"
+
+export const auth = createAuth({
+  session: {
+    strategy: "database",
+    adapter: prismaAdapter({ client: prisma }),
+  },
+})
+```
+
+See the [Prisma ORM adapter](/docs/databases/prisma) for the exact import and setup, or [build your own](/docs/databases/custom-adapter). The contract an adapter implements is documented in the [`DatabaseAdapter` reference](/docs/api-reference/database-adapter).
+
+## Official adapters
+
+<Cards>
+
+<Card title="Prisma ORM" href="/docs/databases/prisma">
+  Official adapter for Prisma ORM v7.
+</Card>
+
+<Card title="Custom adapter" href="/docs/databases/custom-adapter">
+  Implement the `DatabaseAdapter` interface for any other ORM or database client.
+</Card>
+
+</Cards>
+
+## Database schema
+
+The following tables describe the data models used by Aura Auth's database adapter layer. They cover user data, linked accounts, sessions, OAuth transactions, devices, and authentication credentials.
+
+The exact database types and constraints may vary depending on the database technology and adapter implementation.
+
+In the tables, **PK** is a primary key, **FK** a foreign key, and **UK** a unique key.
+
+<Tabs items={["Users", "Sessions", "Accounts", "OAuthTransactions", "Devices", "MfaCredentials", "MfaChallenges", "VerificationTokens"]} persist groupId="database-tables" updateAnchor>
+
+<Tab value="Users" id="users">
+
+| Type        | Column            | Key |
+| ----------- | ----------------- | --- |
+| `varchar`   | `id`              | PK  |
+| `varchar`   | `name`            |     |
+| `varchar`   | `email`           | UK  |
+| `varchar`   | `image`           |     |
+| `timestamp` | `emailVerifiedAt` |     |
+| `varchar`   | `status`          |     |
+| `json`      | `attributes`      |     |
+| `timestamp` | `createdAt`       |     |
+| `timestamp` | `updatedAt`       |     |
+| `timestamp` | `deletedAt`       |     |
+
+</Tab>
+
+<Tab value="Sessions" id="sessions">
+
+| Type        | Column              | Key |
+| ----------- | ------------------- | --- |
+| `varchar`   | `id`                | PK  |
+| `varchar`   | `userId`            | FK  |
+| `varchar`   | `deviceId`          | FK  |
+| `varchar`   | `authenticatedWith` |     |
+| `varchar`   | `status`            |     |
+| `varchar`   | `mfaState`          |     |
+| `text`      | `tokenHash`         | UK  |
+| `timestamp` | `expiresAt`         |     |
+| `timestamp` | `lastActivityAt`    |     |
+| `timestamp` | `revokedAt`         |     |
+| `timestamp` | `createdAt`         |     |
+| `timestamp` | `updatedAt`         |     |
+
+</Tab>
+
+<Tab value="Accounts" id="accounts">
+
+| Type        | Column           | Key |
+| ----------- | ---------------- | --- |
+| `varchar`   | `id`             | PK  |
+| `varchar`   | `userId`         | FK  |
+| `varchar`   | `provider`       |     |
+| `varchar`   | `providerUserId` |     |
+| `varchar`   | `type`           |     |
+| `varchar`   | `status`         |     |
+| `timestamp` | `createdAt`      |     |
+| `timestamp` | `updatedAt`      |     |
+| `timestamp` | `deletedAt`      |     |
+
+An account is either an OAuth account or a credential account, and each has its own table keyed by the account's `id`:
+
+<Tabs items={["OAuthAccounts", "CredentialAccounts"]} persist groupId="account-types">
+
+<Tab value="OAuthAccounts" id="oauth-accounts">
+
+| Type        | Column                  | Key    |
+| ----------- | ----------------------- | ------ |
+| `varchar`   | `accountId`             | PK, FK |
+| `text`      | `accessToken`           |        |
+| `text`      | `refreshToken`          |        |
+| `text`      | `idToken`               |        |
+| `text`      | `tokenType`             |        |
+| `text`      | `scopes`                |        |
+| `varchar`   | `issuer`                |        |
+| `timestamp` | `accessTokenExpiresAt`  |        |
+| `timestamp` | `refreshTokenExpiresAt` |        |
+| `timestamp` | `updatedAt`             |        |
+
+</Tab>
+
+<Tab value="CredentialAccounts" id="credential-accounts">
+
+| Type        | Column         | Key    |
+| ----------- | -------------- | ------ |
+| `varchar`   | `accountId`    | PK, FK |
+| `text`      | `passwordHash` |        |
+| `timestamp` | `updatedAt`    |        |
+
+</Tab>
+
+</Tabs>
+
+</Tab>
+
+<Tab value="OAuthTransactions" id="oauth-transactions">
+
+| Type        | Column         | Key |
+| ----------- | -------------- | --- |
+| `varchar`   | `id`           | PK  |
+| `varchar`   | `provider`     |     |
+| `varchar`   | `state`        | UK  |
+| `varchar`   | `nonce`        |     |
+| `varchar`   | `codeVerifier` |     |
+| `text`      | `redirectURI`  |     |
+| `text`      | `redirectTo`   |     |
+| `varchar`   | `userAgent`    |     |
+| `varchar`   | `fingerprint`  |     |
+| `varchar`   | `deviceId`     | FK  |
+| `timestamp` | `createdAt`    |     |
+| `timestamp` | `expiresAt`    |     |
+
+</Tab>
+
+<Tab value="Devices" id="devices">
+
+| Type        | Column        | Key |
+| ----------- | ------------- | --- |
+| `varchar`   | `id`          | PK  |
+| `varchar`   | `userId`      | FK  |
+| `varchar`   | `name`        |     |
+| `varchar`   | `type`        |     |
+| `varchar`   | `platform`    |     |
+| `varchar`   | `browser`     |     |
+| `text`      | `userAgent`   |     |
+| `varchar`   | `fingerprint` |     |
+| `varchar`   | `lastIp`      |     |
+| `boolean`   | `trusted`     |     |
+| `timestamp` | `firstSeenAt` |     |
+| `timestamp` | `lastSeenAt`  |     |
+| `timestamp` | `deletedAt`   |     |
+
+</Tab>
+
+<Tab value="MfaCredentials" id="mfa-credentials">
+
+| Type        | Column       | Key |
+| ----------- | ------------ | --- |
+| `varchar`   | `id`         | PK  |
+| `varchar`   | `userId`     | FK  |
+| `varchar`   | `type`       |     |
+| `varchar`   | `status`     |     |
+| `boolean`   | `isPrimary`  |     |
+| `timestamp` | `enrolledAt` |     |
+| `timestamp` | `verifiedAt` |     |
+| `timestamp` | `createdAt`  |     |
+| `timestamp` | `deletedAt`  |     |
+
+Each credential has one type-specific record, plus backup codes:
+
+<Tabs items={["TotpCredentials", "SmsCredentials", "PushCredentials", "BackupCodes"]} persist groupId="mfa-credential-types">
+
+<Tab value="TotpCredentials" id="totp-credentials">
+
+| Type        | Column         | Key    |
+| ----------- | -------------- | ------ |
+| `varchar`   | `id`           | PK     |
+| `varchar`   | `credentialId` | PK, FK |
+| `text`      | `secretCipher` |        |
+| `timestamp` | `verifiedAt`   |        |
+
+</Tab>
+
+<Tab value="SmsCredentials" id="sms-credentials">
+
+| Type        | Column         | Key    |
+| ----------- | -------------- | ------ |
+| `varchar`   | `id`           | PK     |
+| `varchar`   | `credentialId` | PK, FK |
+| `varchar`   | `phoneNumber`  |        |
+| `timestamp` | `verifiedAt`   |        |
+
+</Tab>
+
+<Tab value="PushCredentials" id="push-credentials">
+
+| Type        | Column         | Key    |
+| ----------- | -------------- | ------ |
+| `varchar`   | `id`           | PK     |
+| `varchar`   | `credentialId` | PK, FK |
+| `text`      | `deviceToken`  |        |
+| `varchar`   | `platform`     |        |
+| `timestamp` | `verifiedAt`   |        |
+
+</Tab>
+
+<Tab value="BackupCodes" id="backup-codes">
+
+| Type        | Column         | Key |
+| ----------- | -------------- | --- |
+| `varchar`   | `id`           | PK  |
+| `varchar`   | `credentialId` | FK  |
+| `text`      | `codeHash`     |     |
+| `boolean`   | `used`         |     |
+| `timestamp` | `usedAt`       |     |
+| `timestamp` | `createdAt`    |     |
+
+</Tab>
+
+</Tabs>
+
+</Tab>
+
+<Tab value="MfaChallenges" id="mfa-challenges">
+
+| Type        | Column         | Key |
+| ----------- | -------------- | --- |
+| `varchar`   | `id`           | PK  |
+| `varchar`   | `userId`       | FK  |
+| `varchar`   | `sessionId`    | FK  |
+| `varchar`   | `credentialId` | FK  |
+| `varchar`   | `type`         |     |
+| `varchar`   | `status`       |     |
+| `int`       | `attemptCount` |     |
+| `timestamp` | `expiresAt`    |     |
+| `timestamp` | `verifiedAt`   |     |
+| `timestamp` | `createdAt`    |     |
+
+</Tab>
+
+<Tab value="VerificationTokens" id="verification-tokens">
+
+| Type        | Column          | Key |
+| ----------- | --------------- | --- |
+| `varchar`   | `id`            | PK  |
+| `varchar`   | `userId`        | FK  |
+| `text`      | `tokenHash`     | UK  |
+| `varchar`   | `type`          |     |
+| `varchar`   | `identifier`    |     |
+| `varchar`   | `newIdentifier` |     |
+| `timestamp` | `expiresAt`     |     |
+| `timestamp` | `revokedAt`     |     |
+| `timestamp` | `createdAt`     |     |
+
+</Tab>
+
+</Tabs>
