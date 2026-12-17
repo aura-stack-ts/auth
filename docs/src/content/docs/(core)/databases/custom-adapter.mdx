@@ -9,7 +9,7 @@ To support different database technologies, Aura Auth uses a database adapter ab
 
 This separates authentication logic from persistence, so you can integrate your preferred ORM or database client without modifying Aura Auth itself.
 
-Aura Auth provides an [official adapter for Prisma ORM](/docs/databases/prisma). If your database technology is not supported, follow this guide to implement a custom adapter. For background on the strategies and the tables an adapter manages.
+Aura Auth provides an [official adapter for Prisma ORM](/docs/databases/prisma). If your database technology is not supported, follow this guide to implement a custom adapter. For background on the strategies and the tables an adapter manages, see [Databases](/docs/databases).
 
 <Callout type="info">
   If you intend to publish your adapter as an official Aura Auth integration, export its options interface as `AdapterOptions` and
@@ -40,6 +40,11 @@ export interface CustomAdapterOptions<Client = unknown> {
 ```
 
 Expose only the configuration needed to initialize the adapter. Keep database-specific details inside it.
+
+<Callout type="info">
+  The `soft` strategy relies on the `deletedAt` column, which exists on `users`, `accounts`, `devices`, and `mfaCredentials` in
+  the [database schema](/docs/databases#database-schema).
+</Callout>
 
 ### Implement the database adapter
 
