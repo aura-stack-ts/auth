@@ -1,0 +1,240 @@
+---
+title: DatabaseAdapter
+description: Type definitions and method contracts for implementing database adapters in Aura Auth.
+---
+
+The `DatabaseAdapter` interface defines the persistence contract between Aura Auth's authentication core and a database implementation.
+
+Adapters implement this interface to create, retrieve, update, and delete authentication resources. This abstraction lets Aura Auth work with different ORMs and database technologies without coupling its core logic to a specific persistence implementation.
+
+Import the interface from `@aura-stack/auth/types`:
+
+```ts
+import type { DatabaseAdapter } from "@aura-stack/auth/types"
+```
+
+To implement one, follow the [Custom Adapter](/docs/databases/custom-adapter) guide. For the tables these methods read and write, see the [database schema](/docs/databases#database-schema).
+
+## Signature
+
+```ts
+export interface DatabaseAdapter
+  extends
+    UsersAdapter,
+    AccountsAdapter,
+    OAuthAccountsAdapter,
+    CredentialAccountsAdapter,
+    SessionsAdapter,
+    DevicesAdapter,
+    MFACredentialsAdapter,
+    MFAChallengesAdapter,
+    VerificationTokensAdapter,
+    OAuthTransactionsAdapter {}
+```
+
+`DatabaseAdapter` is the combination of ten resource-specific interfaces. Each one covers the persistence operations for a single resource, and a complete adapter implements all of them.
+
+## Conventions
+
+The methods follow the same conventions throughout, so an adapter can implement them uniformly:
+
+| Operation type                 | Returns                          | Behavior                                                                |
+| ------------------------------ | -------------------------------- | ----------------------------------------------------------------------- |
+| `get…` / lookups               | `Entity \| null`                 | Resolve `null` when nothing matches. Do not throw for a missing record. |
+| `get…ByUserId` / `list…`       | `Entity[]`                       | Resolve an empty array when nothing matches.                            |
+| `create…` / `update…`          | The created or updated entity    | Resolve the stored record, including database-generated values.         |
+| `delete…` / `revoke…` (single) | `void`, or `boolean` where noted | Complete without returning the record.                                  |
+| Bulk operations                | `number`                         | Resolve how many records were affected.                                 |
+
+## UsersAdapter
+
+Defines operations for managing user records.
+
+```ts
+export interface UsersAdapter {
+  createUser(input: Partial<Omit<UserEntity, "createdAt" | "updatedAt">>): Promise<UserEntity>
+  getUserById(id: string): Promise<UserEntity | null>
+  getUserByEmail(email: string): Promise<UserEntity | null>
+  updateUser(id: string, input: Partial<Omit<UserEntity, "createdAt" | "updatedAt">>): Promise<UserEntity>
+  deleteUser(id: string): Promise<void>
+}
+```
+
+## AccountsAdapter
+
+Defines operations for managing linked accounts.
+
+```ts
+export interface AccountsAdapter {
+  createAccount(input: Partial<Omit<AccountEntity, "createdAt" | "updatedAt">>): Promise<AccountEntity>
+  getAccountById(id: string): Promise<AccountEntity | null>
+  getAccountByProvider(provider: string, providerUserId: string): Promise<AccountEntity | null>
+  getAccountsByUserId(userId: string): Promise<AccountEntity[]>
+  updateAccountStatus(id: string, status: AccountEntity["status"]): Promise<AccountEntity>
+  unlinkAccount(id: string): Promise<void>
+}
+```
+
+`getAccountByProvider` looks an account up by the pair `(provider, providerUserId)`, so that pair should be unique in your database.
+
+## OAuthAccountsAdapter
+
+Defines operations for managing OAuth account records and provider tokens.
+
+```ts
+export interface OAuthAccountsAdapter {
+  createOAuthAccount(input: Partial<Omit<OAuthAccountEntity, "createdAt" | "updatedAt">>): Promise<OAuthAccountEntity>
+  getOAuthAccount(accountId: string): Promise<OAuthAccountEntity | null>
+  updateOAuthTokens(
+    accountId: string,
+    input: Partial<Omit<OAuthAccountEntity, "createdAt" | "updatedAt">>
+  ): Promise<OAuthAccountEntity>
+}
+```
+
+`updateOAuthTokens` is how refreshed provider tokens are saved, so it is called whenever a token is refreshed.
+
+## CredentialAccountsAdapter
+
+Defines operations for managing credential-based accounts and password hashes.
+
+```ts
+export interface CredentialAccountsAdapter {
+  createCredentialAccount(input: Partial<Omit<CredentialAccountEntity, "updatedAt">>): Promise<CredentialAccountEntity>
+  getCredentialAccount(accountId: string): Promise<CredentialAccountEntity | null>
+  updatePasswordHash(accountId: string, passwordHash: string): Promise<CredentialAccountEntity>
+}
+```
+
+<Callout type="warning">
+  `passwordHash` is already hashed when it reaches the adapter. Store it as received, and never log it.
+</Callout>
+
+## SessionsAdapter
+
+Defines operations for managing database-backed sessions, including session activity and revocation.
+
+```ts
+export interface SessionsAdapter {
+  createSession(input: Omit<SessionEntity, "createdAt" | "updatedAt" | "lastActivityAt" | "revokedAt">): Promise<SessionEntity>
+  getSessionByToken(token: string): Promise<SessionWithUserEntity | null>
+  getSessionById(id: string): Promise<SessionEntity | null>
+  listSessions(filter: Pick<SessionEntity, "userId" | "status" | "deviceId">): Promise<SessionEntity[]>
+  updateSession(id: string, input: Partial<Omit<SessionEntity, "createdAt" | "updatedAt" | "revokedAt">>): Promise<SessionEntity>
+  touchSession(id: string, lastActivityAt: Date): Promise<void>
+  revokeSession(id: string, reason: RevokeReason): Promise<void>
+  revokeAllSessions(userId: string, reason: RevokeReason, exceptSessionId?: string): Promise<number>
+}
+```
+
+- `getSessionByToken` returns the session together with its user (`SessionWithUserEntity`).
+- `touchSession` records activity by setting `lastActivityAt`.
+- `revokeAllSessions` revokes every session for a user, optionally keeping `exceptSessionId` (for example, the current session after a password change), and resolves how many were revoked.
+- A revoked session must never be returned as active again.
+
+## DevicesAdapter
+
+Defines operations for managing registered devices and their trust status.
+
+```ts
+export interface DevicesAdapter {
+  createDevice(input: Omit<DeviceEntity, "id" | "createdAt" | "updatedAt">): Promise<DeviceEntity>
+  getDeviceById(id: string): Promise<DeviceEntity | null>
+  getDeviceByFingerprint(userId: string, fingerprint: string): Promise<DeviceEntity | null>
+  getDevicesByUserId(userId: string): Promise<DeviceEntity[]>
+  updateDevice(id: string, input: Partial<Omit<DeviceEntity, "createdAt" | "updatedAt">>): Promise<DeviceEntity>
+  trustDevice(id: string, trusted: boolean): Promise<DeviceEntity>
+  deleteDevice(id: string): Promise<void>
+}
+```
+
+`getDeviceByFingerprint` is scoped to a user, so a fingerprint only needs to be unique per `userId`.
+
+## MFACredentialsAdapter
+
+Defines operations for managing enrolled multi-factor authentication credentials and their associated verification data.
+
+```ts
+export interface MFACredentialsAdapter {
+  createMfaCredential(input: Omit<MFACredentialEntity, "id" | "verifiedAt" | "updatedAt">): Promise<MFACredentialEntity>
+  getMfaCredentialById(id: string): Promise<MFACredentialEntity | null>
+  getMfaCredentialsByUserId(userId: string): Promise<MFACredentialEntity[]>
+  getMfaCredentialsByType(userId: string, type: MFAMethod): Promise<MFACredentialEntity[]>
+  verifyMfaCredential(id: string): Promise<MFACredentialEntity>
+  updateMfaCredential(
+    id: string,
+    input: Omit<MFACredentialEntity, "id" | "verifiedAt" | "updatedAt">
+  ): Promise<MFACredentialEntity>
+  deleteMfaCredential(id: string): Promise<void>
+
+  createTotpCredential(input: Omit<TotpCredentialEntity, "id">): Promise<TotpCredentialEntity>
+  getTotpCredentialByCredentialId(credentialId: string): Promise<TotpCredentialEntity | null>
+
+  createSmsCredential(input: Omit<SmsCredentialEntity, "id">): Promise<SmsCredentialEntity>
+  getSmsCredentialByCredentialId(credentialId: string): Promise<SmsCredentialEntity | null>
+
+  createPushCredential(input: Omit<PushCredentialEntity, "id">): Promise<PushCredentialEntity>
+  getPushCredentialByCredentialId(credentialId: string): Promise<PushCredentialEntity | null>
+
+  createBackupCodes(
+    credentialId: string,
+    codes: Array<Omit<BackupCodeCredentialEntity, "id" | "credentialId" | "createdAt" | "used" | "usedAt">>
+  ): Promise<BackupCodeCredentialEntity[]>
+  verifyBackupCode(credentialId: string, codeHash: string): Promise<boolean>
+}
+```
+
+- A credential has a base record (`MFACredentialEntity`) plus one type-specific record (TOTP, SMS, or push), linked through `credentialId`. Backup codes link to the credential the same way.
+- `verifyBackupCode` resolves `true` only for a matching, unused code, and must mark that code as used so it cannot be accepted twice.
+
+## MFAChallengesAdapter
+
+Defines operations for managing multi-factor authentication challenges and their verification state.
+
+```ts
+export interface MFAChallengesAdapter {
+  createChallenge(input: Omit<MFAChallengeEntity, "id" | "createdAt" | "verifiedAt">): Promise<MFAChallengeEntity>
+  getChallengeById(id: string): Promise<MFAChallengeEntity | null>
+  incrementAttemptCount(id: string): Promise<MFAChallengeEntity>
+  verifyChallenge(id: string): Promise<MFAChallengeEntity>
+  expireChallenges(sessionId: string): Promise<void>
+}
+```
+
+- `incrementAttemptCount` should be an atomic increment, so concurrent guesses cannot bypass an attempt limit.
+- `expireChallenges` expires every open challenge of a session.
+
+## VerificationTokensAdapter
+
+Defines operations for managing verification tokens used by authentication and account-management flows (email verification, password reset, magic links, and email changes).
+
+```ts
+export interface VerificationTokensAdapter {
+  createToken(input: Omit<VerificationTokenEntity, "id" | "createdAt" | "revokedAt">): Promise<VerificationTokenEntity>
+  getTokenByHash(tokenHash: string): Promise<VerificationTokenEntity | null>
+  getTokensByUserId(userId: string): Promise<VerificationTokenEntity[]>
+  revokeToken(id: string): Promise<boolean>
+  revokeAllVerificationTokens(userId: string, type?: VerificationTokenEntity["type"]): Promise<number>
+}
+```
+
+- Tokens are looked up by their **hash**. Never store or query the raw token.
+- `revokeAllVerificationTokens` revokes every token for a user, or only those of one `type`, and resolves how many were revoked. Resending a verification or magic-link email relies on this.
+
+## OAuthTransactionsAdapter
+
+Defines operations for managing OAuth transactions, including retrieving and consuming transaction state.
+
+```ts
+export interface OAuthTransactionsAdapter {
+  createOAuthTransaction(input: OAuthTransactionEntity): Promise<OAuthTransactionEntity>
+  getOAuthTransactionByState(state: string): Promise<OAuthTransactionEntity | null>
+  consumeOAuthTransaction(state: string): Promise<OAuthTransactionEntity | null>
+  deleteExpiredOAuthTransactions(): Promise<number>
+}
+```
+
+- `consumeOAuthTransaction` returns the transaction and invalidates it in the same step. It must be **atomic and single-use**: if two callbacks arrive with the same `state`, only one may receive the transaction, otherwise the other could replay the authorization.
+- `deleteExpiredOAuthTransactions` removes transactions past their expiry and resolves how many were deleted.
+
+The entity types correspond to the tables in the [database schema](/docs/databases#database-schema).
