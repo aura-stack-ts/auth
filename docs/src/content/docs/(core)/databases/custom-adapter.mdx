@@ -1,0 +1,133 @@
+---
+title: Custom Adapter
+description: Learn how to implement a custom database adapter for Aura Auth.
+---
+
+Aura Auth supports two session strategies: `jwt` (stateless) and `database` (stateful). The `database` strategy persists authentication data in a storage resource, so authentication state and related resources can be retrieved and managed across requests.
+
+To support different database technologies, Aura Auth uses a database adapter abstraction. An adapter implements the `DatabaseAdapter` interface from `@aura-stack/auth/types` and provides the persistence operations the authentication core needs.
+
+This separates authentication logic from persistence, so you can integrate your preferred ORM or database client without modifying Aura Auth itself.
+
+Aura Auth provides an [official adapter for Prisma ORM](/docs/databases/prisma). If your database technology is not supported, follow this guide to implement a custom adapter. For background on the strategies and the tables an adapter manages.
+
+<Callout type="info">
+  If you intend to publish your adapter as an official Aura Auth integration, export its options interface as `AdapterOptions` and
+  export the adapter factory function. This keeps the public API consistent with the other official adapters.
+</Callout>
+
+## Implementation
+
+### Define adapter options
+
+Start by defining the configuration your adapter needs. This usually includes the ORM or database client and any adapter-specific options. Make the client a generic parameter instead of `any`, so callers keep their client's types.
+
+```ts title="@/adapter.ts" lineNumbers
+export interface CustomAdapterOptions<Client = unknown> {
+  /**
+   * Client instance from the ORM or database driver.
+   */
+  client: Client
+
+  /**
+   * Deletion strategy used by the adapter.
+   * - `soft`: set `deletedAt` and keep the row.
+   * - `hard`: remove the row.
+   * @default "soft"
+   */
+  deleteStrategy?: "soft" | "hard"
+}
+```
+
+Expose only the configuration needed to initialize the adapter. Keep database-specific details inside it.
+
+### Implement the database adapter
+
+Create an adapter factory that accepts the options and returns an object implementing `DatabaseAdapter`.
+
+```ts title="@/adapter.ts" lineNumbers
+import type { DatabaseAdapter } from "@aura-stack/auth/types"
+
+export const customAdapter = <Client extends MyClient>(options: CustomAdapterOptions<Client>): DatabaseAdapter => {
+  const { client, deleteStrategy = "soft" } = options
+
+  return {
+    async createUser(input) {
+      return client.users.insert(input)
+    },
+    async getUserById(id) {
+      return (await client.users.findById(id)) ?? null
+    },
+    async getUserByEmail(email) {
+      return (await client.users.findByEmail(email)) ?? null
+    },
+    // ...and every remaining method of DatabaseAdapter.
+  }
+}
+```
+
+`MyClient` and its `users` methods stand in for your own ORM or driver. The returned object must implement every method of the interface, or TypeScript will report the missing ones.
+
+The adapter translates each operation of `DatabaseAdapter` into the queries your ORM or database client supports. For the full list of methods, signatures, and return types, see the [`DatabaseAdapter` API reference](/docs/api-reference/database-adapter).
+
+### Implement the persistence operations
+
+The `DatabaseAdapter` contract groups operations by resource. Your implementation must provide all of them:
+
+- **Users:** create, retrieve, update, and delete user records.
+- **Accounts:** manage linked accounts and their status.
+- **OAuth accounts:** persist OAuth account information and manage provider tokens.
+- **Credential accounts:** persist credential-based account information and password hashes.
+- **Sessions:** create, retrieve, update, and revoke sessions.
+- **Devices:** manage registered devices and their trust status.
+- **MFA credentials:** manage enrolled MFA credentials, including TOTP, SMS, push credentials, and backup codes.
+- **MFA challenges:** create, retrieve, update, and verify MFA challenges.
+- **Verification tokens:** manage tokens used by authentication and account-management flows.
+- **OAuth transactions:** persist and consume OAuth transaction data.
+
+Each operation must preserve the behavior the authentication core expects. Use this checklist while you implement:
+
+| Requirement                                                            | Applies to                                                                            |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| Resolve `null` (or `[]`) for missing records instead of throwing.      | All `get…` and `list…` methods.                                                       |
+| A consumed transaction can never be consumed again, even concurrently. | `consumeOAuthTransaction`. Use an atomic get-and-delete.                              |
+| A revoked session or token can never be returned as valid again.       | `revokeSession`, `revokeAllSessions`, `revokeToken`, `revokeAllVerificationTokens`.   |
+| A verified challenge or used backup code can't be reused.              | `verifyChallenge`, `verifyBackupCode`.                                                |
+| Bulk operations resolve how many records were affected.                | `revokeAllSessions`, `revokeAllVerificationTokens`, `deleteExpiredOAuthTransactions`. |
+| Tokens and codes are stored and queried by hash, never in plain text.  | Sessions and verification tokens, backup codes.                                       |
+
+<Callout type="warning">
+  Never log tokens, token hashes, password hashes, or OAuth provider tokens from inside an adapter. Consider encrypting OAuth
+  access and refresh tokens at rest, since the `oauth_accounts` columns hold them.
+</Callout>
+
+### Export the adapter
+
+Expose the adapter factory and its configuration type from the package entry point.
+
+```ts title="@/index.ts" lineNumbers
+export { customAdapter, type CustomAdapterOptions } from "@/adapter"
+```
+
+If the adapter is intended for publication as an official Aura Auth integration, use `AdapterOptions` as the exported options interface name.
+
+## Usage
+
+Import the adapter factory and pass its result to `createAuth` through the `session.adapter` option. The `database` session strategy must be enabled for the adapter to be used.
+
+```ts title="@/lib/auth.ts" lineNumbers
+import { createAuth } from "@aura-stack/auth"
+import { customAdapter } from "@/adapter"
+import { db } from "@/lib/db"
+
+export const auth = createAuth({
+  session: {
+    strategy: "database",
+    adapter: customAdapter({
+      client: db,
+    }),
+  },
+})
+```
+
+Once configured, Aura Auth uses the adapter to persist and retrieve the data required by the database session strategy and its associated authentication features.

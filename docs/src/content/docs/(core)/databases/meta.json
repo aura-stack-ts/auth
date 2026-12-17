@@ -1,5 +1,5 @@
 {
   "title": "Databases",
-  "description": "Desc",
-  "pages": ["prisma"]
+  "description": "Configure database adapters and stateful session storage for Aura Auth.",
+  "pages": ["custom-adapter", "---Adapters---", "prisma"]
 }
