@@ -4,6 +4,20 @@ import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 
 describe("buildRequest", () => {
+    test("rejects and incoming build request without request and baseURL", async () => {
+        const ctx = createContext()
+        await expect(createValidation({ ctx }).buildRequest("/path").execute()).rejects.toThrow(
+            new AuraAuthError({ code: "INVALID_AUTH_CONFIGURATION" })
+        )
+    })
+
+    test("rejects and incoming undefined baseURL", async () => {
+        const ctx = createContext({ baseURL: undefined })
+        await expect(createValidation({ ctx }).buildRequest("/path").execute()).rejects.toThrow(
+            new AuraAuthError({ code: "INVALID_AUTH_CONFIGURATION" })
+        )
+    })
+
     test("builds a request using the incoming request origin by default", async () => {
         const ctx = createContext({})
         const request = new Request("https://example.com")

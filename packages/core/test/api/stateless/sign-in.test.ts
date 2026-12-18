@@ -68,19 +68,6 @@ describe("signIn API", () => {
         expect(searchParams.get("redirect_uri")).toBe("https://example.com/auth/callback/oauth-provider")
     })
 
-    test("signIn without URL configuration", async () => {
-        expect(await api.signIn("oauth-provider")).toMatchObject({
-            success: false,
-            signInURL: null,
-            redirect: false,
-            error: {
-                code: "INVALID_AUTH_CONFIGURATION",
-                message: "The application context URL cannot be constructed. Set BASE_URL or provide proxy host headers.",
-            },
-            toResponse: expect.any(Function),
-        })
-    })
-
     test("signIn with disabled redirect", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 

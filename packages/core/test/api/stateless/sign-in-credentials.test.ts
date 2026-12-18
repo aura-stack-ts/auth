@@ -160,29 +160,6 @@ describe("signInCredentials API", async () => {
         ])
     })
 
-    test("signIn without URL configuration", async () => {
-        const output = await api.signInCredentials({
-            headers,
-            payload: {
-                username: "johndoe",
-                password: "1234567890",
-            },
-        })
-        expect(output).toEqual({
-            success: false,
-            redirect: false,
-            redirectURL: null,
-            error: {
-                code: "INVALID_AUTH_CONFIGURATION",
-                message: "The application context URL cannot be constructed. Set BASE_URL or provide proxy host headers.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-    })
-
     test("throws error when authorize throws an error", async () => {
         vi.stubEnv("BASE_URL", "https://app.com")
 

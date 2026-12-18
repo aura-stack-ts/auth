@@ -176,47 +176,4 @@ describe("sendVerificationEmail API", async () => {
             url: `https://example.com/auth/emailVerification/verify?token=${token}`,
         })
     })
-
-    test("sendVerificationEmail without URL configuration", async () => {
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getUserByEmailMock = vi.fn().mockReturnValue(userEntity)
-        const createTokenMock = vi.fn()
-        const sendVerificationEmailMock = vi.fn()
-
-        const { api } = authInstance(
-            {
-                getSessionByToken: getSessionByTokenMock,
-                getUserByEmail: getUserByEmailMock,
-                createToken: createTokenMock,
-            },
-            {
-                emailVerification: {
-                    sendVerificationEmail: sendVerificationEmailMock,
-                },
-            }
-        )
-
-        const output = await api.sendVerificationEmail("john@example.com", {
-            headers,
-        })
-
-        expect(output).toEqual({
-            success: false,
-            redirect: false,
-            redirectURL: null,
-            error: {
-                code: "INVALID_AUTH_CONFIGURATION",
-                message: "The application context URL cannot be constructed. Set BASE_URL or provide proxy host headers.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).not.toHaveBeenCalled()
-        expect(getUserByEmailMock).not.toHaveBeenCalled()
-        expect(createTokenMock).not.toHaveBeenCalled()
-        expect(sendVerificationEmailMock).not.toHaveBeenCalled()
-    })
 })

@@ -107,24 +107,4 @@ describe("signUp API", async () => {
         expect(output.headers).toHaveValidSecurityHeaders()
         expect(output.headers).toHaveValidSetCookies([])
     })
-
-    test("signUp without URL configuration", async () => {
-        const output = await api.signUp({
-            headers,
-            payload: {},
-        })
-        expect(output).toEqual({
-            success: false,
-            redirect: false,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            error: {
-                code: "INVALID_AUTH_CONFIGURATION",
-                message: "The application context URL cannot be constructed. Set BASE_URL or provide proxy host headers.",
-            },
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-    })
 })
