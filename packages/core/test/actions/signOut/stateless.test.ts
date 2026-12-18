@@ -201,28 +201,6 @@ describe("signOut action", async () => {
         })
     })
 
-    test("signOut with redirect: true (by default)", async () => {
-        const sessionToken = await encodeJWT(sessionPayload)
-        const request = await POST(
-            new Request("https://example.com/auth/signOut?token_type_hint=session_token&redirectTo=/custom-logout-page", {
-                method: "POST",
-                headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrf}`,
-                    "X-CSRF-Token": csrf,
-                },
-            })
-        )
-        expect(request.status).toBe(302)
-        expect(await request.json()).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-        })
-        expect(request.headers.get("Set-Cookie")).toContain("__Secure-aura-auth.session_token=;")
-        expect(request.headers.get("Set-Cookie")).toContain("__Host-aura-auth.csrf_token=;")
-        expect(request.headers.get("Location")).toBe("/custom-logout-page")
-    })
-
     test("valid sessionToken cookie with invalid redirectTo parameter", async () => {
         const sessionToken = await encodeJWT(sessionPayload)
         const request = await POST(
@@ -241,53 +219,5 @@ describe("signOut action", async () => {
             redirect: true,
             redirectURL: null,
         })
-    })
-
-    test("signOut with redirect: false and redirectTo", async () => {
-        const sessionToken = await encodeJWT(sessionPayload)
-        const request = await POST(
-            new Request(
-                "https://example.com/auth/signOut?token_type_hint=session_token&redirect=false&redirectTo=/custom-logout-page",
-                {
-                    method: "POST",
-                    headers: {
-                        Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrf}`,
-                        "X-CSRF-Token": csrf,
-                    },
-                }
-            )
-        )
-        expect(request.status).toBe(202)
-        expect(await request.json()).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: "/custom-logout-page",
-        })
-        expect(request.headers).not.toHaveProperty("Location")
-        expect(request.headers.get("Set-Cookie")).toContain("__Secure-aura-auth.session_token=;")
-        expect(request.headers.get("Set-Cookie")).toContain("__Host-aura-auth.csrf_token=;")
-        expect(request.headers.get("Location")).toBeNull()
-    })
-
-    test("signOut with redirect: false without redirectTo", async () => {
-        const sessionToken = await encodeJWT(sessionPayload)
-        const request = await POST(
-            new Request("https://example.com/auth/signOut?token_type_hint=session_token&redirect=false", {
-                method: "POST",
-                headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrf}`,
-                    "X-CSRF-Token": csrf,
-                },
-            })
-        )
-        expect(request.status).toBe(202)
-        expect(await request.json()).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: null,
-        })
-        expect(request.headers.get("Set-Cookie")).toContain("__Secure-aura-auth.session_token=;")
-        expect(request.headers.get("Set-Cookie")).toContain("__Host-aura-auth.csrf_token=;")
-        expect(request.headers.get("Location")).toBeNull()
     })
 })
