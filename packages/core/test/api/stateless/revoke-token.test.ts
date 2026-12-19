@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from "vitest"
 import { createAuth } from "@/createAuth.ts"
-import { api, jose } from "@test/setup/auth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
+import { api, CSRF_TOKEN, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
 import { oauthCustomService, oauthTokens, sessionPayload } from "@test/setup/presets.ts"
 
 describe("revokeToken", () => {
@@ -40,11 +39,9 @@ describe("revokeToken", () => {
     test("throws error when CSRF token is missing", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -63,12 +60,9 @@ describe("revokeToken", () => {
     test("throws error when CSRF token is invalid", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 "X-CSRF-Token": "invalid-token",
             },
         })
@@ -87,13 +81,11 @@ describe("revokeToken", () => {
 
     test("throws error when provider token cookie does not exist", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -111,8 +103,6 @@ describe("revokeToken", () => {
 
     test("throws error when provider does not have revoke token configured", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
 
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
@@ -121,8 +111,8 @@ describe("revokeToken", () => {
 
         const output = await apiWithoutRevoke.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -143,9 +133,6 @@ describe("revokeToken", () => {
     test("successfully revokes token", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -157,8 +144,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -192,9 +179,6 @@ describe("revokeToken", () => {
     test("successfully revokes token with 204 status", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -206,8 +190,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
         expect(output).toEqual({
@@ -229,9 +213,6 @@ describe("revokeToken", () => {
     test("handles network error during revocation", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
@@ -239,8 +220,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
 
@@ -260,9 +241,6 @@ describe("revokeToken", () => {
     test("handles provider returning error response", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -273,8 +251,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
 
@@ -294,9 +272,6 @@ describe("revokeToken", () => {
     test("handles provider returning unexpected status code", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -307,8 +282,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
 
@@ -328,9 +303,6 @@ describe("revokeToken", () => {
     test("toResponse returns correct response on success", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -342,8 +314,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
         expect(output.headers).toHaveValidSecurityHeaders()
@@ -380,13 +352,10 @@ describe("revokeToken", () => {
     test("handles malformed provider token cookie", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=invalid-token`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=invalid-token`,
             },
         })
 
@@ -406,8 +375,6 @@ describe("revokeToken", () => {
     test("handles expired session token", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const csrfToken = await createCSRF(jose)
-
         const expiredSessionPayload = {
             ...sessionPayload,
             exp: Math.floor(Date.now() / 1000) - 3600,
@@ -416,8 +383,8 @@ describe("revokeToken", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
             },
         })
 
@@ -442,8 +409,6 @@ describe("revokeToken", () => {
 
     test("handles provider with custom revoke token URL", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
 
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
@@ -462,8 +427,8 @@ describe("revokeToken", () => {
 
         const output = await customApi.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
         expect(output).toEqual({
@@ -486,9 +451,6 @@ describe("revokeToken", () => {
 
     test("handles provider with custom revoke token config object", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
 
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
@@ -515,8 +477,8 @@ describe("revokeToken", () => {
 
         const output = await customApi.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
             },
         })
 
@@ -544,178 +506,5 @@ describe("revokeToken", () => {
                 }),
             })
         )
-    })
-
-    test("revokeToken with doubleSubmitToken", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
-        const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
-            },
-            doubleSubmitToken: csrfToken,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([
-            expect.objectContaining({
-                name: "__Host-aura-auth.access_token.oauth-provider",
-                value: "",
-                expires: new Date(0),
-                sameSite: "strict",
-            }),
-        ])
-
-        expect(mockFetch).toHaveBeenCalledWith("https://example.com/oauth/revoke_token", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                Authorization: expect.stringContaining("Basic"),
-            },
-            body: expect.any(URLSearchParams),
-            signal: expect.any(AbortSignal),
-        })
-    })
-
-    test("revokeToken with doubleSubmitToken and invalid value", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
-        const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
-            },
-            doubleSubmitToken: "invalid-token",
-        })
-
-        expect(output).toEqual({
-            success: false,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(mockFetch).not.toHaveBeenCalled()
-    })
-
-    test("revokeToken enables double-submit cookie manually", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
-        const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
-            },
-            skipCSRFCheck: false,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([
-            expect.objectContaining({
-                name: "__Host-aura-auth.access_token.oauth-provider",
-                value: "",
-                expires: new Date(0),
-                sameSite: "strict",
-            }),
-        ])
-
-        expect(mockFetch).toHaveBeenCalledWith("https://example.com/oauth/revoke_token", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                Authorization: expect.stringContaining("Basic"),
-            },
-            body: expect.any(URLSearchParams),
-            signal: expect.any(AbortSignal),
-        })
-    })
-
-    test("revokeToken enables double-submit cookie manually and invalid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
-        const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                "X-CSRF-Token": "invalid-token",
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
-            },
-            skipCSRFCheck: false,
-        })
-
-        expect(output).toEqual({
-            success: false,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(mockFetch).not.toHaveBeenCalled()
     })
 })

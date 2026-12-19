@@ -1,7 +1,6 @@
 import { describe, test, expect } from "vitest"
-import { createCSRF } from "@/exports/crypto.ts"
-import { GET, jose } from "@test/setup/auth.ts"
 import { oauthTokens, sessionPayload } from "@test/setup/presets.ts"
+import { CSRF_TOKEN, GET, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
 
 describe("connectedAction", () => {
     test("throws error when provider is not configured", async () => {
@@ -29,14 +28,11 @@ describe("connectedAction", () => {
     })
 
     test("returns connected: false when provider token cookie does not exist", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -48,16 +44,13 @@ describe("connectedAction", () => {
     })
 
     test("returns connected: true when provider token cookie exists and is valid", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -70,14 +63,11 @@ describe("connectedAction", () => {
     })
 
     test("returns connected: false when provider token cookie is malformed", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=invalid-token`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=invalid-token`,
                 },
             })
         )
@@ -90,9 +80,6 @@ describe("connectedAction", () => {
     })
 
     test("returns connected: false when provider token cookie is expired", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const expiredTokens = {
             ...oauthTokens,
             exp: Math.floor(Date.now() / 1000) - 3600,
@@ -102,8 +89,8 @@ describe("connectedAction", () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedExpiredTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedExpiredTokens}`,
                 },
             })
         )
@@ -116,8 +103,6 @@ describe("connectedAction", () => {
     })
 
     test("handles expired session token", async () => {
-        const csrfToken = await createCSRF(jose)
-
         const expiredSessionPayload = {
             ...sessionPayload,
             exp: Math.floor(Date.now() / 1000) - 3600,
@@ -127,8 +112,8 @@ describe("connectedAction", () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
                 },
             })
         )
@@ -141,14 +126,11 @@ describe("connectedAction", () => {
     })
 
     test("handles empty cookie value", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=`,
                 },
             })
         )
@@ -161,16 +143,13 @@ describe("connectedAction", () => {
     })
 
     test("handles multiple providers - checks correct provider", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-profile", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -183,14 +162,11 @@ describe("connectedAction", () => {
     })
 
     test("handles malformed cookie header syntax", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; malformed-cookie`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; malformed-cookie`,
                 },
             })
         )

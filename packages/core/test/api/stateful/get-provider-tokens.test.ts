@@ -1,14 +1,16 @@
 import { describe, test, expect, vi } from "vitest"
 import { createAuth } from "@/createAuth.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createBasicAuthHeader } from "@/shared/utils/basic-auth.ts"
+import { createHash } from "@/exports/crypto.ts"
 import { oauthCustomService } from "@test/setup/presets.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
+import { createBasicAuthHeader } from "@/shared/utils/basic-auth.ts"
 import { accountEntity, oauthAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 import type { DatabaseAdapter } from "@/@types/adapter.ts"
 import type { OAuthProviderConfig } from "@/@types/oauth.ts"
 
 describe("getProviderTokens API (Stateful)", () => {
+    const SESSION_TOKEN = "valid-session-token"
+
     test("throws error when provider is missing", async () => {
         const getSessionByTokenMock = vi.fn()
         const getOAuthAccountMock = vi.fn()
@@ -94,14 +96,12 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -190,15 +190,12 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -236,14 +233,12 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `aura-auth.csrf_token=${csrfToken}; aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `aura-auth.csrf_token=${CSRF_TOKEN}; aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -294,14 +289,12 @@ describe("getProviderTokens API (Stateful)", () => {
             },
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -349,9 +342,6 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn()
 
         mockFetch.mockResolvedValueOnce({
@@ -368,8 +358,8 @@ describe("getProviderTokens API (Stateful)", () => {
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -451,9 +441,6 @@ describe("getProviderTokens API (Stateful)", () => {
             },
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn()
 
         mockFetch.mockResolvedValueOnce({
@@ -470,8 +457,8 @@ describe("getProviderTokens API (Stateful)", () => {
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -535,9 +522,6 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
             status: 400,
@@ -547,8 +531,8 @@ describe("getProviderTokens API (Stateful)", () => {
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -587,16 +571,13 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
         vi.stubGlobal("fetch", mockFetch)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -636,15 +617,13 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
         const mockFetch = vi.fn()
         vi.stubGlobal("fetch", mockFetch)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -692,8 +671,6 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
             json: async () => ({
@@ -707,8 +684,8 @@ describe("getProviderTokens API (Stateful)", () => {
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
             },
         })
 
@@ -761,14 +738,12 @@ describe("getProviderTokens API (Stateful)", () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.getProviderTokens("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({

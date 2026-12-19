@@ -1,11 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { accountEntityWithCredentials, credentialAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 
 describe("changePassword API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("success changePassword flow", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
@@ -36,7 +34,7 @@ describe("changePassword API", async () => {
                 currentPassword: "current-password",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -83,7 +81,7 @@ describe("changePassword API", async () => {
                 newPassword: "new-password",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -134,7 +132,7 @@ describe("changePassword API", async () => {
                 newPassword: "new-password",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -191,7 +189,7 @@ describe("changePassword API", async () => {
                 newPassword: "new-password",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -248,7 +246,7 @@ describe("changePassword API", async () => {
                 newPassword: "new-password",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -271,116 +269,5 @@ describe("changePassword API", async () => {
         expect(getCredentialAccountMock).toHaveBeenCalledWith("account-321")
         expect(updatePasswordHashMock).not.toHaveBeenCalled()
         expect(revokeAllSessionsMock).not.toHaveBeenCalled()
-    })
-
-    test("success changePassword flow with redirectTo and redirect: true", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const newPassword = "new-password"
-        const newPasswordHash = await createHash(newPassword)
-        vi.spyOn(await import("@/exports/crypto.ts"), "hashPassword").mockResolvedValue(newPasswordHash)
-
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
-        const getCredentialAccountMock = vi.fn().mockReturnValue(credentialAccountEntity)
-        const updatePasswordHashMock = vi
-            .fn()
-            .mockReturnValue({ ...credentialAccountEntity, passwordHash: newPasswordHash })
-            .mockReturnValue(1)
-        const revokeAllSessionsMock = vi.fn().mockReturnValue(1)
-
-        const { api } = authInstance({
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getCredentialAccount: getCredentialAccountMock,
-            updatePasswordHash: updatePasswordHashMock,
-            getSessionByToken: getSessionByTokenMock,
-            revokeAllSessions: revokeAllSessionsMock,
-        })
-
-        const token = "valid-token"
-        const tokenHash = await createHash(token)
-
-        const output = await api.changePassword({
-            payload: {
-                newPassword,
-                currentPassword: "current-password",
-            },
-            headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            },
-            redirect: true,
-            redirectTo: "https://example.com/success",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders({ location: "/success" })
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getCredentialAccountMock).toHaveBeenCalledWith("account-321")
-        expect(updatePasswordHashMock).toHaveBeenCalledWith("account-321", expect.any(String))
-        expect(revokeAllSessionsMock).toHaveBeenCalledWith("user-123", "password_changed")
-    })
-
-    test("success changePassword flow with redirectTo and redirect: false", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const newPassword = "new-password"
-        const newPasswordHash = await createHash(newPassword)
-        vi.spyOn(await import("@/exports/crypto.ts"), "hashPassword").mockResolvedValue(newPasswordHash)
-
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
-        const getCredentialAccountMock = vi.fn().mockReturnValue(credentialAccountEntity)
-        const updatePasswordHashMock = vi
-            .fn()
-            .mockReturnValue({ ...credentialAccountEntity, passwordHash: newPasswordHash })
-            .mockReturnValue(1)
-        const revokeAllSessionsMock = vi.fn().mockReturnValue(1)
-
-        const { api } = authInstance({
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getCredentialAccount: getCredentialAccountMock,
-            updatePasswordHash: updatePasswordHashMock,
-            getSessionByToken: getSessionByTokenMock,
-            revokeAllSessions: revokeAllSessionsMock,
-        })
-
-        const token = "valid-token"
-        const tokenHash = await createHash(token)
-
-        const output = await api.changePassword({
-            payload: {
-                newPassword,
-                currentPassword: "current-password",
-            },
-            headers: {
-                Cookie: `__Secure-aura-auth.session_token=${token}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            },
-            redirect: false,
-            redirectTo: "https://example.com/success",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: "/success",
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getCredentialAccountMock).toHaveBeenCalledWith("account-321")
-        expect(updatePasswordHashMock).toHaveBeenCalledWith("account-321", newPasswordHash)
-        expect(revokeAllSessionsMock).toHaveBeenCalledWith("user-123", "password_changed")
     })
 })

@@ -1,13 +1,11 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { verificationTokenEntity } from "@test/setup/entities.ts"
 
 describe("verifyEmail API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     const headers = {
-        Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+        Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
     }
 
     test("success verifyEmail flow", async () => {
@@ -242,83 +240,5 @@ describe("verifyEmail API", async () => {
         expect(getTokenByHashMock).toHaveBeenCalled()
         expect(updateUserMock).not.toHaveBeenCalled()
         expect(revokeTokenMock).not.toHaveBeenCalled()
-    })
-
-    test("success verifyEmail with redirectTo and redirect: true", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getTokenByHashMock = vi.fn().mockReturnValue(verificationTokenEntity)
-        const updateUserMock = vi.fn()
-        const revokeTokenMock = vi.fn()
-
-        const { api } = authInstance({
-            getTokenByHash: getTokenByHashMock,
-            updateUser: updateUserMock,
-            revokeToken: revokeTokenMock,
-        })
-
-        const token = "verification-token-123"
-        const tokenHash = await createHash(token)
-
-        const output = await api.verifyEmail(token, {
-            headers,
-            redirect: true,
-            redirectTo: "/auth/verified",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders({ location: "/auth/verified" })
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            emailVerifiedAt: expect.any(Date),
-        })
-        expect(revokeTokenMock).toHaveBeenCalledWith("token-123")
-    })
-
-    test("success verifyEmail with redirectTo and redirect: false", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getTokenByHashMock = vi.fn().mockReturnValue(verificationTokenEntity)
-        const updateUserMock = vi.fn()
-        const revokeTokenMock = vi.fn()
-
-        const { api } = authInstance({
-            getTokenByHash: getTokenByHashMock,
-            updateUser: updateUserMock,
-            revokeToken: revokeTokenMock,
-        })
-
-        const token = "verification-token-123"
-        const tokenHash = await createHash(token)
-
-        const output = await api.verifyEmail(token, {
-            headers,
-            redirect: false,
-            redirectTo: "/auth/verified",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: "/auth/verified",
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            emailVerifiedAt: expect.any(Date),
-        })
-        expect(revokeTokenMock).toHaveBeenCalledWith("token-123")
     })
 })

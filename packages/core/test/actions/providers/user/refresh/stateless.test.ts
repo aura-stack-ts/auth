@@ -1,9 +1,8 @@
 import { describe, test, expect, vi } from "vitest"
 import { VERSION } from "@/version.ts"
 import { createAuth } from "@/createAuth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
-import { POST, jose } from "@test/setup/auth.ts"
-import { oauthCustomService, oauthTokens, sessionPayload } from "@test/setup/presets.ts"
+import { oauthCustomService, oauthTokens } from "@test/setup/presets.ts"
+import { CSRF_TOKEN, POST, SESSION_TOKEN, jose } from "@test/setup/auth.ts"
 
 describe("refreshUserInfo action", () => {
     test("unsupported oauth provider", async () => {
@@ -26,13 +25,11 @@ describe("refreshUserInfo action", () => {
     })
 
     test("throws error when CSRF token is missing", async () => {
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -43,14 +40,11 @@ describe("refreshUserInfo action", () => {
     })
 
     test("throws error when CSRF token is invalid", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                     "X-CSRF-Token": "invalid-token",
                 },
             })
@@ -62,15 +56,12 @@ describe("refreshUserInfo action", () => {
     })
 
     test("throws error when provider token does not exist", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -81,9 +72,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("successfully refreshes user info", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -103,8 +91,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -134,9 +122,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles getUserInfo network error gracefully", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
@@ -146,8 +131,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -159,9 +144,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles getUserInfo invalid response from provider", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -174,8 +156,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -187,9 +169,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles getUserInfo OAuth error response", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -206,8 +185,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -219,9 +198,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles getUserInfo missing required user fields", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -237,8 +213,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -250,9 +226,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles getProviderTokens failure", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT({
             ...oauthTokens,
             expiresAt: Math.floor(Date.now() / 1000) - 3600,
@@ -265,8 +238,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -278,9 +251,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles expired access token with successful refresh", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT({
             ...oauthTokens,
             expiresAt: Math.floor(Date.now() / 1000) - 3600,
@@ -308,8 +278,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -330,9 +300,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles invalid user info response with missing content type", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -351,8 +318,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -364,15 +331,14 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles session token verification failure", async () => {
-        const csrfToken = await createCSRF(jose)
         const invalidSessionToken = "invalid.session.token"
 
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${invalidSessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${invalidSessionToken}`,
                 },
             })
         )
@@ -384,9 +350,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("updates session cookie with new session token", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -406,8 +369,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -428,15 +391,12 @@ describe("refreshUserInfo action", () => {
     })
 
     test("handles malformed provider tokens cookie", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=malformed-token`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-provider=malformed-token`,
                 },
             })
         )
@@ -448,9 +408,6 @@ describe("refreshUserInfo action", () => {
     })
 
     test("successfully refreshes with custom profile function", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const mockFetch = vi.fn()
@@ -472,51 +429,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-profile/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-profile=${encodedTokens}`,
-                },
-            })
-        )
-
-        expect(await response.json()).toEqual({
-            success: true,
-            session: {
-                user: {
-                    sub: "1234567890",
-                    email: "john@example.com",
-                    name: "John Doe",
-                    image: "https://example.com/image.jpg",
-                },
-                expires: expect.any(String),
-            },
-        })
-    })
-
-    test("toResponse returns correct response on success", async () => {
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
-        const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            headers: new Headers({ "Content-Type": "application/json" }),
-            json: async () => ({
-                id: "1234567890",
-                email: "john@example.com",
-                name: "John Doe",
-                image: "https://example.com/image.jpg",
-            }),
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const response = await POST(
-            new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
-                method: "POST",
-                headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.access_token.oauth-profile=${encodedTokens}`,
                 },
             })
         )

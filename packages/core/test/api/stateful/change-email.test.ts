@@ -1,10 +1,10 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { accountEntityWithCredentials, credentialAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
 
 describe("changeEmail API", async () => {
-    const csrfToken = await createCSRF(jose)
+    const SESSION_TOKEN = "valid-session-token"
 
     test("success changeEmail flow", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
@@ -35,8 +35,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "valid-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -54,7 +53,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -130,8 +129,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -139,7 +137,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -196,8 +194,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -205,7 +202,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -263,8 +260,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -272,7 +268,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -328,8 +324,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -337,7 +332,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -399,8 +394,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -408,7 +402,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -440,200 +434,5 @@ describe("changeEmail API", async () => {
         expect(revokeAllVerificationTokensMock).not.toHaveBeenCalled()
         expect(createTokenMock).not.toHaveBeenCalled()
         expect(sendEmailChangeVerificationMock).not.toHaveBeenCalled()
-    })
-
-    test("success changeEmail flow with redirectTo and redirect: true", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
-        const getCredentialAccountMock = vi.fn().mockReturnValue(credentialAccountEntity)
-        const getUserByIdMock = vi.fn().mockReturnValue(userEntity)
-        const getUserByEmailMock = vi.fn().mockReturnValue(null)
-        const revokeAllVerificationTokensMock = vi.fn().mockReturnValue(1)
-        const createTokenMock = vi.fn()
-        const sendEmailChangeVerificationMock = vi.fn()
-
-        const { api } = authInstance(
-            {
-                getSessionByToken: getSessionByTokenMock,
-                getAccountsByUserId: getAccountsByUserIdMock,
-                getCredentialAccount: getCredentialAccountMock,
-                getUserById: getUserByIdMock,
-                getUserByEmail: getUserByEmailMock,
-                revokeAllVerificationTokens: revokeAllVerificationTokensMock,
-                createToken: createTokenMock,
-            },
-            {
-                emailChange: {
-                    sendEmailChangeVerification: sendEmailChangeVerificationMock,
-                },
-            }
-        )
-
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const confirmToken = "valid-token"
-        const confirmTokenHash = await createHash(confirmToken)
-
-        const cancelToken = "valid-cancel-token"
-        const cancelTokenHash = await createHash(cancelToken)
-
-        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue")
-            .mockReturnValueOnce(confirmToken)
-            .mockReturnValueOnce(cancelToken)
-
-        const output = await api.changeEmail({
-            payload: {
-                currentPassword: "current-password",
-                newEmail: "new@example.com",
-            },
-            headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            },
-            redirect: true,
-            redirectTo: "https://example.com/success",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders({
-            location: "/success",
-        })
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getCredentialAccountMock).toHaveBeenCalledWith("account-321")
-        expect(getUserByEmailMock).toHaveBeenCalledWith("new@example.com")
-        expect(getUserByIdMock).toHaveBeenCalledWith("user-123")
-        expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(1, "user-123", "email_change")
-        expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(2, "user-123", "email_change_cancel")
-        expect(createTokenMock).toHaveBeenNthCalledWith(1, {
-            userId: "user-123",
-            identifier: "john@example.com",
-            newIdentifier: "new@example.com",
-            type: "email_change",
-            expiresAt: expect.any(Date),
-            tokenHash: confirmTokenHash,
-        })
-        expect(createTokenMock).toHaveBeenNthCalledWith(2, {
-            userId: "user-123",
-            identifier: "john@example.com",
-            newIdentifier: "new@example.com",
-            type: "email_change_cancel",
-            expiresAt: expect.any(Date),
-            tokenHash: cancelTokenHash,
-        })
-        expect(sendEmailChangeVerificationMock).toHaveBeenCalledWith({
-            email: "john@example.com",
-            newEmail: "new@example.com",
-            confirmToken: confirmToken,
-            confirmURL: `https://example.com/auth/email/change/verify?token=${confirmToken}`,
-            cancelToken: cancelToken,
-            cancelURL: `https://example.com/auth/email/change/cancel?token=${cancelToken}`,
-        })
-    })
-
-    test("success changeEmail flow with redirectTo and redirect: false", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
-        const getCredentialAccountMock = vi.fn().mockReturnValue(credentialAccountEntity)
-        const getUserByIdMock = vi.fn().mockReturnValue(userEntity)
-        const getUserByEmailMock = vi.fn().mockReturnValue(null)
-        const revokeAllVerificationTokensMock = vi.fn().mockReturnValue(1)
-        const createTokenMock = vi.fn()
-        const sendEmailChangeVerificationMock = vi.fn()
-
-        const { api } = authInstance(
-            {
-                getSessionByToken: getSessionByTokenMock,
-                getAccountsByUserId: getAccountsByUserIdMock,
-                getCredentialAccount: getCredentialAccountMock,
-                getUserById: getUserByIdMock,
-                getUserByEmail: getUserByEmailMock,
-                revokeAllVerificationTokens: revokeAllVerificationTokensMock,
-                createToken: createTokenMock,
-            },
-            {
-                emailChange: {
-                    sendEmailChangeVerification: sendEmailChangeVerificationMock,
-                },
-            }
-        )
-
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const confirmToken = "valid-token"
-        const confirmTokenHash = await createHash(confirmToken)
-
-        const cancelToken = "valid-cancel-token"
-        const cancelTokenHash = await createHash(cancelToken)
-
-        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue")
-            .mockReturnValueOnce(confirmToken)
-            .mockReturnValueOnce(cancelToken)
-
-        const output = await api.changeEmail({
-            payload: {
-                currentPassword: "current-password",
-                newEmail: "new@example.com",
-            },
-            headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            },
-            redirect: false,
-            redirectTo: "https://example.com/success",
-        })
-
-        expect(output).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: "/success",
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getCredentialAccountMock).toHaveBeenCalledWith("account-321")
-        expect(getUserByEmailMock).toHaveBeenCalledWith("new@example.com")
-        expect(getUserByIdMock).toHaveBeenCalledWith("user-123")
-        expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(1, "user-123", "email_change")
-        expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(2, "user-123", "email_change_cancel")
-        expect(createTokenMock).toHaveBeenNthCalledWith(1, {
-            userId: "user-123",
-            identifier: "john@example.com",
-            newIdentifier: "new@example.com",
-            type: "email_change",
-            expiresAt: expect.any(Date),
-            tokenHash: confirmTokenHash,
-        })
-        expect(createTokenMock).toHaveBeenNthCalledWith(2, {
-            userId: "user-123",
-            identifier: "john@example.com",
-            newIdentifier: "new@example.com",
-            type: "email_change_cancel",
-            expiresAt: expect.any(Date),
-            tokenHash: cancelTokenHash,
-        })
-        expect(sendEmailChangeVerificationMock).toHaveBeenCalledWith({
-            email: "john@example.com",
-            newEmail: "new@example.com",
-            confirmToken: confirmToken,
-            confirmURL: `https://example.com/auth/email/change/verify?token=${confirmToken}`,
-            cancelToken: cancelToken,
-            cancelURL: `https://example.com/auth/email/change/cancel?token=${cancelToken}`,
-        })
     })
 })

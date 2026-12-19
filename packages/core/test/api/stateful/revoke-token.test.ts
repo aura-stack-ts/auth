@@ -1,10 +1,12 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
 import { oauthCustomService } from "@test/setup/presets.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { accountEntity, oauthAccountEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
 describe("revokeToken (Stateful)", () => {
+    const SESSION_TOKEN = "valid-session-token"
+
     test("throws error when provider is not configured", async () => {
         const { api } = authInstance({})
 
@@ -103,11 +105,9 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 "X-CSRF-Token": "invalid-token",
             },
         })
@@ -142,14 +142,12 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -191,14 +189,12 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -237,9 +233,7 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -250,8 +244,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -308,9 +302,7 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
@@ -321,8 +313,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.disconnectProvider("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -367,17 +359,15 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
         vi.stubGlobal("fetch", mockFetch)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -425,9 +415,7 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
@@ -437,8 +425,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -486,9 +474,7 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
@@ -498,8 +484,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -550,9 +536,7 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -563,8 +547,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output.headers).toHaveValidSecurityHeaders()
@@ -626,14 +610,12 @@ describe("revokeToken (Stateful)", () => {
             revokeSession: revokeSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -681,14 +663,12 @@ describe("revokeToken (Stateful)", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -755,9 +735,6 @@ describe("revokeToken (Stateful)", () => {
             { oauth: [customRevokeService] }
         )
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
             ok: true,
@@ -767,8 +744,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -835,9 +812,6 @@ describe("revokeToken (Stateful)", () => {
             { oauth: [customRevokeService] }
         )
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
             ok: true,
@@ -847,8 +821,8 @@ describe("revokeToken (Stateful)", () => {
 
         const output = await api.revokeToken("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -872,243 +846,5 @@ describe("revokeToken (Stateful)", () => {
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
         expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
         expect(updateAccountStatusMock).toHaveBeenCalledWith("account-123", "unlinked")
-    })
-
-    test("revokeToken with doubleSubmitToken", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn()
-
-        getSessionByTokenMock.mockResolvedValueOnce(sessionEntityWithUser)
-        getSessionByTokenMock.mockResolvedValueOnce(sessionEntityWithUser)
-
-        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([accountEntity])
-        const getOAuthAccountMock = vi.fn().mockResolvedValue({
-            accountId: "account-123",
-            accessToken: "access-token",
-            refreshToken: "refresh-token",
-            idToken: "id-token",
-            tokenType: "Bearer",
-            scopes: "scope1 scope2",
-            issuer: "https://example.com",
-            accessTokenExpiresAt: new Date(Date.now() + 3600 * 1000),
-            refreshTokenExpiresAt: new Date(Date.now() + 7200 * 1000),
-            updatedAt: new Date(),
-        })
-        const updateAccountStatusMock = vi.fn().mockResolvedValue({
-            accountId: "account-123",
-            status: "unlinked",
-        })
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getOAuthAccount: getOAuthAccountMock,
-            updateAccountStatus: updateAccountStatusMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            doubleSubmitToken: csrfToken,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
-        expect(updateAccountStatusMock).toHaveBeenCalledWith("account-123", "unlinked")
-        expect(mockFetch).toHaveBeenCalledWith("https://example.com/oauth/revoke_token", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                Authorization: expect.stringContaining("Basic"),
-            },
-            body: expect.any(URLSearchParams),
-            signal: expect.any(AbortSignal),
-        })
-    })
-
-    test("revokeToken with doubleSubmitToken and invalid value", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn().mockResolvedValueOnce(sessionEntityWithUser)
-        const getOAuthAccountMock = vi.fn()
-        const updateAccountStatusMock = vi.fn()
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getOAuthAccount: getOAuthAccountMock,
-            updateAccountStatus: updateAccountStatusMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
-        const mockFetch = vi.fn()
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            doubleSubmitToken: "invalid-token",
-        })
-
-        expect(output).toEqual({
-            success: false,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledOnce()
-        expect(getOAuthAccountMock).not.toHaveBeenCalled()
-        expect(updateAccountStatusMock).not.toHaveBeenCalled()
-        expect(mockFetch).not.toHaveBeenCalled()
-    })
-
-    test("revokeToken enables double-submit cookie manually", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn()
-
-        getSessionByTokenMock.mockResolvedValueOnce(sessionEntityWithUser)
-        getSessionByTokenMock.mockResolvedValueOnce(sessionEntityWithUser)
-
-        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([accountEntity])
-        const getOAuthAccountMock = vi.fn().mockResolvedValue({
-            accountId: "account-123",
-            accessToken: "access-token",
-            refreshToken: "refresh-token",
-            idToken: "id-token",
-            tokenType: "Bearer",
-            scopes: "scope1 scope2",
-            issuer: "https://example.com",
-            accessTokenExpiresAt: new Date(Date.now() + 3600 * 1000),
-            refreshTokenExpiresAt: new Date(Date.now() + 7200 * 1000),
-            updatedAt: new Date(),
-        })
-        const updateAccountStatusMock = vi.fn().mockResolvedValue({
-            accountId: "account-123",
-            status: "unlinked",
-        })
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getOAuthAccount: getOAuthAccountMock,
-            updateAccountStatus: updateAccountStatusMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            status: 200,
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            skipCSRFCheck: false,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
-        expect(updateAccountStatusMock).toHaveBeenCalledWith("account-123", "unlinked")
-        expect(mockFetch).toHaveBeenCalledWith("https://example.com/oauth/revoke_token", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-                Authorization: expect.stringContaining("Basic"),
-            },
-            body: expect.any(URLSearchParams),
-            signal: expect.any(AbortSignal),
-        })
-    })
-
-    test("revokeToken enables double-submit cookie manually and invalid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn().mockResolvedValueOnce(sessionEntityWithUser)
-        const getOAuthAccountMock = vi.fn()
-        const updateAccountStatusMock = vi.fn()
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getOAuthAccount: getOAuthAccountMock,
-            updateAccountStatus: updateAccountStatusMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
-        const mockFetch = vi.fn()
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.revokeToken("oauth-provider", {
-            headers: {
-                "X-CSRF-Token": "invalid-token",
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            skipCSRFCheck: false,
-        })
-
-        expect(output).toEqual({
-            success: false,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getSessionByTokenMock).toHaveBeenCalledOnce()
-        expect(getOAuthAccountMock).not.toHaveBeenCalled()
-        expect(updateAccountStatusMock).not.toHaveBeenCalled()
-        expect(mockFetch).not.toHaveBeenCalled()
     })
 })

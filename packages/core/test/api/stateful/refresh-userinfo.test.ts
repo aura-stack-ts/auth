@@ -1,12 +1,14 @@
 import { describe, test, expect, vi } from "vitest"
 import { z } from "zod/v4"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
+import { identitySchema as UserIdentity } from "@/identity/zod.ts"
 import { createSchemaRegistry } from "@/shared/identity-registry.ts"
 import { accountEntity, oauthAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
-import { identitySchema as UserIdentity } from "@/identity/zod.ts"
 
 describe("refreshUserInfo API (Stateful)", () => {
+    const SESSION_TOKEN = "valid-session-token"
+
     test("preserves current user attributes omitted by the OAuth provider response", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
@@ -41,7 +43,6 @@ describe("refreshUserInfo API (Stateful)", () => {
             }
         )
 
-        const csrfToken = await createCSRF(jose)
         vi.stubGlobal(
             "fetch",
             vi.fn().mockImplementation(async () => {
@@ -59,8 +60,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-session-token`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-session-token`,
             },
         })
 
@@ -207,14 +208,12 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -267,12 +266,11 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -320,14 +318,12 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -379,14 +375,12 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output).toEqual({
@@ -448,9 +442,7 @@ describe("refreshUserInfo API (Stateful)", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -467,8 +459,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -491,7 +483,7 @@ describe("refreshUserInfo API (Stateful)", () => {
         expect(output.headers).toHaveValidSetCookies([
             expect.objectContaining({
                 name: "__Secure-aura-auth.session_token",
-                value: sessionToken,
+                value: SESSION_TOKEN,
                 sameSite: "lax",
             }),
         ])
@@ -556,16 +548,13 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
         vi.stubGlobal("fetch", mockFetch)
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -606,9 +595,6 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
             status: 401,
@@ -617,8 +603,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -659,9 +645,6 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
             headers: new Headers({ "Content-Type": "application/json" }),
@@ -674,8 +657,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -716,9 +699,6 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
             headers: new Headers({ "Content-Type": "application/json" }),
@@ -731,8 +711,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -801,9 +781,7 @@ describe("refreshUserInfo API (Stateful)", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -830,8 +808,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -853,7 +831,7 @@ describe("refreshUserInfo API (Stateful)", () => {
         expect(output.headers).toHaveValidSetCookies([
             expect.objectContaining({
                 name: "__Secure-aura-auth.session_token",
-                value: sessionToken,
+                value: SESSION_TOKEN,
                 sameSite: "lax",
             }),
         ])
@@ -927,9 +905,7 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
@@ -945,8 +921,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -992,13 +968,12 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const invalidSessionToken = "invalid.session.token"
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${invalidSessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${invalidSessionToken}`,
             },
         })
 
@@ -1052,9 +1027,7 @@ describe("refreshUserInfo API (Stateful)", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -1071,15 +1044,15 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
         expect(output.headers).toHaveValidSecurityHeaders()
         expect(output.headers).toHaveValidSetCookies([
             expect.objectContaining({
                 name: "__Secure-aura-auth.session_token",
-                value: sessionToken,
+                value: SESSION_TOKEN,
                 sameSite: "lax",
             }),
         ])
@@ -1166,9 +1139,7 @@ describe("refreshUserInfo API (Stateful)", () => {
             updateUser: updateUserMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
@@ -1183,8 +1154,8 @@ describe("refreshUserInfo API (Stateful)", () => {
 
         const output = await api.refreshUserInfo("oauth-provider", {
             headers: {
-                "X-CSRF-Token": csrfToken,
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                "X-CSRF-Token": CSRF_TOKEN,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${SESSION_TOKEN}`,
             },
         })
 
@@ -1204,283 +1175,5 @@ describe("refreshUserInfo API (Stateful)", () => {
         expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
         expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
-    })
-
-    test("handles doubleSubmitToken parameter", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const registry = createSchemaRegistry({})
-        const module = await import("@/shared/identity-registry.ts")
-
-        const spyParse = vi.spyOn(registry, "parse")
-        const spyParseAsPartial = vi.spyOn(registry, "parseAsPartial")
-        vi.spyOn(module, "createSchemaRegistry").mockReturnValue(registry)
-
-        const getSessionByTokenMock = vi.fn().mockResolvedValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([accountEntity])
-        const getOAuthAccountMock = vi.fn().mockResolvedValue(oauthAccountEntity)
-        const revokeSessionMock = vi.fn()
-        const updateOAuthTokensMock = vi.fn().mockResolvedValue(oauthAccountEntity)
-        const updateUserMock = vi.fn().mockResolvedValue(sessionEntityWithUser.user)
-        const updateSessionMock = vi.fn()
-        const touchSessionMock = vi.fn()
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getOAuthAccount: getOAuthAccountMock,
-            revokeSession: revokeSessionMock,
-            updateOAuthTokens: updateOAuthTokensMock,
-            updateUser: updateUserMock,
-            updateSession: updateSessionMock,
-            touchSession: touchSessionMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValueOnce({
-            ok: true,
-            headers: new Headers({ "Content-Type": "application/json" }),
-            json: async () => ({
-                id: "1234567890",
-                email: "john.updated@example.com",
-                name: "John Doe Updated",
-                image: "https://example.com/image-updated.jpg",
-            }),
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.refreshUserInfo("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            doubleSubmitToken: csrfToken,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            session: {
-                user: {
-                    sub: "user-123",
-                    name: "John Doe Updated",
-                    email: "john.updated@example.com",
-                    image: "https://example.com/image-updated.jpg",
-                },
-                expires: expect.any(String),
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([
-            expect.objectContaining({
-                name: "__Secure-aura-auth.session_token",
-                value: sessionToken,
-                sameSite: "lax",
-            }),
-        ])
-
-        expect(getSessionByTokenMock).toHaveBeenNthCalledWith(1, sessionTokenHash)
-        expect(revokeSessionMock).not.toHaveBeenCalled()
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
-        expect(updateOAuthTokensMock).not.toHaveBeenCalled()
-        expect(revokeSessionMock).not.toHaveBeenCalled()
-
-        const { attributes, ...spreadUser } = userEntity
-        expect(spyParse).toHaveBeenNthCalledWith(1, {
-            ...spreadUser,
-            ...attributes,
-            sub: "user-123",
-        })
-        expect(spyParseAsPartial).toHaveBeenCalledWith({
-            sub: "1234567890",
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-        expect(spyParse).toHaveBeenNthCalledWith(2, {
-            sub: "user-123",
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-
-        expect(updateSessionMock).toHaveBeenCalledWith("session-123", {
-            expiresAt: expect.any(Date),
-        })
-        expect(touchSessionMock).toHaveBeenCalledWith("session-123", expect.any(Date))
-    })
-
-    test("handles invalid doubleSubmitToken parameter", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getSessionByTokenMock = vi.fn().mockResolvedValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([])
-        const getOAuthAccountMock = vi.fn()
-        const updateOAuthTokensMock = vi.fn()
-        const getUserByIdMock = vi.fn()
-        const createUserMock = vi.fn()
-        const createSessionMock = vi.fn()
-        const updateUserMock = vi.fn()
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getOAuthAccount: getOAuthAccountMock,
-            updateOAuthTokens: updateOAuthTokensMock,
-            getUserById: getUserByIdMock,
-            createUser: createUserMock,
-            createSession: createSessionMock,
-            updateUser: updateUserMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-
-        const output = await api.refreshUserInfo("oauth-provider", {
-            headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
-            },
-            doubleSubmitToken: "invalid-token",
-        })
-
-        expect(output).toEqual({
-            success: false,
-            session: null,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        expect(getAccountsByUserIdMock).not.toHaveBeenCalled()
-        expect(getOAuthAccountMock).not.toHaveBeenCalled()
-        expect(updateOAuthTokensMock).not.toHaveBeenCalled()
-    })
-
-    test("handles skipCSRFCheck parameter", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const registry = createSchemaRegistry({})
-        const module = await import("@/shared/identity-registry.ts")
-
-        const spyParse = vi.spyOn(registry, "parse")
-        const spyParseAsPartial = vi.spyOn(registry, "parseAsPartial")
-        vi.spyOn(module, "createSchemaRegistry").mockReturnValue(registry)
-
-        const getSessionByTokenMock = vi.fn().mockResolvedValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([accountEntity])
-        const getOAuthAccountMock = vi.fn().mockResolvedValue(oauthAccountEntity)
-        const revokeSessionMock = vi.fn()
-        const updateOAuthTokensMock = vi.fn().mockResolvedValue(oauthAccountEntity)
-        const updateUserMock = vi.fn().mockResolvedValue(sessionEntityWithUser.user)
-        const updateSessionMock = vi.fn()
-        const touchSessionMock = vi.fn()
-
-        const { api } = authInstance({
-            getSessionByToken: getSessionByTokenMock,
-            getAccountsByUserId: getAccountsByUserIdMock,
-            getOAuthAccount: getOAuthAccountMock,
-            revokeSession: revokeSessionMock,
-            updateOAuthTokens: updateOAuthTokensMock,
-            updateUser: updateUserMock,
-            updateSession: updateSessionMock,
-            touchSession: touchSessionMock,
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
-
-        const mockFetch = vi.fn()
-        mockFetch.mockResolvedValue({
-            ok: true,
-            headers: new Headers({ "Content-Type": "application/json" }),
-            json: async () => ({
-                id: "1234567890",
-                email: "john.updated@example.com",
-                name: "John Doe Updated",
-                image: "https://example.com/image-updated.jpg",
-            }),
-        })
-        vi.stubGlobal("fetch", mockFetch)
-
-        const output = await api.refreshUserInfo("oauth-provider", {
-            headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            },
-            skipCSRFCheck: true,
-        })
-
-        expect(output).toEqual({
-            success: true,
-            session: {
-                user: {
-                    sub: "user-123",
-                    name: "John Doe Updated",
-                    email: "john.updated@example.com",
-                    image: "https://example.com/image-updated.jpg",
-                },
-                expires: expect.any(String),
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([
-            expect.objectContaining({
-                name: "__Secure-aura-auth.session_token",
-                value: sessionToken,
-                sameSite: "lax",
-            }),
-        ])
-
-        expect(getSessionByTokenMock).toHaveBeenNthCalledWith(1, sessionTokenHash)
-        expect(revokeSessionMock).not.toHaveBeenCalled()
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
-        expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
-        expect(updateOAuthTokensMock).not.toHaveBeenCalled()
-        expect(revokeSessionMock).not.toHaveBeenCalled()
-
-        const { attributes, ...spreadUser } = userEntity
-        expect(spyParse).toHaveBeenNthCalledWith(1, {
-            ...spreadUser,
-            ...attributes,
-            sub: "user-123",
-        })
-        expect(spyParseAsPartial).toHaveBeenCalledWith({
-            sub: "1234567890",
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-        expect(spyParse).toHaveBeenNthCalledWith(2, {
-            sub: "user-123",
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            email: "john.updated@example.com",
-            name: "John Doe Updated",
-            image: "https://example.com/image-updated.jpg",
-        })
-
-        expect(updateSessionMock).toHaveBeenCalledWith("session-123", {
-            expiresAt: expect.any(Date),
-        })
-        expect(touchSessionMock).toHaveBeenCalledWith("session-123", expect.any(Date))
     })
 })

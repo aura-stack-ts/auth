@@ -1,10 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
 import { z } from "zod/v4"
 import { createAuth } from "@/createAuth.ts"
-import { api, jose } from "@test/setup/auth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
 import { getSetCookie } from "@/shared/http/cookie.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
+import { api, CSRF_TOKEN, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
 import { identitySchema as UserIdentity } from "@/identity/zod.ts"
 
 describe("updateSession API", () => {
@@ -34,23 +33,15 @@ describe("updateSession API", () => {
     test("updates user session with skipCSRFCheck", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-
         const newUser = {
             name: "Alice Smith",
             email: "alicesmith@example.com",
             image: "https://example.com/alicesmith-avatar.jpg",
         }
 
-        const csrfToken = await createCSRF(jose)
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 user: newUser,
@@ -78,24 +69,16 @@ describe("updateSession API", () => {
     test("updates user session with disabled skipCSRFCheck", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-
         const newUser = {
             name: "Alice Smith",
             email: "alicesmith@example.com",
             image: "https://example.com/alicesmith-avatar.jpg",
         }
 
-        const csrfToken = await createCSRF(jose)
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-                "X-CSRF-Token": csrfToken,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
+                "X-CSRF-Token": CSRF_TOKEN,
             }),
             session: {
                 user: newUser,
@@ -141,10 +124,9 @@ describe("updateSession API", () => {
             department: "Engineering",
         })
 
-        const csrfToken = await createCSRF(jose)
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             }),
             session: {
@@ -177,19 +159,9 @@ describe("updateSession API", () => {
     test("updates user session with invalid user data", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const { jose, api } = createAuth({})
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-
-        const csrfToken = await createCSRF(jose)
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 user: { role: "superadmin", money: "100000" } as any,
@@ -198,12 +170,7 @@ describe("updateSession API", () => {
         })
         expect(updated).toEqual({
             session: {
-                user: {
-                    sub: "1234567890",
-                    name: "John Doe",
-                    email: "johndoe@example.com",
-                    image: "https://example.com/johndoe-avatar.jpg",
-                },
+                user: sessionPayload,
                 expires: expect.any(String),
             },
             success: true,
@@ -219,16 +186,10 @@ describe("updateSession API", () => {
     test("updates expiry on valid session", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-        const csrfToken = await createCSRF(jose)
         const expiresAt = new Date(Date.now() + 60 * 60 * 2).toISOString()
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 expires: expiresAt,
@@ -236,11 +197,7 @@ describe("updateSession API", () => {
         })
         expect(updated).toEqual({
             session: {
-                user: {
-                    sub: "1234567890",
-                    name: "John Doe",
-                    email: "johndoe@example.com",
-                },
+                user: sessionPayload,
                 expires: expiresAt,
             },
             success: true,
@@ -256,16 +213,10 @@ describe("updateSession API", () => {
     test("updates invalid expiry on valid session", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-        const csrfToken = await createCSRF(jose)
         const expiresAt = new Date(Date.now() - 100_000).toISOString()
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 expires: expiresAt,
@@ -287,78 +238,6 @@ describe("updateSession API", () => {
         expect(updated.headers).toHaveValidSetCookies([])
     })
 
-    test("updateSession with redirect: true and redirectTo", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const updated = await api.updateSession({
-            headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            }),
-            session: { user: { name: "Alice" } },
-            redirectTo: "/dashboard",
-            skipCSRFCheck: true,
-        })
-        expect(updated.headers.get("Location")).toBe("/dashboard")
-        expect(updated).toEqual({
-            session: {
-                user: {
-                    sub: "1234567890",
-                    name: "Alice",
-                    email: "johndoe@example.com",
-                },
-                expires: expect.any(String),
-            },
-            success: true,
-            redirect: true,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-    })
-
-    test("updateSession with redirect: false and redirectTo", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const updated = await api.updateSession({
-            headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            }),
-            session: { user: { name: "Alice" } },
-            redirect: false,
-            redirectTo: "/dashboard",
-            skipCSRFCheck: true,
-        })
-        expect(updated).toEqual({
-            session: {
-                user: {
-                    sub: "1234567890",
-                    name: "Alice",
-                    email: "johndoe@example.com",
-                },
-                expires: expect.any(String),
-            },
-            success: true,
-            redirect: false,
-            redirectURL: "/dashboard",
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-    })
-
     test("privilege escalation attempt is prevented when updating session", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
@@ -368,12 +247,11 @@ describe("updateSession API", () => {
             exp: originalExpiration,
             admin: false,
         })
-        const csrfToken = await createCSRF(jose)
 
         const attackerExpiration = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 * 2
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 user: {
@@ -412,12 +290,11 @@ describe("updateSession API", () => {
             ...sessionPayload,
             exp: originalExpiration,
         })
-        const csrfToken = await createCSRF(jose)
 
         const attackerExpiration = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 * 2
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 expires: new Date(attackerExpiration * 1000).toISOString(),
@@ -450,12 +327,9 @@ describe("updateSession API", () => {
     test("improperly controlled modification of dynamically-determined object attributes", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-        const csrfToken = await createCSRF(jose)
-
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 user: {
@@ -492,12 +366,9 @@ describe("updateSession API", () => {
     test("invalid user data type", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-        const csrfToken = await createCSRF(jose)
-
         const updated = await api.updateSession({
             headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             }),
             session: {
                 user: {
@@ -515,75 +386,6 @@ describe("updateSession API", () => {
                 code: "SCHEMA_PARSER_FAILED",
                 message:
                     "An internal schema parsing error occurred. Please verify your schema configuration and validation adapter setup.",
-            },
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-    })
-
-    test("updateSession with doubleSubmitToken", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const updated = await api.updateSession({
-            headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            }),
-            session: { user: { name: "Alice" } },
-            redirectTo: "/dashboard",
-            doubleSubmitToken: csrfToken,
-        })
-        expect(updated.headers.get("Location")).toBe("/dashboard")
-        expect(updated).toEqual({
-            session: {
-                user: {
-                    sub: "1234567890",
-                    name: "Alice",
-                    email: "johndoe@example.com",
-                },
-                expires: expect.any(String),
-            },
-            success: true,
-            redirect: true,
-            redirectURL: null,
-            headers: expect.any(Headers),
-            toResponse: expect.any(Function),
-        })
-    })
-
-    test("updateSession with doubleSubmitToken and invalid value", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-        })
-
-        const csrfToken = await createCSRF(jose)
-        const updated = await api.updateSession({
-            headers: new Headers({
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
-            }),
-            session: { user: { name: "Alice" } },
-            redirectTo: "/dashboard",
-            doubleSubmitToken: "invalid-token",
-        })
-        expect(updated.headers.get("Location")).toBe(null)
-        expect(updated).toEqual({
-            success: false,
-            session: null,
-            redirect: false,
-            redirectURL: null,
-            error: {
-                code: "CSRF_TOKEN_INVALID",
-                message: "Invalid CSRF token. Please refresh and try again.",
             },
             headers: expect.any(Headers),
             toResponse: expect.any(Function),

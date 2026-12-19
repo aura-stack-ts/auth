@@ -1,12 +1,9 @@
 import { describe, expect, test } from "vitest"
 import { equals } from "@/shared/assert.ts"
-import { createCSRF } from "@/exports/crypto.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
-import { jose, PATCH, POST } from "@test/setup/auth.ts"
+import { CSRF_TOKEN, jose, PATCH, POST } from "@test/setup/auth.ts"
 
 describe("Rate Limiter", async () => {
-    const csrfToken = await createCSRF(jose)
-
     const createRequest = async (makeRequest: () => Request, totalRequests: number, allowedLimit: number) => {
         const expectedRejections = totalRequests - allowedLimit
         const requests = Array.from({ length: totalRequests }).map(() => makeRequest())
@@ -35,8 +32,8 @@ describe("Rate Limiter", async () => {
                 headers: {
                     "Content-Type": "application/json",
                     "x-forwarded-for": "192.168.1.50",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         await createRequest(makeRequest, 10, 8)
@@ -54,8 +51,8 @@ describe("Rate Limiter", async () => {
                 headers: {
                     "Content-Type": "application/json",
                     "x-forwarded-for": "192.168.1.50",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         await createRequest(makeRequest, 7, 5)
@@ -75,8 +72,8 @@ describe("Rate Limiter", async () => {
                 headers: {
                     "Content-Type": "application/json",
                     "x-forwarded-for": "192.168.1.50",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         await createRequest(makeRequest, 12, 10)

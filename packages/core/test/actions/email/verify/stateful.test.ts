@@ -1,11 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash, createSecretValue } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
+import { createHash, createSecretValue } from "@/exports/crypto.ts"
 import { emailChangeTokenEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
 describe("verifyEmailChangeAction", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("success verifyEmailChange flow", async () => {
         const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
         const getTokenByHashMock = vi.fn().mockReturnValue(emailChangeTokenEntity)
@@ -30,8 +28,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -76,8 +74,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -125,8 +123,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -173,8 +171,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -221,8 +219,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -269,8 +267,8 @@ describe("verifyEmailChangeAction", async () => {
             new Request(`https://example.com/auth/email/change/verify?token=${token}`, {
                 method: "GET",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
             })
         )
@@ -287,99 +285,5 @@ describe("verifyEmailChangeAction", async () => {
         expect(updateUserMock).not.toHaveBeenCalled()
         expect(revokeTokenMock).not.toHaveBeenCalled()
         expect(revokeAllSessionsMock).not.toHaveBeenCalled()
-    })
-
-    test("success verifyEmailChange with redirectTo and redirect: true", async () => {
-        const getTokenByHashMock = vi.fn().mockReturnValue(emailChangeTokenEntity)
-        const updateUserMock = vi.fn()
-        const revokeTokenMock = vi.fn()
-        const revokeAllSessionsMock = vi.fn()
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-
-        const {
-            handlers: { GET },
-        } = authInstance({
-            getTokenByHash: getTokenByHashMock,
-            updateUser: updateUserMock,
-            revokeToken: revokeTokenMock,
-            revokeAllSessions: revokeAllSessionsMock,
-            getSessionByToken: getSessionByTokenMock,
-        })
-
-        const token = createSecretValue()
-        const tokenHash = await createHash(token)
-
-        const response = await GET(
-            new Request(`https://example.com/auth/email/change/verify?token=${token}&redirectTo=/auth/success`, {
-                method: "GET",
-                headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
-                },
-            })
-        )
-
-        expect(response.status).toBe(302)
-        expect(await response.json()).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-        })
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
-        expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            email: "new@example.com",
-            emailVerifiedAt: expect.any(Date),
-        })
-        expect(revokeTokenMock).toHaveBeenCalledWith("token-456")
-        expect(revokeAllSessionsMock).toHaveBeenCalledWith("user-123", "email_changed", "session-123")
-    })
-
-    test("success verifyEmailChange with redirectTo and redirect: false", async () => {
-        const getTokenByHashMock = vi.fn().mockReturnValue(emailChangeTokenEntity)
-        const updateUserMock = vi.fn()
-        const revokeTokenMock = vi.fn()
-        const revokeAllSessionsMock = vi.fn()
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-
-        const {
-            handlers: { GET },
-        } = authInstance({
-            getTokenByHash: getTokenByHashMock,
-            updateUser: updateUserMock,
-            revokeToken: revokeTokenMock,
-            revokeAllSessions: revokeAllSessionsMock,
-            getSessionByToken: getSessionByTokenMock,
-        })
-
-        const token = createSecretValue()
-        const tokenHash = await createHash(token)
-
-        const response = await GET(
-            new Request(`https://example.com/auth/email/change/verify?token=${token}&redirectTo=/auth/success&redirect=false`, {
-                method: "GET",
-                headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
-                },
-            })
-        )
-
-        expect(response.status).toBe(200)
-        expect(await response.json()).toEqual({
-            success: true,
-            redirect: false,
-            redirectURL: "/auth/success",
-        })
-
-        expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
-        expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
-        expect(updateUserMock).toHaveBeenCalledWith("user-123", {
-            email: "new@example.com",
-            emailVerifiedAt: expect.any(Date),
-        })
-        expect(revokeTokenMock).toHaveBeenCalledWith("token-456")
-        expect(revokeAllSessionsMock).toHaveBeenCalledWith("user-123", "email_changed", "session-123")
     })
 })

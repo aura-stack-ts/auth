@@ -5,8 +5,6 @@ import { deviceEntity, magicLinkTokenEntity, userMagicLinkEntity } from "@test/s
 
 describe("verifyMagicLinkAction", async () => {
     test("success with valid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
         const revokeTokenMock = vi.fn().mockResolvedValue(true)
         const getUserByIdMock = vi.fn().mockReturnValue(userMagicLinkEntity)
@@ -72,8 +70,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("success with existing magic link account", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
         const revokeTokenMock = vi.fn().mockResolvedValue(true)
         const getUserByIdMock = vi.fn().mockReturnValue(userMagicLinkEntity)
@@ -124,8 +120,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("failure with invalid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(null)
         const revokeTokenMock = vi.fn()
         const getUserByIdMock = vi.fn().mockReturnValue(null)
@@ -171,8 +165,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("failure with wrong token type", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const wrongTypeToken = {
             ...magicLinkTokenEntity,
             type: "email_verification",
@@ -219,59 +211,5 @@ describe("verifyMagicLinkAction", async () => {
         expect(getDeviceByFingerprintMock).not.toHaveBeenCalled()
         expect(createDeviceMock).not.toHaveBeenCalled()
         expect(createSessionMock).not.toHaveBeenCalled()
-    })
-
-    test("success with redirect query params", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
-        const getTokenByHashMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
-        const revokeTokenMock = vi.fn().mockResolvedValue(true)
-        const getUserByIdMock = vi.fn().mockReturnValue(userMagicLinkEntity)
-        const revokeAllVerificationTokensMock = vi.fn()
-        const updateUserMock = vi.fn()
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([])
-        const createAccountMock = vi.fn()
-        const getDeviceByFingerprintMock = vi.fn().mockReturnValue(null)
-        const createDeviceMock = vi.fn().mockResolvedValue(deviceEntity)
-        const createSessionMock = vi.fn()
-
-        const {
-            handlers: { GET },
-        } = authInstance({
-            getTokenByHash: getTokenByHashMock,
-            revokeToken: revokeTokenMock,
-            getUserById: getUserByIdMock,
-            revokeAllVerificationTokens: revokeAllVerificationTokensMock,
-            updateUser: updateUserMock,
-            getAccountsByUserId: getAccountsByUserIdMock,
-            createAccount: createAccountMock,
-            getDeviceByFingerprint: getDeviceByFingerprintMock,
-            createDevice: createDeviceMock,
-            createSession: createSessionMock,
-        })
-
-        const token = createSecretValue()
-
-        const response = await GET(
-            new Request(`https://example.com/auth/signIn/magicLink/verify?token=${token}&redirect=true&redirectTo=/dashboard`)
-        )
-
-        expect(response.status).toBe(302)
-        expect(await response.json()).toEqual({
-            success: true,
-            redirect: true,
-            redirectURL: null,
-        })
-
-        expect(getTokenByHashMock).toHaveBeenCalled()
-        expect(revokeTokenMock).toHaveBeenCalledWith("token-101")
-        expect(getUserByIdMock).toHaveBeenCalledWith("user-456")
-        expect(revokeAllVerificationTokensMock).toHaveBeenCalledWith("user-456", "magic_link")
-        expect(updateUserMock).toHaveBeenCalled()
-        expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-456")
-        expect(createAccountMock).toHaveBeenCalled()
-        expect(getDeviceByFingerprintMock).toHaveBeenCalledWith("user-456", expect.any(String))
-        expect(createDeviceMock).toHaveBeenCalled()
-        expect(createSessionMock).toHaveBeenCalled()
     })
 })

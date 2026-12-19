@@ -1,7 +1,7 @@
 import { describe, test, expect, vi } from "vitest"
 import { VERSION } from "@/version.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { oauthCustomService, oauthTokens } from "@test/setup/presets.ts"
 import { accountEntity, oauthAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 
@@ -139,7 +139,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
         const sessionTokenHash = await createHash(sessionToken)
 
@@ -147,7 +146,7 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                     "X-CSRF-Token": "invalid-token",
                 },
             })
@@ -197,14 +196,12 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -256,7 +253,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -276,8 +272,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -370,7 +366,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -383,8 +378,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -434,7 +429,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -451,8 +445,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -502,7 +496,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -519,8 +512,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -580,15 +573,14 @@ describe("refreshUserInfo action", () => {
             { oauth: [spread] }
         )
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -646,7 +638,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -671,8 +662,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -765,7 +756,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
         const sessionTokenHash = await createHash(sessionToken)
 
@@ -785,8 +775,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -843,8 +833,6 @@ describe("refreshUserInfo action", () => {
             touchSession: touchSessionMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const mockFetch = vi.fn()
         mockFetch.mockResolvedValueOnce({
             ok: true,
@@ -864,8 +852,8 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-profile/user/refresh", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
