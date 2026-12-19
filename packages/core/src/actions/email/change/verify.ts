@@ -12,9 +12,13 @@ const verifyEmailChangeActionConfig = () => {
             onError: (ctx) => {
                 return ctx.json(
                     {
-                        type: "VALIDATION",
-                        code: "INVALID_EMAIL_CHANGE_TOKEN",
-                        message: "Invalid or expired email change token.",
+                        success: false,
+                        redirect: false,
+                        redirectURL: null,
+                        error: {
+                            code: "INVALID_EMAIL_CHANGE_TOKEN",
+                            message: "Invalid or expired email change token.",
+                        },
                     },
                     { status: 401 }
                 )

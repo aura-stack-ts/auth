@@ -57,29 +57,6 @@ export const ERROR_CATALOG = {
             "The token header specifies an 'alg' that is not permitted by your local library security configuration restrictions.",
         userMessage: "Authentication failed. Please sign in again.",
     },
-    JWT_KEY_ROTATION_FAILED: {
-        type: "INTERNAL",
-        statusCode: 500,
-        name: "JwtError",
-        message: "Failed to fetch or parse the remote JSON Web Key Set (JWKS) during an automatic signature key rotation cycle.",
-        userMessage: "An internal error occurred. Please try again.",
-    },
-    JWT_SEAL_FAILED: {
-        type: "INTERNAL",
-        statusCode: 500,
-        name: "JwtError",
-        message:
-            "The HKDF key derivation or AES-GCM encryption pipeline failed while trying to encrypt/seal the session payload.",
-        userMessage: "An internal error occurred. Please try again.",
-    },
-    JWT_UNSEAL_FAILED: {
-        type: "INTERNAL",
-        statusCode: 500,
-        name: "JwtError",
-        message:
-            "The decryption pattern or integrity authentication tag validation failed during the token unseal execution loop.",
-        userMessage: "Authentication failed. Please sign in again.",
-    },
     JWT_INVALID_MODE: {
         type: "VALIDATION",
         statusCode: 500,
@@ -133,6 +110,28 @@ export const ERROR_CATALOG = {
         name: "CsrfError",
         message: "CSRF token verification failed because the JWS expiration timestamp ('exp') has passed.",
         userMessage: "Your CSRF token has expired. Please refresh and try again.",
+    },
+    // #region User
+    USER_NOT_FOUND: {
+        type: "AUTH_FLOW",
+        statusCode: 404,
+        name: "AuthError",
+        message:
+            "The requested user record could not be found in the database. The provided identifier does not match any existing user.",
+        userMessage: "The user account could not be found. Please check your credentials and try again.",
+    },
+    /**
+     * Used in silent authentication flows where a user is not found, but we don't want to expose that
+     * fact to the client for security reasons. Some usages like sendVerificationEmail and forgotPassword
+     * will return this error code instead of USER_NOT_FOUND to avoid leaking information about whether a user exists.
+     */
+    SILENT_USER_NOT_FOUND: {
+        type: "AUTH_FLOW",
+        statusCode: 200,
+        name: "AuthError",
+        message:
+            "The requested user record could not be found in the database. The provided identifier does not match any existing user.",
+        userMessage: "The user account could not be found. Please check your credentials and try again.",
     },
     // #region Session
     SESSION_NOT_FOUND: {
@@ -189,30 +188,6 @@ export const ERROR_CATALOG = {
             "Session data validation failed during getSession because the stored or decoded payload did not match the expected session schema.",
         userMessage: "We could not validate your session data. Please sign in again.",
     },
-    SESSION_STRATEGY_MISMATCH: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "SessionError",
-        message:
-            "The storage strategy context configuration doesn't align with active adapter engines (e.g. database adapter passed but strategy forced to pure 'jwt').",
-        userMessage: "The session handling configuration strategy is mismatched.",
-    },
-    SESSION_STORE_UNAVAILABLE: {
-        type: "INTERNAL",
-        statusCode: 503,
-        name: "SessionError",
-        message:
-            "The backing session persistence manager or distributed key-value store cache failed to respond within operational timeout limits.",
-        userMessage: "Service temporarily unavailable. Please try again.",
-    },
-    UPDATE_SESSION_INVALID: {
-        type: "AUTH_FLOW",
-        statusCode: 400,
-        name: "SessionError",
-        message:
-            "The internal call to 'refreshSession' completed, but returned a nullish value, meaning token mutation could not finish cleanly.",
-        userMessage: "Failed to update session parameters.",
-    },
     INVALID_SESSION_EXPIRES_VALUE: {
         type: "VALIDATION",
         statusCode: 400,
@@ -260,9 +235,7 @@ export const ERROR_CATALOG = {
             "The system attempted to assign outbound state, but the generated value parameter evaluation payload returned a nullish value.",
         userMessage: "The response cookie update target string has a nullish value.",
     },
-    /**
-     * Auth Errors
-     */
+    // #region Sign In Credentials
     AUTH_CREDENTIALS_INVALID: {
         type: "AUTH_FLOW",
         statusCode: 401,
@@ -278,38 +251,7 @@ export const ERROR_CATALOG = {
         message: "An unexpected error occurred while executing the authorize callback during username/password sign-in.",
         userMessage: "We could not complete your sign-in right now. Please try again later.",
     },
-    AUTH_PROVIDER_REJECTED: {
-        type: "PROTOCOL",
-        statusCode: 502,
-        name: "AuthError",
-        message:
-            "The downstream identity provider rejected verification protocols or explicit request parameters during handshake loops.",
-        userMessage: "Authentication provider error. Please try again.",
-    },
-    AUTH_CALLBACK_STATE_INVALID: {
-        type: "PROTOCOL",
-        statusCode: 400,
-        name: "AuthError",
-        message:
-            "The incoming state value from the third-party endpoint query string failed basic framework schema or parsing validations.",
-        userMessage: "Invalid authentication state. Please try again.",
-    },
-    AUTH_MFA_REQUIRED: {
-        type: "AUTH_FLOW",
-        statusCode: 403,
-        name: "AuthError",
-        message:
-            "Primary credential step passed, but system identity rules dictate intercepting execution to wait for a Multi-Factor token challenge verification.",
-        userMessage: "Multi-factor authentication check is required to continue.",
-    },
-    AUTH_MFA_CODE_INVALID: {
-        type: "AUTH_FLOW",
-        statusCode: 401,
-        name: "AuthError",
-        message:
-            "The custom Multi-Factor authentication TOTP/HOTP or SMS code submission string failed validation verification checks against host rules.",
-        userMessage: "The multi-factor verification code is invalid.",
-    },
+    // #region Sign Up
     USER_CREATION_FAILED: {
         type: "INTERNAL",
         statusCode: 500,
@@ -318,6 +260,7 @@ export const ERROR_CATALOG = {
             "The custom lifecycle hook 'onCreateUser' aborted execution, thrown exception handling traps, or returned an unexpected null reference mapping.",
         userMessage: "Failed to create user account with the provided metadata payload.",
     },
+    // #region Utils
     AUTH_BASIC_CREDENTIALS_INVALID: {
         type: "AUTH_FLOW",
         statusCode: 401,
@@ -326,32 +269,7 @@ export const ERROR_CATALOG = {
             "The HTTP Basic Authentication header failed credential verification. The decoded username and password pair did not match any user records or the authentication provider rejected the credentials.",
         userMessage: "The username or password is incorrect. Please verify your credentials and try again.",
     },
-    /**
-     * Configuration Errors
-     */
-    CONFIG_INVALID: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "The primary configuration object argument failed initial structural layout runtime checks during engine context setups.",
-        userMessage: "An internal library validation error occurred.",
-    },
-    CONFIG_MISSING_REQUIRED: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "Crucial framework setup options are absent. Verify that required structural fields are present during initialization mappings.",
-        userMessage: "Required core environment parameters are missing from registration settings.",
-    },
-    CONFIG_BASE_URL_MISSING: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message: "The application base URL could not be resolved from the current runtime configuration.",
-        userMessage: "The application base URL is missing. Set BASE_URL or provide valid host/proxy headers.",
-    },
+    // #region Configuration
     INVALID_AUTH_CONFIGURATION: {
         type: "VALIDATION",
         statusCode: 500,
@@ -383,14 +301,14 @@ export const ERROR_CATALOG = {
             "The client wrapper utility was instantiated inside a non-browser environment (Server Action, API route, etc.) without providing an explicit 'baseURL' fallback string property.",
         userMessage: "baseURL is required when createAuthClient is invoked outside browser environments.",
     },
-    POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED: {
-        type: "VALIDATION",
-        statusCode: 400,
-        name: "ConfigError",
-        message:
-            "The downstream navigation parameter target path evaluation failed security context tracking verification. The destination URL domain is untrusted.",
-        userMessage: "Invalid redirect path intercepted. Potential open redirect attack detected.",
+    CLIENT_REQUEST_FAILED: {
+        type: "NETWORK",
+        statusCode: 500,
+        name: "ClientRequestError",
+        message: "The client request failed or returned an invalid error response.",
+        userMessage: "The request could not be completed. Please try again.",
     },
+
     JOSE_INITIALIZATION_SALT_MISSING: {
         type: "VALIDATION",
         statusCode: 500,
@@ -439,14 +357,83 @@ export const ERROR_CATALOG = {
             "An execution request flow was initialized targeting a specific identity provider code string that doesn't exist within initialized provider definitions.",
         userMessage: "The targeted OAuth provider has not been configured in the initialization parameters.",
     },
-    INVALID_ACCESS_TOKEN_OAUTH_CONFIG: {
+    AUTH_INVALID_PROXY_HEADERS_CONFIG: {
         type: "VALIDATION",
         statusCode: 500,
-        name: "OAuthError",
+        name: "ConfigError",
         message:
-            "The runtime provider definition block lacks token endpoints, formatting methods, or client routing configurations required for handshake mutations.",
-        userMessage: "The remote access token exchange profile setup parameters are invalid.",
+            "Security assertion failed during instantiation: 'trustedProxyHeaders' was enabled, but 'trustedOrigins' is completely empty or undefined. Real proxy networks require explicit origin mapping rules to mitigate host-header hijacking and cache-poisoning vectors.",
+        userMessage:
+            "Internal configuration failure. Enabling trusted proxy headers requires an explicit trusted origins array setup.",
     },
+    MISSING_ADAPTER_IN_STATEFUL_STRATEGY: {
+        type: "INTERNAL",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "Initialization aborted: The 'database' session strategy was selected, but no database adapter was provided in the configuration settings. Stateful session management requires an adapter instance to execute database operations.",
+        userMessage:
+            "Internal library configuration error. Database session strategy requires an adapter instance to be configured.",
+    },
+    EMAIL_ALREADY_REGISTERED: {
+        type: "AUTH_FLOW",
+        statusCode: 409,
+        name: "AuthError",
+        message:
+            "The registration request was rejected because the provided email address is already associated with an existing user record in the system.",
+        userMessage: "This email address is already registered. Please sign in or use a different email.",
+    },
+    INVALID_SLIDING_THRESHOLD_CONFIG_VALUE: {
+        type: "VALIDATION",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "Initialization aborted: The 'slidingThreshold' configuration value must be a floating-point number between 0 and 1 (inclusive), representing a percentage fraction of the total session lifespan.",
+        userMessage: "Internal library configuration error. The sliding session threshold must be a number between 0 and 1.",
+    },
+    INVALID_CUSTOM_TRUSTED_PROXY_HEADERS_CONFIG: {
+        type: "AUTH_FLOW",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "Initialization aborted: The custom 'trustedProxyHeaders' configuration is insecure or invalid. Allowing arbitrary or untrusted headers to construct the absolute application URL exposes the server to Host Header Injection and request forgery vulnerabilities.",
+        userMessage:
+            "Internal library configuration error. The custom trusted proxy headers configuration allows unsafe URL construction.",
+    },
+    INVALID_BASE_PATH_CONFIG: {
+        type: "VALIDATION",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "The 'basePath' configuration value must be a valid string that starts with a leading slash ('/'). The provided value does not meet this requirement.",
+        userMessage: "Internal library configuration error. The basePath must start with a leading slash ('/').",
+    },
+    INVALID_BASE_URL_CONFIG: {
+        type: "VALIDATION",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "The 'baseURL' configuration value must be a valid URL string. The provided value does not meet this requirement.",
+        userMessage: "Internal library configuration error. The baseURL must be a valid URL string.",
+    },
+    INVALID_EMAIL_VERIFICATION_EXPIRES_IN_VALUE: {
+        type: "VALIDATION",
+        statusCode: 500,
+        name: "ConfigError",
+        message:
+            "The 'expiresIn' configuration value for email verification must be a positive integer representing the number of seconds until expiration. The provided value does not meet this requirement.",
+        userMessage: "Internal library configuration error. The email verification expiration time must be a positive integer.",
+    },
+    // #region Attack Detecteds
+    POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED: {
+        type: "VALIDATION",
+        statusCode: 400,
+        name: "ConfigError",
+        message:
+            "The downstream navigation parameter target path evaluation failed security context tracking verification. The destination URL domain is untrusted.",
+        userMessage: "Invalid redirect path intercepted. Potential open redirect attack detected.",
+    },
+    // #region Access Token
     INVALID_OAUTH_ACCESS_TOKEN_RESPONSE: {
         type: "PROTOCOL",
         statusCode: 502,
@@ -511,14 +498,6 @@ export const ERROR_CATALOG = {
             "An unmapped connection trap exploded during asynchronous background operations inside the default profile fetch pipeline routines.",
         userMessage: "Failed to communicate clean state down to the user configuration data provider.",
     },
-    INVALID_CUSTOM_USER_INFO_ERROR: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "OAuthError",
-        message:
-            "The host application developer supplied a custom 'profile' mapping block callback method, but the return value runtime resolution returned undefined or threw an error.",
-        userMessage: "The custom userinfo mapper callback returned an empty payload reference or threw.",
-    },
     UNKNOWN_CUSTOM_USER_INFO_ERROR: {
         type: "PROTOCOL",
         statusCode: 502,
@@ -527,14 +506,7 @@ export const ERROR_CATALOG = {
             "An unclassified system runtime breakdown occurred while trying to process data records down inside the developer's user profile normalization routine.",
         userMessage: "An internal engine exception stopped custom resource user tracking map executions.",
     },
-    AUTH_CALLBACK_MISSING_PARAMETERS: {
-        type: "PROTOCOL",
-        statusCode: 400,
-        name: "OAuthError",
-        message:
-            "The incoming callback route handler intercepted a processing execution path where query location search fields are missing vital OAuth spec values ('code' or 'state').",
-        userMessage: "Expected security parameter state or exchange code is completely missing from request.",
-    },
+    // #region OAuth CAllback
     AUTH_MISMATCHING_STATE: {
         type: "PROTOCOL",
         statusCode: 400,
@@ -559,6 +531,38 @@ export const ERROR_CATALOG = {
             "The loaded configuration settings array failed standard library schema validation checks against required engine operational footprints.",
         userMessage: "The provider context configuration properties failed standard schema verification checks.",
     },
+    PKCE_VERIFIER_INVALID: {
+        type: "PROTOCOL",
+        statusCode: 400,
+        name: "OAuthError",
+        message:
+            "The generated or passed PKCE 'code_verifier' configuration string structure does not fulfill security specification layout rules (must be between 43 and 128 characters long).",
+        userMessage: "The cryptographic dynamic code verifier does not fit structural specification constraints (43-128 chars).",
+    },
+    AUTH_PROVIDER_MISMATCH: {
+        type: "AUTH_FLOW",
+        statusCode: 400,
+        name: "OAuthError",
+        message: "The OAuth provider does not match the stored transaction.",
+        userMessage: "The OAuth provider does not match the stored transaction.",
+    },
+    AUTH_TRANSACTION_EXPIRED: {
+        type: "AUTH_FLOW",
+        statusCode: 400,
+        name: "OAuthError",
+        message: "The OAuth transaction has expired. Please try signing in again.",
+        userMessage: "The OAuth transaction has expired. Please try signing in again.",
+    },
+    // #region OAuth/OIDC Providers
+    OAUTH_INVALID_CONTENT_TYPE: {
+        type: "PROTOCOL",
+        statusCode: 502,
+        name: "OAuthError",
+        message:
+            "The remote identity provider endpoint returned an invalid Content-Type header. Expected 'application/json', but received an incompatible format (e.g., text/html). This usually indicates an upstream server error, proxy block, or provider outage.",
+        userMessage:
+            "The identity provider returned an unreadable response format. Please try again or check the provider status.",
+    },
     DUPLICATED_OAUTH_PROVIDER_ID: {
         type: "VALIDATION",
         statusCode: 500,
@@ -575,35 +579,7 @@ export const ERROR_CATALOG = {
             "The framework cannot resolve environment credentials for the current provider target. Make sure target system secret variables are configured properly.",
         userMessage: "Client identification strings or secret hashes are missing from configuration contexts.",
     },
-    PKCE_VERIFIER_INVALID: {
-        type: "PROTOCOL",
-        statusCode: 400,
-        name: "OAuthError",
-        message:
-            "The generated or passed PKCE 'code_verifier' configuration string structure does not fulfill security specification layout rules (must be between 43 and 128 characters long).",
-        userMessage: "The cryptographic dynamic code verifier does not fit structural specification constraints (43-128 chars).",
-    },
-    AUTH_INVALID_PROXY_HEADERS_CONFIG: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "Security assertion failed during instantiation: 'trustedProxyHeaders' was enabled, but 'trustedOrigins' is completely empty or undefined. Real proxy networks require explicit origin mapping rules to mitigate host-header hijacking and cache-poisoning vectors.",
-        userMessage:
-            "Internal configuration failure. Enabling trusted proxy headers requires an explicit trusted origins array setup.",
-    },
-    OAUTH_INVALID_CONTENT_TYPE: {
-        type: "PROTOCOL",
-        statusCode: 502,
-        name: "OAuthError",
-        message:
-            "The remote identity provider endpoint returned an invalid Content-Type header. Expected 'application/json', but received an incompatible format (e.g., text/html). This usually indicates an upstream server error, proxy block, or provider outage.",
-        userMessage:
-            "The identity provider returned an unreadable response format. Please try again or check the provider status.",
-    },
-    /**
-     * Schema Errors
-     */
+    // #region Schema Errors
     SCHEMA_INVALID_MODE: {
         type: "VALIDATION",
         statusCode: 500,
@@ -629,28 +605,7 @@ export const ERROR_CATALOG = {
         userMessage:
             "An internal schema parsing error occurred. Please verify your schema configuration and validation adapter setup.",
     },
-    /**
-     * Network Errors
-     */
-    NETWORK_REQUEST_FAILED: {
-        type: "NETWORK",
-        statusCode: 502,
-        name: "NetworkError",
-        message:
-            "The internal network wrapper failed to establish a secure HTTP connection handshake with upstream servers or external REST resource targets.",
-        userMessage: "An internal outgoing transport network execution failed down to external services.",
-    },
-    NETWORK_TIMEOUT: {
-        type: "NETWORK",
-        statusCode: 504,
-        name: "NetworkError",
-        message:
-            "The external API target connection pool or request fetch signal context exceeded designated millisecond timeout threshold rules without returning headers.",
-        userMessage: "The network response time tracking expired before receiving data headers.",
-    },
-    /**
-     * OpenID Connect Errors
-     */
+    // #region OIDC
     OIDC_DISCOVERY_INVALID_RESPONSE: {
         type: "PROTOCOL",
         statusCode: 502,
@@ -737,6 +692,7 @@ export const ERROR_CATALOG = {
         message: "The configured OpenID Connect issuer parameters are missing or invalid, preventing issuer validation.",
         userMessage: "The identity provider configuration is invalid. Please check issuer settings and try again.",
     },
+    // #regtion Refresh Token
     OAUTH_INVALID_REFRESH_TOKEN_CONFIG: {
         type: "VALIDATION",
         statusCode: 500,
@@ -762,22 +718,6 @@ export const ERROR_CATALOG = {
             "The profile refresh sequence was aborted because a valid access token could not be extracted or resolved from the current session context inside the refreshUserInfo function.",
         userMessage: "Failed to sync profile data. Your active session access token is missing or invalid.",
     },
-    INVALID_REFRESH_USER_INFO_RESPONSE: {
-        type: "PROTOCOL",
-        statusCode: 502,
-        name: "AuthError",
-        message:
-            "The outbound HTTP request to the provider user info profile endpoint returned a non-2xx status code during a profile synchronization request. The response 'ok' field resolved to false.",
-        userMessage: "The identity provider rejected the request to update profile details.",
-    },
-    INVALID_REFRESH_USER_INFO_NETWORK: {
-        type: "NETWORK",
-        statusCode: 504,
-        name: "AuthError",
-        message:
-            "A raw connection timeout, network failure, or socket hang-up occurred while trying to retrieve updated user info metadata from the remote identity platform.",
-        userMessage: "A network transport failure prevented fetching updated profile data from the provider.",
-    },
     OAUTH_INVALID_REVOKE_TOKEN_CONFIG: {
         type: "VALIDATION",
         statusCode: 500,
@@ -795,14 +735,7 @@ export const ERROR_CATALOG = {
             "The remote identity provider rejected the revocation token request. The response 'ok' field resolved to false. This typically indicates that the access token is invalid, or has already been explicitly revoked by the end-user.",
         userMessage: "Failed to communicate token revocation down to the identity provider.",
     },
-    OAUTH_INVALID_REVOKE_TOKEN_PROCESS: {
-        type: "PROTOCOL",
-        statusCode: 502,
-        name: "OAuthError",
-        message:
-            "The token revocation operation failed because the upstream server returned a non-200 status code. Per the RFC 7009 specification, successful token invalidation requests must respond with an HTTP status 200.",
-        userMessage: "The identity provider encountered an error while processing the token revocation.",
-    },
+    // @todo review
     DATABASE_TOKEN_HASH_NOT_FOUND: {
         type: "AUTH_FLOW",
         statusCode: 401,
@@ -827,72 +760,7 @@ export const ERROR_CATALOG = {
             "Identity linkage assertion failed. The target OAuth account record is bound to a different user identifier than the currently authenticated session user.",
         userMessage: "This identity provider account is already linked to a different user.",
     },
-    MISSING_ADAPTER_IN_STATEFUL_STRATEGY: {
-        type: "INTERNAL",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "Initialization aborted: The 'database' session strategy was selected, but no database adapter was provided in the configuration settings. Stateful session management requires an adapter instance to execute database operations.",
-        userMessage:
-            "Internal library configuration error. Database session strategy requires an adapter instance to be configured.",
-    },
-    EMAIL_ALREADY_REGISTERED: {
-        type: "AUTH_FLOW",
-        statusCode: 409,
-        name: "AuthError",
-        message:
-            "The registration request was rejected because the provided email address is already associated with an existing user record in the system.",
-        userMessage: "This email address is already registered. Please sign in or use a different email.",
-    },
-    INVALID_SLIDING_THRESHOLD_CONFIG_VALUE: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "Initialization aborted: The 'slidingThreshold' configuration value must be a floating-point number between 0 and 1 (inclusive), representing a percentage fraction of the total session lifespan.",
-        userMessage: "Internal library configuration error. The sliding session threshold must be a number between 0 and 1.",
-    },
-    INVALID_CUSTOM_TRUSTED_PROXY_HEADERS_CONFIG: {
-        type: "AUTH_FLOW",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "Initialization aborted: The custom 'trustedProxyHeaders' configuration is insecure or invalid. Allowing arbitrary or untrusted headers to construct the absolute application URL exposes the server to Host Header Injection and request forgery vulnerabilities.",
-        userMessage:
-            "Internal library configuration error. The custom trusted proxy headers configuration allows unsafe URL construction.",
-    },
-    INVALID_BASE_PATH_CONFIG: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "The 'basePath' configuration value must be a valid string that starts with a leading slash ('/'). The provided value does not meet this requirement.",
-        userMessage: "Internal library configuration error. The basePath must start with a leading slash ('/').",
-    },
-    INVALID_BASE_URL_CONFIG: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "The 'baseURL' configuration value must be a valid URL string. The provided value does not meet this requirement.",
-        userMessage: "Internal library configuration error. The baseURL must be a valid URL string.",
-    },
-    INVALID_EMAIL_VERIFICATION_EXPIRES_IN_VALUE: {
-        type: "VALIDATION",
-        statusCode: 500,
-        name: "ConfigError",
-        message:
-            "The 'expiresIn' configuration value for email verification must be a positive integer representing the number of seconds until expiration. The provided value does not meet this requirement.",
-        userMessage: "Internal library configuration error. The email verification expiration time must be a positive integer.",
-    },
-    USER_NOT_FOUND: {
-        type: "AUTH_FLOW",
-        statusCode: 404,
-        name: "AuthError",
-        message:
-            "The requested user record could not be found in the database. The provided identifier does not match any existing user.",
-        userMessage: "The user account could not be found. Please check your credentials and try again.",
-    },
+    // #region Email Verification
     INVALID_EMAIL_VERIFICATION_TOKEN: {
         type: "AUTH_FLOW",
         statusCode: 400,
@@ -910,19 +778,7 @@ export const ERROR_CATALOG = {
         userMessage:
             "Internal library configuration error. The sendVerificationEmail callback must be implemented to send verification emails.",
     },
-    /**
-     * Used in silent authentication flows where a user is not found, but we don't want to expose that
-     * fact to the client for security reasons. Some usages like sendVerificationEmail and forgotPassword
-     * will return this error code instead of USER_NOT_FOUND to avoid leaking information about whether a user exists.
-     */
-    SILENT_USER_NOT_FOUND: {
-        type: "AUTH_FLOW",
-        statusCode: 200,
-        name: "AuthError",
-        message:
-            "The requested user record could not be found in the database. The provided identifier does not match any existing user.",
-        userMessage: "The user account could not be found. Please check your credentials and try again.",
-    },
+    // #region Password Reset
     INVALID_RESET_PASSWORD_TOKEN: {
         type: "VALIDATION",
         statusCode: 422,
@@ -969,6 +825,7 @@ export const ERROR_CATALOG = {
         userMessage:
             "Internal library configuration error. The custom credentials hash and verify functions must be provided together and must be valid functions.",
     },
+    // #region Change Email
     CHANGE_EMAIL_NOT_IMPLEMENTED: {
         type: "INTERNAL",
         statusCode: 500,
@@ -1024,6 +881,7 @@ export const ERROR_CATALOG = {
         message: "The user does not have an email address associated with their account.",
         userMessage: "User email not found. Please contact support.",
     },
+    // #region Magic Link
     INVALID_MAGIC_LINK_EXPIRES_IN_VALUE: {
         type: "VALIDATION",
         statusCode: 500,
@@ -1054,26 +912,13 @@ export const ERROR_CATALOG = {
         message: "Sign-up is not allowed for magic link authentication. The user must already exist.",
         userMessage: "Sign-up is not allowed for magic link authentication. Please sign in with an existing account.",
     },
+    // #region Account
     OAUTH_ACCOUNT_NOT_FOUND: {
         type: "AUTH_FLOW",
         statusCode: 404,
         name: "OAuthError",
         message: "The requested OAuth account could not be found for the current user.",
         userMessage: "The specified identity provider is not connected to your account.",
-    },
-    AUTH_PROVIDER_MISMATCH: {
-        type: "AUTH_FLOW",
-        statusCode: 400,
-        name: "OAuthError",
-        message: "The OAuth provider does not match the stored transaction.",
-        userMessage: "The OAuth provider does not match the stored transaction.",
-    },
-    AUTH_TRANSACTION_EXPIRED: {
-        type: "AUTH_FLOW",
-        statusCode: 400,
-        name: "OAuthError",
-        message: "The OAuth transaction has expired. Please try signing in again.",
-        userMessage: "The OAuth transaction has expired. Please try signing in again.",
     },
     ACCOUNT_INACTIVE: {
         type: "AUTH_FLOW",

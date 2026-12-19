@@ -1,4 +1,5 @@
-import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
+import { getCSRFToken } from "@/client/get-csrf-token.ts"
+import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { SendMagicLinkOptions, SendMagicLinkReturn } from "@/@types/index.ts"
 
@@ -7,6 +8,8 @@ export const sendMagicLink = (ctx: ClientContext) => {
         email: string,
         options?: Options
     ): Promise<SendMagicLinkReturn<Options>> => {
+        const defaultPayload = createRedirectErrorPayload({})
+
         try {
             const redirectTo = ctx.getSafeRedirect(options)
             const csrfToken = await getCSRFToken(ctx)
@@ -15,11 +18,11 @@ export const sendMagicLink = (ctx: ClientContext) => {
                 searchParams: { ...(redirectTo ? { redirectTo } : {}), redirect: false },
                 headers: { "X-CSRF-Token": csrfToken },
             })
-            const json = await redirectIfConfigured(ctx, options, response)
-            return json as unknown as SendMagicLinkReturn<Options>
+            const payload = await parseJsonResponse(response, defaultPayload)
+            return await redirectIfConfigured<SendMagicLinkReturn<Options>>(ctx, options, payload)
         } catch (error) {
             console.error("Error sending magic link:", error)
-            return { success: false, redirect: false, redirectURL: null } as unknown as SendMagicLinkReturn<Options>
+            return defaultPayload as unknown as SendMagicLinkReturn<Options>
         }
     }
 }

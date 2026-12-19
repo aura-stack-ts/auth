@@ -53,9 +53,13 @@ describe("verifyEmailAction", async () => {
 
         expect(response.status).toBe(422)
         expect(await response.json()).toEqual({
-            type: "VALIDATION",
-            code: "INVALID_VERIFICATION_TOKEN",
-            message: "Invalid or expired verification token",
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "INVALID_VERIFICATION_TOKEN",
+                message: "Invalid or expired verification token",
+            },
         })
 
         expect(getTokenByHashMock).not.toHaveBeenCalled()

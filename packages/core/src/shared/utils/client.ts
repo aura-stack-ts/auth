@@ -1,34 +1,63 @@
-import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { getSafeURL } from "@/shared/utils/get-safe-url.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { OptionsWithRedirectTo } from "@/@types/client.ts"
 
-export const getCSRFToken = async ({ client }: ClientContext) => {
+const DEFAULT_ERROR = {
+    code: "UNKNOWN_ERROR",
+    message: "An error occurred while processing the request. Please try again.",
+}
+
+export const parseJsonResponse = async <T = Record<string, unknown>>(
+    response: Response,
+    defaultPayload: Record<string, unknown>
+): Promise<T> => {
     try {
-        const response = await client.get("/csrfToken")
-        if (!response.ok) {
-            throw new AuraAuthError({ code: "CSRF_TOKEN_MISSING" })
-        }
-        const data = await response.json()
-        const token = data.csrfToken
-        if (!token) {
-            throw new AuraAuthError({ code: "CSRF_TOKEN_MISSING" })
-        }
-        return token
-    } catch (error) {
-        console.error("Error fetching CSRF token:", error)
-        throw new AuraAuthError({ code: "CSRF_TOKEN_MISSING", cause: error })
+        return await response.json()
+    } catch {
+        return defaultPayload as T
     }
 }
 
-export const redirectIfConfigured = async (
+export const createErrorPayload = ({
+    error,
+    ...rest
+}: { error?: Partial<{ code: string; message: string }> } & Record<string, unknown>) => {
+    return {
+        ...rest,
+        success: false,
+        error: {
+            ...DEFAULT_ERROR,
+            ...error,
+        },
+    }
+}
+
+export const createRedirectErrorPayload = ({
+    redirect = "redirectURL",
+    error,
+    ...rest
+}: {
+    redirect?: "redirectURL" | "signInURL"
+    error?: Partial<{ code: string; message: string }>
+} & Record<string, unknown>) => {
+    return {
+        ...rest,
+        success: false,
+        redirect: false,
+        [redirect]: null,
+        error: {
+            ...DEFAULT_ERROR,
+            ...error,
+        },
+    }
+}
+
+export const redirectIfConfigured = async <T>(
     ctx: ClientContext,
     options: OptionsWithRedirectTo | undefined,
-    response: Response,
-    name: "redirectURL" | "signInURL" = "redirectURL",
-    defaultError: Record<string, unknown> = {}
-) => {
-    const json = response.ok ? await response.json() : { success: false, redirect: false, [name]: null, ...defaultError }
+    json: Record<string, unknown>
+): Promise<T> => {
+    const name = Object.hasOwn(json, "signInURL") ? "signInURL" : "redirectURL"
 
     const shouldRedirect =
         options?.redirect !== false &&
@@ -36,18 +65,18 @@ export const redirectIfConfigured = async (
             Boolean(options?.redirectTo || options?.fallbackRedirectTo || ctx.options?.fallbackRedirectTo)) &&
         typeof window !== "undefined"
 
-    const redirectURL = json?.[name]
+    const redirectURL = json[name]
     if (!shouldRedirect || !redirectURL) {
-        return json
+        return json as T
     }
 
     try {
-        await ctx.redirectFn(redirectURL)
-        return { ...json, redirect: true, [name]: null }
+        await ctx.redirectFn(redirectURL as string)
+        return { ...json, redirect: true, [name]: null } as T
     } catch (error) {
         console.error("Error during client-side redirect:", error)
     }
-    return json
+    return json as T
 }
 
 export const getSafeRedirectTo = ({

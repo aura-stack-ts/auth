@@ -15,7 +15,15 @@ describe("verifyEmail Client", () => {
         const client = createAuthClient()
 
         const response = await client.verifyEmail("invalid-token")
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "INVALID_VERIFICATION_TOKEN",
+                message: "Invalid or expired verification token",
+            },
+        })
         expect(getSpy).toHaveBeenCalledWith("/emailVerification/verify", {
             searchParams: { token: "invalid-token", redirect: false },
         })

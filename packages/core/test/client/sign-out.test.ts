@@ -48,7 +48,15 @@ describe("signOut Client", () => {
         const client = createAuthClient()
 
         const response = await client.signOut()
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "UNKNOWN_ERROR",
+                message: "An error occurred while processing the request. Please try again.",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalled()
         expect(postSpy).not.toHaveBeenCalled()

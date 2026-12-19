@@ -194,7 +194,7 @@ export type AuthActionAPIReturn<Body extends object, ErrorCodes = AuraErrorCode>
           headers: Headers
           /** @todo: Add `docs` property */
           error: { code: ErrorCodes; message: string }
-          toResponse: () => AuthResponse<Exclude<Body, { success: true }>>
+          toResponse: () => AuthResponse<Exclude<Body, { success: true }> & { error: { code: ErrorCodes; message: string } }>
       })
 
 // #region Client

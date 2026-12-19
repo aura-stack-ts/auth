@@ -1,9 +1,11 @@
-import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
+import { getCSRFToken } from "@/client/get-csrf-token.ts"
+import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { SignInCredentialsOptions, SignInCredentialsReturn } from "@/@types/client.ts"
 
 export const signInCredentials = (ctx: ClientContext) => {
     return async <Options extends SignInCredentialsOptions>(options: Options): Promise<SignInCredentialsReturn<Options>> => {
+        const defaultPayload = createRedirectErrorPayload({})
         try {
             const csrfToken = await getCSRFToken(ctx)
             const redirectTo = ctx.getSafeRedirect(options)
@@ -18,11 +20,11 @@ export const signInCredentials = (ctx: ClientContext) => {
                     "Content-Type": "application/json",
                 },
             })
-            const json = await redirectIfConfigured(ctx, options, response)
-            return json as unknown as SignInCredentialsReturn<Options>
+            const payload = await parseJsonResponse(response, defaultPayload)
+            return await redirectIfConfigured<SignInCredentialsReturn<Options>>(ctx, options, payload)
         } catch (error) {
             console.error("Error during credentials sign-in:", error)
-            return { success: false, redirect: false, redirectURL: null } as unknown as SignInCredentialsReturn<Options>
+            return defaultPayload as unknown as SignInCredentialsReturn<Options>
         }
     }
 }

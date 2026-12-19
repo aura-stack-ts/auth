@@ -1,4 +1,4 @@
-import { redirectIfConfigured } from "@/shared/utils/client.ts"
+import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { LiteralUnion, BuiltInOAuthProvider, SignInOptions, SignInReturn } from "@/@types/index.ts"
 
@@ -7,6 +7,7 @@ export const signIn = (ctx: ClientContext) => {
         oauth: LiteralUnion<BuiltInOAuthProvider>,
         options?: Options
     ): Promise<SignInReturn<Options>> => {
+        const defaultPayload = createRedirectErrorPayload({ redirect: "signInURL" })
         try {
             const redirectTo = ctx.getSafeRedirect(options)
             // @ts-ignore
@@ -19,11 +20,11 @@ export const signIn = (ctx: ClientContext) => {
                     redirect: false,
                 },
             })
-            const json = await redirectIfConfigured(ctx, options, response, "signInURL")
-            return json as unknown as SignInReturn<Options>
+            const payload = await parseJsonResponse(response, defaultPayload)
+            return await redirectIfConfigured<SignInReturn<Options>>(ctx, options, payload)
         } catch (error) {
             console.error("Error during sign-in:", error)
-            return { success: false, redirect: false, signInURL: null } as unknown as SignInReturn<Options>
+            return defaultPayload as unknown as SignInReturn<Options>
         }
     }
 }
