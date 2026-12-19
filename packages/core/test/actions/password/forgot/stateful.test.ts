@@ -90,6 +90,10 @@ describe("forgotPasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SILENT_USER_NOT_FOUND",
+                message: "The user account could not be found. Please check your credentials and try again.",
+            },
         })
 
         expect(getUserByEmailMock).toHaveBeenCalledWith("nonexistent@example.com")

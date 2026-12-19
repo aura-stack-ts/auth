@@ -75,7 +75,7 @@ export const signInCredentials = async (
         )
         return toAPIResponse<SignInCredentialsAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             headers: outHeaders,
             redirect: false,
             redirectURL: null,

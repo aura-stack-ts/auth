@@ -1,4 +1,4 @@
-import { getCSRFToken } from "@/shared/utils/client.ts"
+import { getCSRFToken } from "@/client/get-csrf-token.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { BuiltInOAuthProvider, LiteralUnion } from "@/@types/index.ts"
 

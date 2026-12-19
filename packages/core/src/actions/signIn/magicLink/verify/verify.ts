@@ -12,9 +12,13 @@ const verifyMagicLinkConfig = () => {
             onError: (ctx) => {
                 return ctx.json(
                     {
-                        type: "VALIDATION",
-                        code: "INVALID_VERIFICATION_TOKEN",
-                        message: "Invalid or expired verification token",
+                        success: false,
+                        redirect: false,
+                        redirectURL: null,
+                        error: {
+                            code: "INVALID_VERIFICATION_TOKEN",
+                            message: "Invalid or expired verification token",
+                        },
                     },
                     { status: 422 }
                 )

@@ -56,7 +56,7 @@ export const sendVerificationEmail = async (
         const outHeaders = getAuraAuthHeaders(error, headers)
         return toAPIResponse<SendVerificationEmailAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

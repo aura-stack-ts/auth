@@ -45,7 +45,7 @@ export const verifyEmail = async (
             success: false,
             redirect: false,
             redirectURL: null,
-            silent: { error: errors },
+            error: errors,
             headers: outHeaders,
             status: statusCode,
         })

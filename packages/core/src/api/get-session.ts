@@ -34,7 +34,7 @@ export const getSession = async <DefaultUser extends User = User>({
             success: false,
             session: null,
             headers,
-            silent: { error: errors },
+            error: errors,
             status: statusCode,
         })
     }

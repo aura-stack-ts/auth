@@ -82,9 +82,13 @@ describe("verifyEmailChangeAction", async () => {
 
         expect(response.status).toBe(401)
         expect(await response.json()).toEqual({
-            type: "VALIDATION",
-            code: "INVALID_EMAIL_CHANGE_TOKEN",
-            message: "Invalid or expired email change token.",
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).not.toHaveBeenCalled()
@@ -134,6 +138,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -182,6 +190,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -230,6 +242,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -278,6 +294,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))

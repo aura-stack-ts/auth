@@ -1,9 +1,11 @@
-import { getCSRFToken, redirectIfConfigured } from "@/shared/utils/client.ts"
+import { getCSRFToken } from "@/client/get-csrf-token.ts"
+import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
 import type { CancelEmailChangeOptions, CancelEmailChangeReturn } from "@/@types/index.ts"
 
 export const cancelEmailChange = (ctx: ClientContext) => {
     return async <Options extends CancelEmailChangeOptions>(options?: Options): Promise<CancelEmailChangeReturn<Options>> => {
+        const defaultPayload = createRedirectErrorPayload({})
         try {
             const redirectTo = ctx.getSafeRedirect(options)
             const token = options?.payload?.token
@@ -12,11 +14,11 @@ export const cancelEmailChange = (ctx: ClientContext) => {
                 searchParams: { token, ...(redirectTo ? { redirectTo } : {}), redirect: false },
                 ...(csrfToken ? { headers: { "X-CSRF-Token": csrfToken } } : {}),
             })
-            const json = await redirectIfConfigured(ctx, options, response)
-            return json as unknown as CancelEmailChangeReturn<Options>
+            const payload = await parseJsonResponse(response, defaultPayload)
+            return await redirectIfConfigured<CancelEmailChangeReturn<Options>>(ctx, options, payload)
         } catch (error) {
             console.error("Error cancelling email change:", error)
-            return { success: false, redirect: false, redirectURL: null } as unknown as CancelEmailChangeReturn<Options>
+            return defaultPayload as unknown as CancelEmailChangeReturn<Options>
         }
     }
 }

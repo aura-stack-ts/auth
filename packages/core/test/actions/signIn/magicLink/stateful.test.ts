@@ -156,6 +156,10 @@ describe("sendMagicLinkAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SIGNUP_NOT_ALLOWED_FOR_MAGIC_LINK",
+                message: "Sign-up is not allowed for magic link authentication. Please sign in with an existing account.",
+            },
         })
 
         expect(getUserByEmailMock).toHaveBeenCalledWith("nonexistent@example.com")
@@ -204,6 +208,10 @@ describe("sendMagicLinkAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SILENT_USER_NOT_FOUND",
+                message: "The user account could not be found. Please check your credentials and try again.",
+            },
         })
         expect(revokeAllVerificationTokensMock).not.toHaveBeenCalled()
         expect(createTokenMock).not.toHaveBeenCalled()

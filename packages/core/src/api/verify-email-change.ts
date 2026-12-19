@@ -52,7 +52,7 @@ export const verifyEmailChange = async (
         const outHeaders = getAuraAuthHeaders(error, headers)
         return toAPIResponse<VerifyEmailChangeAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

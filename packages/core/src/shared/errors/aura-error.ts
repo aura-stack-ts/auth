@@ -56,10 +56,3 @@ export class AuraAuthError extends Error {
 export const isAuraAuthError = (value: unknown): value is AuraAuthError => {
     return value instanceof AuraAuthError
 }
-
-export const getErrorName = (error: unknown): string => {
-    if (error instanceof Error) {
-        return error.name
-    }
-    return typeof error === "string" ? error : "UnknownError"
-}

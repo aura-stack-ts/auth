@@ -87,6 +87,10 @@ describe("resetPasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_RESET_PASSWORD_TOKEN",
+                message: "Invalid or expired password reset token.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
@@ -133,6 +137,10 @@ describe("resetPasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "NO_CREDENTIALS_ACCOUNT_FOUND",
+                message: "No credential account found for the user. Please contact support.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
@@ -184,6 +192,10 @@ describe("resetPasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_RESET_PASSWORD_TOKEN",
+                message: "Invalid or expired password reset token.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
@@ -235,6 +247,10 @@ describe("resetPasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_RESET_PASSWORD_TOKEN",
+                message: "Invalid or expired password reset token.",
+            },
         })
         expect(getTokenByHashMock).toHaveBeenCalledWith(tokenHash)
         expect(getAccountsByUserIdMock).not.toHaveBeenCalled()

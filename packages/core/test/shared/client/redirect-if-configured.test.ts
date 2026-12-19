@@ -13,9 +13,11 @@ afterEach(() => {
 describe("redirectIfConfigured", () => {
     test("returns the API response when no redirect URL is present and no redirect option is set", async () => {
         const ctx = createClientContext({ baseURL: "https://client.app.com" })
-        expect(await redirectIfConfigured(ctx, {}, Response.json({ success: true, redirect: false, redirectURL: null }))).toEqual(
-            { success: true, redirect: false, redirectURL: null }
-        )
+        expect(await redirectIfConfigured(ctx, {}, { success: true, redirect: false, redirectURL: null })).toEqual({
+            success: true,
+            redirect: false,
+            redirectURL: null,
+        })
     })
 
     test("redirects to signInURL by default without redirectTo", async () => {
@@ -23,12 +25,7 @@ describe("redirectIfConfigured", () => {
 
         const ctx = createClientContext({ baseURL: "https://client.app.com", redirect })
         expect(
-            await redirectIfConfigured(
-                ctx,
-                {},
-                Response.json({ success: true, redirect: false, signInURL: "https://provider.com/authorize" }),
-                "signInURL"
-            )
+            await redirectIfConfigured(ctx, {}, { success: true, redirect: false, signInURL: "https://provider.com/authorize" })
         ).toEqual({ success: true, redirect: true, signInURL: null })
 
         expect(redirect).toHaveBeenCalledWith("https://provider.com/authorize")
@@ -42,12 +39,11 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/home" },
-                Response.json({
+                {
                     success: true,
                     redirect: false,
                     signInURL: "https://app.com/auth/signIn/provider?redirectTo=/home",
-                }),
-                "signInURL"
+                }
             )
         ).toEqual({ success: true, redirect: true, signInURL: null })
 
@@ -62,12 +58,11 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/home", redirect: false },
-                Response.json({
+                {
                     success: true,
                     redirect: false,
                     signInURL: "https://server/oauth/authorize?redirectTo=/home",
-                }),
-                "signInURL"
+                }
             )
         ).toEqual({
             success: true,
@@ -86,12 +81,11 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/home", redirect: true },
-                Response.json({
+                {
                     success: true,
                     redirect: false,
                     signInURL: "https://server/oauth/authorize?redirectTo=/home",
-                }),
-                "signInURL"
+                }
             )
         ).toEqual({ success: true, redirect: true, signInURL: null })
 
@@ -103,11 +97,7 @@ describe("redirectIfConfigured", () => {
 
         const ctx = createClientContext({ baseURL: "https://client.app.com", redirect })
         expect(
-            await redirectIfConfigured(
-                ctx,
-                { redirect: true },
-                Response.json({ success: true, redirect: false, redirectURL: null })
-            )
+            await redirectIfConfigured(ctx, { redirect: true }, { success: true, redirect: false, redirectURL: null })
         ).toEqual({ success: true, redirect: false, redirectURL: null })
 
         expect(redirect).not.toHaveBeenCalled()
@@ -118,11 +108,7 @@ describe("redirectIfConfigured", () => {
 
         const ctx = createClientContext({ baseURL: "https://client.app.com", redirect })
         expect(
-            await redirectIfConfigured(
-                ctx,
-                { redirect: false },
-                Response.json({ success: true, redirect: false, redirectURL: null })
-            )
+            await redirectIfConfigured(ctx, { redirect: false }, { success: true, redirect: false, redirectURL: null })
         ).toEqual({ success: true, redirect: false, redirectURL: null })
         expect(redirect).not.toHaveBeenCalled()
     })
@@ -135,7 +121,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/welcome" },
-                Response.json({ success: true, redirect: false, redirectURL: "/welcome" })
+                { success: true, redirect: false, redirectURL: "/welcome" }
             )
         ).toEqual({
             success: true,
@@ -154,7 +140,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/home", redirect: false },
-                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+                { success: true, redirect: false, redirectURL: "/home" }
             )
         ).toEqual({ success: true, redirect: false, redirectURL: "/home" })
 
@@ -169,7 +155,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "/home", redirect: true },
-                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+                { success: true, redirect: false, redirectURL: "/home" }
             )
         ).toEqual({ success: true, redirect: true, redirectURL: null })
 
@@ -184,7 +170,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "https://devil.com/home", redirect: false },
-                Response.json({ success: true, redirect: false, redirectURL: null })
+                { success: true, redirect: false, redirectURL: null }
             )
         ).toEqual({ success: true, redirect: false, redirectURL: null })
 
@@ -199,7 +185,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "https://devil.com/home", redirect: true },
-                Response.json({ success: true, redirect: false, redirectURL: null })
+                { success: true, redirect: false, redirectURL: null }
             )
         ).toEqual({ success: true, redirect: false, redirectURL: null })
 
@@ -214,7 +200,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "https://devil.com/home", redirect: false },
-                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+                { success: true, redirect: false, redirectURL: "/home" }
             )
         ).toEqual({ success: true, redirect: false, redirectURL: "/home" })
 
@@ -229,7 +215,7 @@ describe("redirectIfConfigured", () => {
             await redirectIfConfigured(
                 ctx,
                 { redirectTo: "https://devil.com/home", redirect: true },
-                Response.json({ success: true, redirect: false, redirectURL: "/home" })
+                { success: true, redirect: false, redirectURL: "/home" }
             )
         ).toEqual({ success: true, redirect: true, redirectURL: null })
 
@@ -241,11 +227,7 @@ describe("redirectIfConfigured", () => {
 
         const ctx = createClientContext({ baseURL: "https://client.app.com", fallbackRedirectTo: "/home", redirect })
         expect(
-            await redirectIfConfigured(
-                ctx,
-                { redirect: false },
-                Response.json({ success: true, redirect: false, redirectURL: null })
-            )
+            await redirectIfConfigured(ctx, { redirect: false }, { success: true, redirect: false, redirectURL: null })
         ).toEqual({ success: true, redirect: false, redirectURL: null })
 
         expect(redirect).not.toHaveBeenCalled()
@@ -256,11 +238,7 @@ describe("redirectIfConfigured", () => {
 
         const ctx = createClientContext({ baseURL: "https://client.app.com", fallbackRedirectTo: "/home", redirect })
         expect(
-            await redirectIfConfigured(
-                ctx,
-                { redirect: true },
-                Response.json({ success: true, redirect: false, redirectURL: null })
-            )
+            await redirectIfConfigured(ctx, { redirect: true }, { success: true, redirect: false, redirectURL: null })
         ).toEqual({ success: true, redirect: false, redirectURL: null })
 
         expect(redirect).not.toHaveBeenCalled()

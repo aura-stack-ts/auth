@@ -58,6 +58,10 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
         expect(getSessionByTokenMock).not.toHaveBeenCalled()
         expect(getOAuthAccountMock).not.toHaveBeenCalled()
@@ -91,6 +95,10 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
         const tokenHash = await createHash(sessionToken)
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
@@ -127,6 +135,10 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "OAUTH_ACCOUNT_NOT_FOUND",
+                message: "The specified identity provider is not connected to your account.",
+            },
         })
         const tokenHash = await createHash(sessionToken)
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
@@ -237,6 +249,11 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "OAUTH_INVALID_REFRESH_TOKEN_CONFIG",
+                message:
+                    "Internal library configuration error. Token refresh operations are not enabled or configured for this identity provider.",
+            },
         })
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
         expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
@@ -502,6 +519,10 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "OAUTH_INVALID_REFRESH_TOKEN_RESPONSE",
+                message: "Your secure session renewal failed. Please sign in again to continue.",
+            },
         })
         expect(mockFetch).toHaveBeenCalledTimes(1)
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
@@ -550,6 +571,10 @@ describe("tokensAction (Stateful)", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "PROVIDER_TOKENS_ERROR",
+                message: "Failed to get provider tokens",
+            },
         })
         expect(updateOAuthTokensMock).not.toHaveBeenCalled()
     })

@@ -48,7 +48,7 @@ export const isProviderConnected = async (
         return toAPIResponse<ProviderConnectedAPIReturn>({
             success: false,
             connected: false,
-            silent: { error: errors },
+            error: errors,
             headers: outHeaders,
             status: statusCode,
         })

@@ -62,7 +62,15 @@ describe("sendVerificationEmail Client", () => {
         const client = createAuthClient()
 
         const response = await client.sendVerificationEmail("user@example.com")
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "UNKNOWN_ERROR",
+                message: "An error occurred while processing the request. Please try again.",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalledWith("/csrfToken")
         expect(postSpy).not.toHaveBeenCalled()

@@ -57,6 +57,10 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -79,6 +83,10 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -102,6 +110,10 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_TOKEN_INVALID",
+                message: "Invalid CSRF token. Please refresh and try again.",
+            },
         })
     })
 
@@ -128,6 +140,10 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "AUTH_CREDENTIALS_INVALID",
+                message: "The user's session couldn't be established with the provided credentials.",
+            },
         })
     })
 
@@ -158,6 +174,11 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SCHEMA_PARSER_FAILED",
+                message:
+                    "An internal schema parsing error occurred. Please verify your schema configuration and validation adapter setup.",
+            },
         })
     })
 

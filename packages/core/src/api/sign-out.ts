@@ -49,7 +49,7 @@ export const signOut = async (context: FunctionAPIContext<SignOutAPIOptions>): P
             headers,
             redirect: false,
             redirectURL: null,
-            silent: { error: errors },
+            error: errors,
             status: statusCode,
         })
     }

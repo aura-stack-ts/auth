@@ -15,7 +15,15 @@ describe("verifyMagicLink Client", () => {
         const client = createAuthClient()
 
         const response = await client.verifyMagicLink("invalid-token")
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "INVALID_VERIFICATION_TOKEN",
+                message: "Invalid or expired verification token",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalledWith("/signIn/magicLink/verify", {
             searchParams: { token: "invalid-token", redirect: false },
@@ -171,14 +179,33 @@ describe("verifyMagicLink Client", () => {
     test("returns the API failure payload when the server responds with status 500", async () => {
         server.use(
             http.get("https://client.app.com/auth/signIn/magicLink/verify", () =>
-                Response.json({ success: false, redirect: false, redirectURL: null }, { status: 500 })
+                Response.json(
+                    {
+                        success: false,
+                        redirect: false,
+                        redirectURL: null,
+                        error: {
+                            code: "UNKNOWN_ERROR",
+                            message: "An error occurred while processing the request. Please try again.",
+                        },
+                    },
+                    { status: 500 }
+                )
             )
         )
 
         const client = createAuthClient()
 
         const response = await client.verifyMagicLink("magic-token-xyz")
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "UNKNOWN_ERROR",
+                message: "An error occurred while processing the request. Please try again.",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalledWith("/signIn/magicLink/verify", {
             searchParams: { token: "magic-token-xyz", redirect: false },

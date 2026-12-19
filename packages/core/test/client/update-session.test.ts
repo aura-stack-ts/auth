@@ -53,7 +53,16 @@ describe("updateSession Client", () => {
         const response = await client.updateSession({
             session: { user: { name: "Alice" }, expires: new Date().toISOString() },
         })
-        expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            session: null,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "UNKNOWN_ERROR",
+                message: "An error occurred while processing the request. Please try again.",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalledWith("/csrfToken")
         expect(patchSpy).not.toHaveBeenCalled()
@@ -67,7 +76,16 @@ describe("updateSession Client", () => {
             },
         })
         const response = await client.updateSession({ session: {} })
-        expect(response).toEqual({ success: false, session: null, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            session: null,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(getSpy).toHaveBeenCalledWith("/csrfToken")
         expect(patchSpy).toHaveBeenCalledWith("/session", {

@@ -54,6 +54,10 @@ describe("connectedAction", () => {
         expect(await response.json()).toEqual({
             success: false,
             connected: false,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
 
         expect(getSessionByTokenMock).not.toHaveBeenCalled()

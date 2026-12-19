@@ -115,6 +115,10 @@ describe("sendVerificationEmailAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SEND_VERIFICATION_EMAIL_ERROR",
+                message: "An error occurred while sending the verification email.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(sessionTokenHash)
@@ -172,6 +176,10 @@ describe("sendVerificationEmailAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
 
         expect(getSessionByTokenMock).not.toHaveBeenCalled()

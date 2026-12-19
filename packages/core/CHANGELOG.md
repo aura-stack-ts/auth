@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Added a standardized error object to authentication flow results when a process fails. Errors now include `code` and `message` fields sourced from the error catalog. Previously, structured errors were only available in server-side API functions; both server-side and client-side functions now return consistent error information. [#362](https://github.com/aura-stack-ts/auth/pull/362)
+
 ### Fixed
 
 - Fixed automatic redirects in the client-side `signIn()` function. Sign-in now initiates the redirect to the third-party authorization server even when no `redirectTo` value is provided, ensuring that the OAuth/OIDC authentication flow can start correctly. [#353](https://github.com/aura-stack-ts/auth/pull/353)

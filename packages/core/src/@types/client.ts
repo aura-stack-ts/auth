@@ -20,6 +20,7 @@ import type {
     VerifyEmailData,
     VerifyMagicLinkData,
 } from "@/@types/api.ts"
+import type { ClientActionReturn } from "@/@types/internal.ts"
 
 /**
  * HTTP route handlers exposed by the auth instance (`GET`, `POST`, `PATCH`, `ALL`) for mounting on your app router.
@@ -126,7 +127,10 @@ export interface SignInOptions extends OptionsWithRedirectTo {}
  * - Redirect mode (`redirect: true`): returns `void` because navigation is handled by the client.
  * - Manual mode (`redirect: false`): returns `signInURL` for caller-controlled navigation.
  */
-export type SignInReturn<Options extends SignInOptions> = ResolveOptionsWithRedirect<Options, SignInReturnData>
+export type SignInReturn<Options extends SignInOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<SignInReturnData>
+>
 
 export interface SignInCredentialsOptions extends OptionsWithRedirectTo {
     /**
@@ -143,14 +147,17 @@ export interface SignInCredentialsOptions extends OptionsWithRedirectTo {
 /** Client-side credentials sign-in return type (redirect mode or manual redirect data). */
 export type SignInCredentialsReturn<Options extends SignInCredentialsOptions> = ResolveOptionsWithRedirect<
     Options,
-    SignInCredentialsReturnData
+    ClientActionReturn<SignInCredentialsReturnData>
 >
 
 /** Client-side sign-out options. */
 export interface SignOutOptions extends OptionsWithRedirectTo {}
 
 /** Client-side sign-out return type (redirect mode or manual redirect data). */
-export type SignOutReturn<Options extends SignOutOptions> = ResolveOptionsWithRedirect<Options, SignOutReturnData>
+export type SignOutReturn<Options extends SignOutOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<SignOutReturnData>
+>
 
 /** Client-side `updateSession` options: partial session payload plus optional redirect behavior. */
 export interface UpdateSessionOptions<DefaultUser extends User = User> extends OptionsWithRedirectTo {
@@ -165,10 +172,10 @@ export type UpdateSessionReturn<
 > = Options extends {
     redirect: false
 }
-    ? Extract<UpdateSessionReturnData<DefaultUser>, { redirect: false }>
+    ? Extract<ClientActionReturn<UpdateSessionReturnData<DefaultUser>>, { redirect: false }>
     : Options extends { redirectTo: any }
       ? void
-      : Extract<UpdateSessionReturnData<DefaultUser>, { redirect: false }>
+      : Extract<ClientActionReturn<UpdateSessionReturnData<DefaultUser>>, { redirect: false }>
 
 /**
  * Client-side `signUp` options: payload plus optional redirect behavior.
@@ -183,12 +190,15 @@ export type SignUpOptions<SignUpSchema extends Record<string, any> = Record<stri
  * - Redirect mode (`redirect: true`): returns `void` because navigation is handled by the client.
  * - Manual mode (`redirect: false`): returns `redirectURL` for caller-controlled navigation.
  */
-export type SignUpReturn<Options extends SignUpOptions> = ResolveOptionsWithRedirect<Options, SignUpReturnData>
+export type SignUpReturn<Options extends SignUpOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<SignUpReturnData>
+>
 
 /**
  * Client-side `getProviderTokens` return type.
  */
-export type GetProviderTokensReturn = GetProviderTokensData
+export type GetProviderTokensReturn = ClientActionReturn<GetProviderTokensData>
 
 /** Client-side options for `sendVerificationEmail` API. */
 export type SendVerificationEmailOptions = OptionsWithRedirectTo
@@ -196,20 +206,26 @@ export type SendVerificationEmailOptions = OptionsWithRedirectTo
 /** Client-side return type for `sendVerificationEmail` API. */
 export type SendVerificationEmailReturn<Options extends SendVerificationEmailOptions> = ResolveOptionsWithRedirect<
     Options,
-    SendVerificationEmailData
+    ClientActionReturn<SendVerificationEmailData>
 >
 
 /** Client-side options for `verifyEmail` API. */
 export type VerifyEmailOptions = OptionsWithRedirectTo
 
 /** Client-side return type for `verifyEmail` API. */
-export type VerifyEmailReturn<Options extends VerifyEmailOptions> = ResolveOptionsWithRedirect<Options, VerifyEmailData>
+export type VerifyEmailReturn<Options extends VerifyEmailOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<VerifyEmailData>
+>
 
 /** Client-side options for `forgotPassword` API. */
 export type ForgotPasswordOptions = OptionsWithRedirectTo
 
 /** Client-side return type for `forgotPassword` API. */
-export type ForgotPasswordReturn<Options extends ForgotPasswordOptions> = ResolveOptionsWithRedirect<Options, ForgotPasswordData>
+export type ForgotPasswordReturn<Options extends ForgotPasswordOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<ForgotPasswordData>
+>
 
 /** Client-side options for `resetPassword` API. */
 export type ResetPasswordOptions = OptionsWithRedirectTo & {
@@ -219,7 +235,10 @@ export type ResetPasswordOptions = OptionsWithRedirectTo & {
     }
 }
 /** Client-side return type for `resetPassword` API. */
-export type ResetPasswordReturn<Options extends ResetPasswordOptions> = ResolveOptionsWithRedirect<Options, ResetPasswordData>
+export type ResetPasswordReturn<Options extends ResetPasswordOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<ResetPasswordData>
+>
 
 /** Client-side options for `changePassword` API. */
 export type ChangePasswordOptions = OptionsWithRedirectTo & {
@@ -230,7 +249,10 @@ export type ChangePasswordOptions = OptionsWithRedirectTo & {
 }
 
 /** Client-side return type for `changePassword` API. */
-export type ChangePasswordReturn<Options extends ChangePasswordOptions> = ResolveOptionsWithRedirect<Options, ChangePasswordData>
+export type ChangePasswordReturn<Options extends ChangePasswordOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<ChangePasswordData>
+>
 
 /** Client-side options for `changeEmail` API. */
 export type ChangeEmailOptions = OptionsWithRedirectTo & {
@@ -241,7 +263,10 @@ export type ChangeEmailOptions = OptionsWithRedirectTo & {
 }
 
 /** Client-side return type for `changeEmail` API. */
-export type ChangeEmailReturn<Options extends ChangeEmailOptions> = ResolveOptionsWithRedirect<Options, ChangeEmailData>
+export type ChangeEmailReturn<Options extends ChangeEmailOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<ChangeEmailData>
+>
 
 /** Client-side options for `verifyEmailChange` API. */
 export type VerifyEmailChangeOptions = OptionsWithRedirectTo & {
@@ -253,7 +278,7 @@ export type VerifyEmailChangeOptions = OptionsWithRedirectTo & {
 /** Client-side return type for `verifyEmailChange` API. */
 export type VerifyEmailChangeReturn<Options extends VerifyEmailChangeOptions> = ResolveOptionsWithRedirect<
     Options,
-    VerifyEmailChangeData
+    ClientActionReturn<VerifyEmailChangeData>
 >
 
 /** Client-side options for `cancelEmailChange` API. */
@@ -266,14 +291,17 @@ export type CancelEmailChangeOptions = OptionsWithRedirectTo & {
 /** Client-side return type for `cancelEmailChange` API. */
 export type CancelEmailChangeReturn<Options extends CancelEmailChangeOptions> = ResolveOptionsWithRedirect<
     Options,
-    CancelEmailChangeData
+    ClientActionReturn<CancelEmailChangeData>
 >
 
 /** Client-side options for `sendMagicLink` API. */
 export type SendMagicLinkOptions = OptionsWithRedirectTo
 
 /** Client-side return type for `sendMagicLink` API. */
-export type SendMagicLinkReturn<Options extends SendMagicLinkOptions> = ResolveOptionsWithRedirect<Options, SendMagicLinkData>
+export type SendMagicLinkReturn<Options extends SendMagicLinkOptions> = ResolveOptionsWithRedirect<
+    Options,
+    ClientActionReturn<SendMagicLinkData>
+>
 
 /** Client-side options for `verifyMagicLink` API. */
 export type VerifyMagicLinkOptions = OptionsWithRedirectTo
@@ -281,5 +309,5 @@ export type VerifyMagicLinkOptions = OptionsWithRedirectTo
 /** Client-side return type for `verifyMagicLink` API. */
 export type VerifyMagicLinkReturn<Options extends VerifyMagicLinkOptions> = ResolveOptionsWithRedirect<
     Options,
-    VerifyMagicLinkData
+    ClientActionReturn<VerifyMagicLinkData>
 >

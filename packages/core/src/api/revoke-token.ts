@@ -42,7 +42,7 @@ export const revokeToken = async (
         const headers = getAuraAuthHeaders(error, initHeaders)
         return toAPIResponse<RevokeTokenAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             headers,
             status: statusCode,
         })

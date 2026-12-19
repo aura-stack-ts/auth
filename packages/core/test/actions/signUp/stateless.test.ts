@@ -51,6 +51,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "USER_CREATION_FAILED",
+                message: "Failed to create user account with the provided metadata payload.",
+            },
         })
     })
 
@@ -203,6 +207,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -220,6 +228,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -240,6 +252,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 })

@@ -43,7 +43,7 @@ export const forgotPassword = async (
 
         return toAPIResponse<ForgotPasswordAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

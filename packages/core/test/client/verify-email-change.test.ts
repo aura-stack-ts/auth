@@ -17,7 +17,15 @@ describe("verifyEmailChange Client", () => {
             headers: { Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
         })
         const response = await client.verifyEmailChange({ payload: { token: "invalid-token" } })
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
+        })
 
         expect(getSpy).toHaveBeenNthCalledWith(1, "/csrfToken")
         expect(getSpy).toHaveBeenNthCalledWith(2, "/email/change/verify", {
@@ -194,7 +202,15 @@ describe("verifyEmailChange Client", () => {
         const client = createAuthClient()
         const response = await client.verifyEmailChange({ payload: { token: "change-token-abc" } })
 
-        expect(response).toEqual({ success: false, redirect: false, redirectURL: null })
+        expect(response).toEqual({
+            success: false,
+            redirect: false,
+            redirectURL: null,
+            error: {
+                code: "UNKNOWN_ERROR",
+                message: "An error occurred while processing the request. Please try again.",
+            },
+        })
         expect(getSpy).toHaveBeenCalledOnce()
         expect(getSpy).toHaveBeenCalledWith("/csrfToken")
     })

@@ -24,7 +24,14 @@ describe("sessionAction", () => {
         })
         const request = await handlers.GET(new Request("https://example.com/auth/session"))
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(spy).not.toHaveBeenCalled()
         expect(revokeSessionMock).not.toHaveBeenCalled()
@@ -58,7 +65,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(spy).not.toHaveBeenCalled()
         expect(revokeSessionMock).not.toHaveBeenCalled()
@@ -186,7 +200,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_EXPIRED",
+                message: "Your session has expired. Please sign in again.",
+            },
+        })
 
         const hash = await createHash("expired-token-hash")
         expect(sessionByTokenMock).toHaveBeenCalledWith(hash)
@@ -237,7 +258,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(sessionByTokenMock).not.toHaveBeenCalled()
         expect(revokeSessionMock).not.toHaveBeenCalled()
@@ -271,7 +299,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(sessionByTokenMock).not.toHaveBeenCalled()
         expect(revokeSessionMock).not.toHaveBeenCalled()

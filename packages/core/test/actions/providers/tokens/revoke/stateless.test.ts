@@ -32,7 +32,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(401)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
     })
 
     test("throws error when CSRF token is missing", async () => {
@@ -45,7 +51,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(403)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "CSRF_TOKEN_MISSING",
+                message: "The CSRF token is missing. Please refresh and try again.",
+            },
+        })
     })
 
     test("throws error when CSRF token is invalid", async () => {
@@ -59,7 +71,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(403)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "CSRF_TOKEN_INVALID",
+                message: "Invalid CSRF token. Please refresh and try again.",
+            },
+        })
     })
 
     test("throws error when provider token cookie does not exist", async () => {
@@ -73,7 +91,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(401)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
+            },
+        })
     })
 
     test("throws error when provider does not have revoke token configured", async () => {
@@ -92,7 +116,14 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(500)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_CONFIG",
+                message:
+                    "Internal library configuration error. Token revocation operations are not enabled or configured for this identity provider.",
+            },
+        })
     })
 
     test("successfully revokes token", async () => {
@@ -173,7 +204,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
     })
 
     test("handles provider returning error response", async () => {
@@ -195,7 +232,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_RESPONSE",
+                message: "Failed to communicate token revocation down to the identity provider.",
+            },
+        })
     })
 
     test("handles provider returning unexpected status code", async () => {
@@ -216,7 +259,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_RESPONSE",
+                message: "Failed to communicate token revocation down to the identity provider.",
+            },
+        })
     })
 
     test("handles malformed provider token cookie", async () => {
@@ -230,7 +279,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
     })
 
     test("handles expired session token", async () => {
@@ -250,7 +305,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "SESSION_EXPIRED",
+                message: "Your session has expired. Please sign in again.",
+            },
+        })
     })
 
     test("handles provider with custom revoke token URL", async () => {

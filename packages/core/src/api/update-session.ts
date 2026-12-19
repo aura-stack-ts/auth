@@ -67,7 +67,7 @@ export const updateSession = async <DefaultUser extends User = User>(
             redirect: false,
             redirectURL: null,
             headers: outHeaders,
-            silent: { error: errors },
+            error: errors,
             status: statusCode,
         })
     }

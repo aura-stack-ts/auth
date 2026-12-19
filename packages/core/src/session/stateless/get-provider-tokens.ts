@@ -1,7 +1,8 @@
 import { HeadersBuilder } from "@aura-stack/router"
-import { shouldRefresh } from "@/shared/utils/provider-tokens.ts"
-import { getCookie } from "@/shared/http/cookie.ts"
+import { AuraAuthError } from "@/exports/shared.ts"
+import { getOptionalCookie } from "@/shared/http/cookie.ts"
 import { secureApiHeaders } from "@/shared/http/headers.ts"
+import { shouldRefresh } from "@/shared/utils/provider-tokens.ts"
 import { refreshProviderToken } from "@/shared/oauth2/refresh-tokens.ts"
 import type { InternalContextForStateless, SessionStrategy } from "@/@types/internal.ts"
 
@@ -18,7 +19,10 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
         })
 
         const cookieName = `${cookieStore.accessToken.name}.${oauthId}`
-        const cookie = getCookie(headers, cookieName)
+        const cookie = getOptionalCookie(headers, cookieName)
+        if (!cookie) {
+            throw new AuraAuthError({ code: "PROVIDER_TOKENS_NOT_FOUND" })
+        }
 
         const decodedToken = await jose.manager.verifyToken(cookie)
         const tokens = await identity.schemaRegistry.parseOAuthTokens(decodedToken)
