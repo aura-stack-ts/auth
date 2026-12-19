@@ -165,16 +165,19 @@ export const createRateLimiterInstance = (config?: RateLimiterConfig, useProxyHe
 
 const defaultValues = (action: keyof RateLimiterConfig) => {
     switch (action) {
+        case "oauthCallback":
+        case "revokeToken":
+            return {}
         case "getProviderTokens":
             return { tokens: null }
         case "refreshUserInfo":
             return { session: null }
-        case "revokeToken":
-            return {}
         case "signIn":
             return { redirect: false, signInURL: null }
         case "updateSession":
             return { session: null, redirect: false, redirectURL: null }
+        case "isProviderConnected":
+            return { connected: false }
         default:
             return {
                 redirect: false,
@@ -192,12 +195,16 @@ export const verifyRateLimit = async (ctx: RouterGlobalContext, request: Request
         const toResponse = rateLimit.toResponse()
         const values = defaultValues(action)
 
-        return {
+        const payload = {
             ...values,
             success: false,
             error: { code: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
+        }
+
+        return {
+            ...payload,
             headers: toResponse.headers,
-            toResponse: () => toResponse,
+            toResponse: () => Response.json(payload, { status: 429, headers: toResponse.headers }),
         }
     }
     return undefined
