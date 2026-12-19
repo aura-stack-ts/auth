@@ -1,16 +1,15 @@
 import { describe, test, expect, vi } from "vitest"
-import { jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { CSRF_TOKEN } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
 import { authInstance } from "@test/setup/auth.ts"
 import { sessionEntityWithUser, userEntity, verificationTokenEntity } from "@test/setup/entities.ts"
 
 describe("sendVerificationEmail API", async () => {
-    const csrfToken = await createCSRF(jose)
     const sessionToken = "valid-token-hash"
     const sessionTokenHash = await createHash(sessionToken)
 
     const headers = {
-        Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+        Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
     }
 
     test("success sendVerificationEmail flow", async () => {

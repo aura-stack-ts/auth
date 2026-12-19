@@ -1,9 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
 import { createAuth } from "@/createAuth.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createBasicAuthHeader } from "@/shared/utils/basic-auth.ts"
+import { createHash } from "@/exports/crypto.ts"
 import { oauthCustomService } from "@test/setup/presets.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
+import { createBasicAuthHeader } from "@/shared/utils/basic-auth.ts"
 import { accountEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 import type { DatabaseAdapter } from "@/@types/adapter.ts"
 import type { OAuthProviderConfig } from "@/@types/oauth.ts"
@@ -77,14 +77,13 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -114,14 +113,13 @@ describe("tokensAction (Stateful)", async () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -163,14 +161,13 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -225,14 +222,13 @@ describe("tokensAction (Stateful)", async () => {
             },
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -286,7 +282,6 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -303,8 +298,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -398,7 +393,6 @@ describe("tokensAction (Stateful)", async () => {
             },
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -415,8 +409,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -486,7 +480,6 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
 
         const mockFetch = vi.fn().mockResolvedValueOnce({
@@ -499,8 +492,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -540,7 +533,6 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
         const mockFetch = vi.fn().mockRejectedValueOnce(new Error("Network connection lost"))
         vi.stubGlobal("fetch", mockFetch)
@@ -548,8 +540,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -589,7 +581,6 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
         const mockFetch = vi.fn()
         vi.stubGlobal("fetch", mockFetch)
@@ -597,8 +588,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )
@@ -658,7 +649,6 @@ describe("tokensAction (Stateful)", async () => {
             updateOAuthTokens: updateOAuthTokensMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const sessionToken = "valid-session-token"
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: true,
@@ -675,8 +665,8 @@ describe("tokensAction (Stateful)", async () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider/tokens", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
                 },
             })
         )

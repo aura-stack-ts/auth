@@ -1,14 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { magicLinkTokenEntity, userEntity } from "@test/setup/entities.ts"
 
 describe("sendMagicLinkAction", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("success with existing user", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getUserByEmailMock = vi.fn().mockReturnValue(userEntity)
         const revokeAllVerificationTokensMock = vi.fn()
         const createTokenMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
@@ -37,8 +32,8 @@ describe("sendMagicLinkAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ email: "user@example.com" }),
             })
@@ -62,8 +57,6 @@ describe("sendMagicLinkAction", async () => {
     })
 
     test("success with allowSignUp and new user", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getUserByEmailMock = vi.fn().mockReturnValue(null)
         const createUserMock = vi.fn().mockReturnValue(userEntity)
         const revokeAllVerificationTokensMock = vi.fn()
@@ -95,8 +88,8 @@ describe("sendMagicLinkAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ email: "new@example.com" }),
             })
@@ -121,8 +114,6 @@ describe("sendMagicLinkAction", async () => {
     })
 
     test("failure with non-existent user and no allowSignUp", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getUserByEmailMock = vi.fn().mockReturnValue(null)
         const createUserMock = vi.fn()
         const revokeAllVerificationTokensMock = vi.fn()
@@ -153,8 +144,8 @@ describe("sendMagicLinkAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ email: "nonexistent@example.com" }),
             })
@@ -175,8 +166,6 @@ describe("sendMagicLinkAction", async () => {
     })
 
     test("success with inactive existing user without sending an email", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const inactiveUser = { ...userEntity, status: "deleted" as const }
         const getUserByEmailMock = vi.fn().mockReturnValue(inactiveUser)
         const revokeAllVerificationTokensMock = vi.fn()
@@ -203,8 +192,8 @@ describe("sendMagicLinkAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ email: "john@example.com" }),
             })

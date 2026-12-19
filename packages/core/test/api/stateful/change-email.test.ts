@@ -1,10 +1,10 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { accountEntityWithCredentials, credentialAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
 
 describe("changeEmail API", async () => {
-    const csrfToken = await createCSRF(jose)
+    const SESSION_TOKEN = "valid-session-token"
 
     test("success changeEmail flow", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
@@ -35,8 +35,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "valid-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -54,7 +53,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -130,8 +129,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -139,7 +137,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -196,8 +194,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -205,7 +202,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -263,8 +260,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -272,7 +268,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -328,8 +324,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -337,7 +332,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -399,8 +394,7 @@ describe("changeEmail API", async () => {
             }
         )
 
-        const sessionToken = "valid-session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.changeEmail({
             payload: {
@@ -408,7 +402,7 @@ describe("changeEmail API", async () => {
                 newEmail: "new@example.com",
             },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 

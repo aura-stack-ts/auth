@@ -5,8 +5,6 @@ import { deviceEntity, magicLinkTokenEntity, userMagicLinkEntity } from "@test/s
 
 describe("verifyMagicLinkAction", async () => {
     test("success with valid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
         const revokeTokenMock = vi.fn().mockResolvedValue(true)
         const getUserByIdMock = vi.fn().mockReturnValue(userMagicLinkEntity)
@@ -72,8 +70,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("success with existing magic link account", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(magicLinkTokenEntity)
         const revokeTokenMock = vi.fn().mockResolvedValue(true)
         const getUserByIdMock = vi.fn().mockReturnValue(userMagicLinkEntity)
@@ -124,8 +120,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("failure with invalid token", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const getTokenByHashMock = vi.fn().mockReturnValue(null)
         const revokeTokenMock = vi.fn()
         const getUserByIdMock = vi.fn().mockReturnValue(null)
@@ -171,8 +165,6 @@ describe("verifyMagicLinkAction", async () => {
     })
 
     test("failure with wrong token type", async () => {
-        vi.stubEnv("BASE_URL", "https://example.com")
-
         const wrongTypeToken = {
             ...magicLinkTokenEntity,
             type: "email_verification",

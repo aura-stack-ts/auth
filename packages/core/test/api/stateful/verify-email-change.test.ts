@@ -1,10 +1,10 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { emailChangeTokenEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 
 describe("verifyEmailChange API", async () => {
-    const csrfToken = await createCSRF(jose)
+    const SESSION_TOKEN = "valid-session-token"
 
     test("success verifyEmailChange flow", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
@@ -23,8 +23,7 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "mocked-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -32,7 +31,7 @@ describe("verifyEmailChange API", async () => {
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -73,15 +72,14 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "invalid-confirm-token"
 
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -134,8 +132,7 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "session-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "revoked-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -143,7 +140,7 @@ describe("verifyEmailChange API", async () => {
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -190,8 +187,7 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "wrong-type-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -199,7 +195,7 @@ describe("verifyEmailChange API", async () => {
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -245,8 +241,7 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "expired-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -254,7 +249,7 @@ describe("verifyEmailChange API", async () => {
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -300,15 +295,14 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
         const confirmToken = "expired-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
 
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -354,8 +348,7 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "expired-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
@@ -363,7 +356,7 @@ describe("verifyEmailChange API", async () => {
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -408,15 +401,14 @@ describe("verifyEmailChange API", async () => {
             revokeAllSessions: revokeAllSessionsMock,
         })
 
-        const sessionToken = "mocked-token"
-        const sessionTokenHash = await createHash(sessionToken)
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const confirmToken = "expired-confirm-token"
 
         const output = await api.verifyEmailChange({
             payload: { token: confirmToken },
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 

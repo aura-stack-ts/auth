@@ -1,11 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { emailChangeCancelTokenEntity, emailChangeTokenEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
 describe("cancelEmailChange API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("token-based flow: success", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
@@ -93,7 +91,7 @@ describe("cancelEmailChange API", async () => {
 
         const output = await api.cancelEmailChange({
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -126,7 +124,7 @@ describe("cancelEmailChange API", async () => {
 
         const output = await api.cancelEmailChange({
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 

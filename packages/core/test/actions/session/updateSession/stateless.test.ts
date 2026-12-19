@@ -1,9 +1,8 @@
 import { describe, test, expect } from "vitest"
 import { createAuth } from "@/createAuth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
-import { jose, PATCH } from "@test/setup/auth.ts"
 import { getSetCookie } from "@/shared/http/cookie.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
+import { CSRF_TOKEN, jose, PATCH, SESSION_TOKEN } from "@test/setup/auth.ts"
 import { identitySchema as UserIdentityArkType } from "@/identity/arktype.ts"
 import { identitySchema as UserIdentityValibot } from "@/identity/valibot.ts"
 
@@ -28,14 +27,12 @@ describe("updateSession action", () => {
     })
 
     test("missing csrf token cookie", async () => {
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-
         const response = await PATCH(
             new Request("https://example.com/auth/session", {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
                 body: JSON.stringify({}),
             })
@@ -50,16 +47,13 @@ describe("updateSession action", () => {
     })
 
     test("csrf token mismatch", async () => {
-        const sessionToken = await jose.encodeJWT(sessionPayload)
-        const csrfToken = await createCSRF(jose)
-
         const response = await PATCH(
             new Request("https://example.com/auth/session", {
                 method: "PATCH",
                 headers: {
                     "X-CSRF-Token": "invalid-csrf-token",
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({}),
             })
@@ -74,19 +68,11 @@ describe("updateSession action", () => {
     })
 
     test("updates user session with valibot schema", async () => {
-        const { handlers, jose } = createAuth({
+        const { handlers } = createAuth({
             identity: {
                 schema: UserIdentityValibot,
             },
         })
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-        const csrfToken = await createCSRF(jose)
 
         const newUser = {
             name: "Alice Smith",
@@ -98,9 +84,9 @@ describe("updateSession action", () => {
             new Request("https://example.com/auth/session", {
                 method: "PATCH",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
+                    "X-CSRF-Token": CSRF_TOKEN,
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ user: newUser }),
             })
@@ -119,19 +105,11 @@ describe("updateSession action", () => {
     })
 
     test("updates user session with arktype schema", async () => {
-        const { handlers, jose } = createAuth({
+        const { handlers } = createAuth({
             identity: {
                 schema: UserIdentityArkType,
             },
         })
-
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-        const csrfToken = await createCSRF(jose)
 
         const newUser = {
             name: "Alice Smith",
@@ -143,9 +121,9 @@ describe("updateSession action", () => {
             new Request("https://example.com/auth/session?redirect=false", {
                 method: "PATCH",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
+                    "X-CSRF-Token": CSRF_TOKEN,
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ user: newUser }),
             })
@@ -166,14 +144,6 @@ describe("updateSession action", () => {
     })
 
     test("rejects session update when X-CSRF-Token header is missing", async () => {
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-        const csrfToken = await createCSRF(jose)
-
         const newUser = {
             name: "Alice Smith",
             email: "alicesmith@example.com",
@@ -185,7 +155,7 @@ describe("updateSession action", () => {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ user: newUser }),
             })
@@ -200,14 +170,6 @@ describe("updateSession action", () => {
     })
 
     test("updates user session with stripped fields", async () => {
-        const sessionToken = await jose.encodeJWT({
-            sub: "1234567890",
-            name: "John Doe",
-            email: "johndoe@example.com",
-            image: "https://example.com/johndoe-avatar.jpg",
-        })
-        const csrfToken = await createCSRF(jose)
-
         const newUser = {
             name: "Alice Smith",
             email: "alicesmith@example.com",
@@ -220,9 +182,9 @@ describe("updateSession action", () => {
             new Request("https://example.com/auth/session?redirect=false", {
                 method: "PATCH",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
+                    "X-CSRF-Token": CSRF_TOKEN,
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({ user: newUser }),
             })
@@ -250,16 +212,15 @@ describe("updateSession action", () => {
             exp: expiresAt,
             admin: false,
         })
-        const csrfToken = await createCSRF(jose)
 
         const expiration = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 * 2
         const response = await PATCH(
             new Request("https://example.com/auth/session?redirect=false", {
                 method: "PATCH",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
+                    "X-CSRF-Token": CSRF_TOKEN,
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     user: {
@@ -301,16 +262,15 @@ describe("updateSession action", () => {
             ...sessionPayload,
             exp: originalExpiration, // 5 hour from now
         })
-        const csrfToken = await createCSRF(jose)
 
         const attackerExpiration = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 365 * 2
         const response = await PATCH(
             new Request("https://example.com/auth/session?redirect=false", {
                 method: "PATCH",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
+                    "X-CSRF-Token": CSRF_TOKEN,
                     "Content-Type": "application/json",
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     expires: new Date(attackerExpiration * 1000).toISOString(),

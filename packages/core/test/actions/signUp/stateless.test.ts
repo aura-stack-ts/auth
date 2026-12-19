@@ -1,25 +1,16 @@
 import { describe, test, expect } from "vitest"
 import { z } from "zod/v4"
-import { jose, POST } from "@test/setup/auth.ts"
 import { createAuth } from "@/createAuth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
-import { getSetCookie } from "@/shared/http/cookie.ts"
 import { identitySchema } from "@/identity/zod.ts"
-
-const payload = {
-    name: "johndoe",
-    email: "john@example.com",
-    image: "https://example.com/image.jpg",
-    password: "1234567890",
-}
+import { getSetCookie } from "@/shared/http/cookie.ts"
+import { sessionPayload } from "@test/setup/presets.ts"
+import { CSRF_TOKEN, jose, POST } from "@test/setup/auth.ts"
 
 describe("signUp API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     const headers = {
         "Content-Type": "application/json",
-        "X-CSRF-Token": csrfToken,
-        Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; Secure; HttpOnly; SameSite=Strict; Path=/`,
+        "X-CSRF-Token": CSRF_TOKEN,
+        Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; Secure; HttpOnly; SameSite=Strict; Path=/`,
     }
 
     test("success signUp flow", async () => {
@@ -27,7 +18,7 @@ describe("signUp API", async () => {
             new Request("https://example.com/auth/signUp", {
                 method: "POST",
                 headers,
-                body: JSON.stringify(payload),
+                body: JSON.stringify(sessionPayload),
             })
         )
 
@@ -38,12 +29,7 @@ describe("signUp API", async () => {
             redirectURL: null,
         })
         const decodedToken = await jose.decodeJWT(getSetCookie(response, "__Secure-aura-auth.session_token")!)
-        expect(decodedToken).toMatchObject({
-            sub: "1234567890",
-            name: "johndoe",
-            email: "john@example.com",
-            image: "https://example.com/image.jpg",
-        })
+        expect(decodedToken).toMatchObject(sessionPayload)
     })
 
     test("invalid signUp.onCreateUser return", async () => {
@@ -57,7 +43,7 @@ describe("signUp API", async () => {
             new Request("https://example.com/auth/signUp", {
                 method: "POST",
                 headers,
-                body: JSON.stringify(payload),
+                body: JSON.stringify(sessionPayload),
             })
         )
         expect(response.status).toBe(500)
@@ -208,7 +194,7 @@ describe("signUp API", async () => {
             new Request("https://example.com/auth/signUp", {
                 method: "POST",
                 headers: {},
-                body: JSON.stringify(payload),
+                body: JSON.stringify(sessionPayload),
             })
         )
 
@@ -224,8 +210,8 @@ describe("signUp API", async () => {
         const response = await POST(
             new Request("https://example.com/auth/signUp", {
                 method: "POST",
-                headers: { Cookie: `__Host-aura-auth.csrf_token=${csrfToken}` },
-                body: JSON.stringify(payload),
+                headers: { Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}` },
+                body: JSON.stringify(sessionPayload),
             })
         )
 
@@ -243,9 +229,9 @@ describe("signUp API", async () => {
                 method: "POST",
                 headers: {
                     "X-CSRF-Token": "invalid-csrf-token",
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
-                body: JSON.stringify(payload),
+                body: JSON.stringify(sessionPayload),
             })
         )
 

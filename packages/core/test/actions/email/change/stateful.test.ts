@@ -1,11 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { accountEntityWithCredentials, credentialAccountEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 
 describe("changeEmailAction", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("success changeEmail flow", async () => {
         const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
         const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
@@ -53,8 +51,8 @@ describe("changeEmailAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     currentPassword: "current-password",
@@ -141,8 +139,8 @@ describe("changeEmailAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     currentPassword: "current-password",
@@ -205,8 +203,8 @@ describe("changeEmailAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     currentPassword: "wrong-password",
@@ -269,8 +267,8 @@ describe("changeEmailAction", async () => {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 },
                 body: JSON.stringify({
                     currentPassword: "current-password",

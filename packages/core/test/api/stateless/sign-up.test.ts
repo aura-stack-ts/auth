@@ -1,7 +1,6 @@
 import { describe, test, expect, vi } from "vitest"
 import { createAuth } from "@/createAuth.ts"
-import { api, jose } from "@test/setup/auth.ts"
-import { createCSRF } from "@/exports/crypto.ts"
+import { api, CSRF_TOKEN } from "@test/setup/auth.ts"
 import type { User } from "@/index.ts"
 
 const payload = {
@@ -12,10 +11,8 @@ const payload = {
 }
 
 describe("signUp API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     const headers = {
-        Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+        Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
     }
 
     test("success signUp flow", async () => {

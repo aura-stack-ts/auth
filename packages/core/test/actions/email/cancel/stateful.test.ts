@@ -1,11 +1,9 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF, createHash, createSecretValue } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
+import { createHash, createSecretValue } from "@/exports/crypto.ts"
 import { emailChangeCancelTokenEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
 describe("cancelEmailChangeAction", async () => {
-    const csrfToken = await createCSRF(jose)
-
     describe("token-based flow", () => {
         test("token-based flow: success", async () => {
             const getTokenByHashMock = vi.fn().mockReturnValue(emailChangeCancelTokenEntity)
@@ -85,8 +83,8 @@ describe("cancelEmailChangeAction", async () => {
                 new Request("https://example.com/auth/email/change/cancel", {
                     method: "GET",
                     headers: {
-                        "X-CSRF-Token": csrfToken,
-                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                        "X-CSRF-Token": CSRF_TOKEN,
+                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                     },
                 })
             )
@@ -119,7 +117,7 @@ describe("cancelEmailChangeAction", async () => {
                 new Request("https://example.com/auth/email/change/cancel", {
                     method: "GET",
                     headers: {
-                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                     },
                 })
             )
@@ -152,8 +150,8 @@ describe("cancelEmailChangeAction", async () => {
                 new Request("https://example.com/auth/email/change/cancel", {
                     method: "GET",
                     headers: {
-                        "X-CSRF-Token": csrfToken,
-                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${csrfToken}`,
+                        "X-CSRF-Token": CSRF_TOKEN,
+                        Cookie: `__Secure-aura-auth.session_token=valid-token; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                     },
                 })
             )

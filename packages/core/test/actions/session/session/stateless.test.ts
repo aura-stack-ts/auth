@@ -2,8 +2,8 @@ import { describe, test, expect, vi } from "vitest"
 import { VERSION } from "@/version.ts"
 import { createAuth } from "@/createAuth.ts"
 import { createPKCE } from "@/exports/crypto.ts"
-import { GET, jose } from "@test/setup/auth.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
+import { GET, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
 import { setCookie, getSetCookie, createCookieStore } from "@/shared/http/cookie.ts"
 
 describe("sessionAction", () => {
@@ -28,10 +28,6 @@ describe("sessionAction", () => {
     })
 
     test("valid sessionToken cookie with correct version", async () => {
-        vi.stubEnv("NODE_ENV", "production")
-
-        const sessionToken = await encodeJWT(sessionPayload)
-
         const {
             handlers: { GET },
         } = createAuth({})
@@ -39,7 +35,7 @@ describe("sessionAction", () => {
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -51,10 +47,6 @@ describe("sessionAction", () => {
     })
 
     test("valid sessionToken cookie in insecure connection", async () => {
-        vi.stubEnv("NODE_ENV", "production")
-
-        const sessionToken = await encodeJWT(sessionPayload)
-
         const {
             handlers: { GET },
         } = createAuth({})
@@ -62,7 +54,7 @@ describe("sessionAction", () => {
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -74,8 +66,6 @@ describe("sessionAction", () => {
     })
 
     test("expired sessionToken cookie", async () => {
-        vi.stubEnv("NODE_ENV", "production")
-
         const sessionToken = await encodeJWT({
             exp: Math.floor(Date.now() / 1000) - 3600,
             ...sessionPayload,
@@ -98,11 +88,10 @@ describe("sessionAction", () => {
     })
 
     test("verify cache control headers are set", async () => {
-        const sessionToken = await encodeJWT(sessionPayload)
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -114,9 +103,6 @@ describe("sessionAction", () => {
     })
 
     test("invalid access from http", async () => {
-        vi.stubEnv("NODE_ENV", "production")
-
-        const sessionToken = await encodeJWT(sessionPayload)
         const {
             handlers: { GET },
         } = createAuth({})
@@ -124,7 +110,7 @@ describe("sessionAction", () => {
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `aura-auth.session_token=${sessionToken}`,
+                    Cookie: `aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -136,17 +122,14 @@ describe("sessionAction", () => {
     })
 
     test("invalid access from https", async () => {
-        vi.stubEnv("NODE_ENV", "production")
-
         const {
             handlers: { GET },
         } = createAuth({})
 
-        const sessionToken = await encodeJWT(sessionPayload)
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `aura-auth.session_token=${sessionToken}`,
+                    Cookie: `aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
@@ -249,16 +232,15 @@ describe("sessionAction", () => {
         const requestSession = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
-                    Cookie: `__Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}`,
                 },
             })
         )
         const session = await requestSession.json()
-        const { id, name, image, email } = userInfoMock
-        expect(session).toMatchObject({
+        expect(session).toEqual({
             success: true,
             session: {
-                user: { sub: id, name, image, email },
+                user: { ...sessionPayload },
                 expires: expect.any(String),
             },
         })

@@ -1,16 +1,13 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { createSchemaRegistry } from "@/shared/identity-registry.ts"
 import { deviceEntity, sessionEntityWithUser, userEntity } from "@test/setup/entities.ts"
 
 describe("signInCredentials action", async () => {
-    const csrfToken = await createCSRF(jose)
-
     const headers = {
         "Content-Type": "application/json",
-        "X-CSRF-Token": csrfToken,
-        Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+        "X-CSRF-Token": CSRF_TOKEN,
+        Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
     }
 
     test("success signIn flow", async () => {

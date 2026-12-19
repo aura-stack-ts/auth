@@ -1,10 +1,10 @@
 import { describe, expect, test, vi } from "vitest"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { sessionEntityWithUser } from "@test/setup/entities.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
 
 describe("signOut API", async () => {
-    const csrfToken = await createCSRF(jose)
+    const SESSION_TOKEN = "valid-session-token"
 
     test("invalid session", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
@@ -48,12 +48,12 @@ describe("signOut API", async () => {
             revokeSession: revokeSessionMock,
             getSessionByToken: sessionTokenMock,
         })
-        const sessionToken = "valid-token-hash"
-        const sessionTokenHash = await createHash(sessionToken)
+
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.signOut({
             headers: {
-                Cookie: `__Secure-aura-auth.session_token=${sessionToken}; __Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Secure-aura-auth.session_token=${SESSION_TOKEN}; __Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
                 "Set-Cookie": "initial-provider-cookie=initial; Path=/",
             },
         })
@@ -93,12 +93,12 @@ describe("signOut API", async () => {
             },
             { baseURL: "http://localhost:3000" }
         )
-        const sessionToken = "valid-token-hash"
-        const sessionTokenHash = await createHash(sessionToken)
+
+        const sessionTokenHash = await createHash(SESSION_TOKEN)
 
         const output = await api.signOut({
             headers: {
-                Cookie: `aura-auth.session_token=${sessionToken}; aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `aura-auth.session_token=${SESSION_TOKEN}; aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
         expect(output).toMatchObject({

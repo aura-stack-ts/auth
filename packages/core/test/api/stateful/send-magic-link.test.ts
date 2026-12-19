@@ -1,11 +1,8 @@
 import { describe, test, expect, vi } from "vitest"
-import { createCSRF } from "@/exports/crypto.ts"
-import { authInstance, jose } from "@test/setup/auth.ts"
+import { authInstance, CSRF_TOKEN } from "@test/setup/auth.ts"
 import { magicLinkTokenEntity, userEntity } from "@test/setup/entities.ts"
 
 describe("sendMagicLink API", async () => {
-    const csrfToken = await createCSRF(jose)
-
     test("success with existing user", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 
@@ -32,7 +29,7 @@ describe("sendMagicLink API", async () => {
 
         const output = await api.sendMagicLink("user@example.com", {
             headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -85,7 +82,7 @@ describe("sendMagicLink API", async () => {
 
         const output = await api.sendMagicLink("new@example.com", {
             headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 
@@ -138,7 +135,7 @@ describe("sendMagicLink API", async () => {
 
         const output = await api.sendMagicLink("nonexistent@example.com", {
             headers: {
-                Cookie: `__Host-aura-auth.csrf_token=${csrfToken}`,
+                Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}`,
             },
         })
 

@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN, jose } from "@test/setup/auth.ts"
 import { oauthCustomService, oauthTokens } from "@test/setup/presets.ts"
 import { accountEntity, oauthAccountEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
@@ -110,13 +110,11 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                     "X-CSRF-Token": "invalid-token",
                 },
             })
@@ -142,14 +140,12 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -180,15 +176,14 @@ describe("Revoke Action", () => {
             { oauth: [spread] }
         )
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -215,7 +210,6 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -229,8 +223,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -269,7 +263,6 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -283,8 +276,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -312,7 +305,6 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
@@ -324,8 +316,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
@@ -352,8 +344,6 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
             status: 400,
@@ -364,8 +354,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -393,7 +383,6 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
         const mockFetch = vi.fn().mockResolvedValueOnce({
             ok: false,
@@ -404,8 +393,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -432,15 +421,14 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -469,15 +457,14 @@ describe("Revoke Action", () => {
             updateAccountStatus: updateAccountStatusMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await POST(
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -512,7 +499,6 @@ describe("Revoke Action", () => {
             { oauth: [customRevokeService] }
         )
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -526,8 +512,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -572,7 +558,6 @@ describe("Revoke Action", () => {
             { oauth: [customRevokeService] }
         )
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const mockFetch = vi.fn()
@@ -587,8 +572,8 @@ describe("Revoke Action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/tokens/revoke", {
                 method: "POST",
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )

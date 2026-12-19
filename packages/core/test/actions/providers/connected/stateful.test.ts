@@ -1,6 +1,6 @@
 import { describe, test, expect, vi } from "vitest"
-import { authInstance, jose } from "@test/setup/auth.ts"
-import { createCSRF, createHash } from "@/exports/crypto.ts"
+import { createHash } from "@/exports/crypto.ts"
+import { authInstance, CSRF_TOKEN, jose } from "@test/setup/auth.ts"
 import { oauthTokens, sessionPayload } from "@test/setup/presets.ts"
 import { accountEntity, sessionEntityWithUser } from "@test/setup/entities.ts"
 
@@ -71,14 +71,13 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -107,14 +106,13 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
         const tokenHash = await createHash("valid-token-hash")
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash`,
                 },
             })
         )
@@ -140,13 +138,11 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=invalid-token`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=invalid-token`,
                 },
             })
         )
@@ -169,8 +165,6 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const expiredTokens = {
             ...oauthTokens,
             exp: Math.floor(Date.now() / 1000) - 3600,
@@ -180,8 +174,8 @@ describe("connectedAction", () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedExpiredTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedExpiredTokens}`,
                 },
             })
         )
@@ -215,8 +209,6 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const expiredSessionPayload = {
             ...sessionPayload,
             exp: Math.floor(Date.now() / 1000) - 3600,
@@ -226,8 +218,8 @@ describe("connectedAction", () => {
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${expiredSessionToken}`,
                 },
             })
         )
@@ -250,13 +242,11 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-provider", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=`,
                 },
             })
         )
@@ -279,15 +269,13 @@ describe("connectedAction", () => {
             getAccountsByUserId: getAccountsByUserIdMock,
         })
 
-        const csrfToken = await createCSRF(jose)
-
         const encodedTokens = await jose.encodeJWT(oauthTokens as unknown as Record<string, unknown>)
 
         const response = await GET(
             new Request("https://example.com/auth/providers/oauth-profile", {
                 headers: {
-                    "X-CSRF-Token": csrfToken,
-                    Cookie: `__Host-aura-auth.csrf_token=${csrfToken}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedTokens}`,
+                    "X-CSRF-Token": CSRF_TOKEN,
+                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=valid-token-hash; __Secure-aura-auth.access_token.oauth-provider=${encodedTokens}`,
                 },
             })
         )
