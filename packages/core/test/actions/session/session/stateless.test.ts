@@ -1,6 +1,5 @@
 import { describe, test, expect, vi } from "vitest"
 import { VERSION } from "@/version.ts"
-import { createAuth } from "@/createAuth.ts"
 import { createPKCE } from "@/exports/crypto.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
 import { GET, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
@@ -28,10 +27,6 @@ describe("sessionAction", () => {
     })
 
     test("valid sessionToken cookie with correct version", async () => {
-        const {
-            handlers: { GET },
-        } = createAuth({})
-
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
@@ -47,10 +42,6 @@ describe("sessionAction", () => {
     })
 
     test("valid sessionToken cookie in insecure connection", async () => {
-        const {
-            handlers: { GET },
-        } = createAuth({})
-
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
@@ -70,10 +61,6 @@ describe("sessionAction", () => {
             exp: Math.floor(Date.now() / 1000) - 3600,
             ...sessionPayload,
         }) // expired 1 hour ago
-
-        const {
-            handlers: { GET },
-        } = createAuth({})
 
         const request = await GET(
             new Request("https://example.com/auth/session", {
@@ -103,10 +90,6 @@ describe("sessionAction", () => {
     })
 
     test("invalid access from http", async () => {
-        const {
-            handlers: { GET },
-        } = createAuth({})
-
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
@@ -122,10 +105,6 @@ describe("sessionAction", () => {
     })
 
     test("invalid access from https", async () => {
-        const {
-            handlers: { GET },
-        } = createAuth({})
-
         const request = await GET(
             new Request("https://example.com/auth/session", {
                 headers: {
