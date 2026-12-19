@@ -1,7 +1,8 @@
 import { HeadersBuilder } from "@aura-stack/router"
+import { AuraAuthError } from "@/exports/shared.ts"
 import { secureApiHeaders } from "@/shared/http/headers.ts"
 import { revokeProviderToken } from "@/shared/oauth2/revoke-token.ts"
-import { getCookie, getExpiredCookie } from "@/shared/http/cookie.ts"
+import { getExpiredCookie, getOptionalCookie } from "@/shared/http/cookie.ts"
 import type { InternalContextForStateless, SessionStrategy } from "@/@types/internal.ts"
 
 export const revokeToken = (ctx: InternalContextForStateless): SessionStrategy["revokeToken"] => {
@@ -9,7 +10,10 @@ export const revokeToken = (ctx: InternalContextForStateless): SessionStrategy["
 
     return async ({ oauthId, provider, disconnect, headers, cookieStore }) => {
         const cookieName = `${cookieStore.accessToken.name}.${oauthId}`
-        const cookie = getCookie(headers, cookieName)
+        const cookie = getOptionalCookie(headers, cookieName)
+        if (!cookie) {
+            throw new AuraAuthError({ code: "PROVIDER_TOKENS_NOT_FOUND" })
+        }
 
         if (!disconnect) {
             const decodedToken = await jose.manager.verifyToken(cookie)

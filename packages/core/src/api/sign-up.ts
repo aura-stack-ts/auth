@@ -64,7 +64,7 @@ export const signUp = async <Payload extends Record<string, unknown> = Record<st
         const outHeaders = getAuraAuthHeaders(error, headers)
         return toAPIResponse<SignUpAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             headers: outHeaders,
             redirect: false,
             redirectURL: null,

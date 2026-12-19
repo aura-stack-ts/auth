@@ -89,6 +89,10 @@ describe("verifyEmailAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_VERIFICATION_TOKEN",
+                message: "The email verification link is invalid or has expired. Please request a new verification email.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalled()
@@ -122,6 +126,10 @@ describe("verifyEmailAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_VERIFICATION_TOKEN",
+                message: "The email verification link is invalid or has expired. Please request a new verification email.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalled()
@@ -155,6 +163,10 @@ describe("verifyEmailAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_VERIFICATION_TOKEN",
+                message: "The email verification link is invalid or has expired. Please request a new verification email.",
+            },
         })
 
         expect(getTokenByHashMock).toHaveBeenCalled()

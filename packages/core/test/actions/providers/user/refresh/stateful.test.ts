@@ -97,6 +97,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -146,7 +150,7 @@ describe("refreshUserInfo action", () => {
             new Request("https://example.com/auth/providers/oauth-provider/user/refresh", {
                 method: "POST",
                 headers: {
-                    Cookie: `__Host-aura-auth.csrf_token=${CSRF_TOKEN}; __Secure-aura-auth.session_token=${sessionToken}`,
+                    Cookie: `__Host-aura-auth.csrf_token=invalid-csrf-token; __Secure-aura-auth.session_token=${sessionToken}`,
                     "X-CSRF-Token": "invalid-token",
                 },
             })
@@ -154,6 +158,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -208,6 +216,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -387,6 +399,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -454,6 +470,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -521,6 +541,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_NOT_FOUND",
+                message: "The session token is not found. There is no active session.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -588,6 +612,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_ACCESS_TOKEN_RETRIEVING_REFRESH_USER_INFO",
+                message: "Failed to sync profile data. Your active session access token is missing or invalid.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -784,6 +812,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_ACCESS_TOKEN_RETRIEVING_REFRESH_USER_INFO",
+                message: "Failed to sync profile data. Your active session access token is missing or invalid.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()

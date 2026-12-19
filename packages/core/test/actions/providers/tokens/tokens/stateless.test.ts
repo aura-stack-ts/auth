@@ -30,6 +30,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
     })
 
@@ -43,6 +47,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
+            },
         })
     })
 
@@ -59,6 +67,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
+            },
         })
     })
 
@@ -75,6 +87,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
+            },
         })
     })
 
@@ -120,6 +136,11 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "OAUTH_INVALID_REFRESH_TOKEN_CONFIG",
+                message:
+                    "Internal library configuration error. Token refresh operations are not enabled or configured for this identity provider.",
+            },
         })
     })
 
@@ -254,6 +275,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "OAUTH_INVALID_REFRESH_TOKEN_RESPONSE",
+                message: "Your secure session renewal failed. Please sign in again to continue.",
+            },
         })
     })
 
@@ -279,6 +304,10 @@ describe("tokensAction", async () => {
         expect(await response.json()).toEqual({
             success: false,
             tokens: null,
+            error: {
+                code: "PROVIDER_TOKENS_ERROR",
+                message: "Failed to get provider tokens",
+            },
         })
     })
 

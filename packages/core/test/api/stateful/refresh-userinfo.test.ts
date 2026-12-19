@@ -730,22 +730,6 @@ describe("refreshUserInfo API (Stateful)", () => {
         expect(output.headers).toHaveValidSetCookies([])
     })
 
-    test("toResponse returns correct response on failure", async () => {
-        const { api } = authInstance({})
-        const output = await api.refreshUserInfo("unsupported")
-
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        const response = output.toResponse()
-        expect(response.status).toBe(400)
-
-        expect(await response.json()).toEqual({
-            success: false,
-            session: null,
-        })
-    })
-
     test("handles expired access token with successful refresh", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 

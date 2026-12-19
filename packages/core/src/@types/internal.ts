@@ -56,6 +56,7 @@ import type {
     TrustedOrigins,
     TrustedProxyHeadersSource,
 } from "@/@types/config.ts"
+import type { AuraErrorCode } from "@/shared/errors/catalog.ts"
 
 /**
  * Runtime context passed into auth actions and API handlers: OAuth map, cookies, JWT, session strategy, trusted origins, etc.
@@ -186,7 +187,7 @@ export type AuthResponse<Body = unknown> = Prettify<
  * - Failure branch includes `error` metadata and `toResponse()` for framework adapters.
  * - Both branches expose `headers` so callers can forward cookies and auth-related headers.
  */
-export type AuthActionAPIReturn<Body extends object, ErrorCodes = any> =
+export type AuthActionAPIReturn<Body extends object, ErrorCodes = AuraErrorCode> =
     | (Extract<Body, { success: true }> & { headers: Headers; toResponse: () => AuthResponse<Exclude<Body, { success: false }>> })
     | (Extract<Body, { success: false }> & {
           success: false
@@ -199,6 +200,16 @@ export type AuthActionAPIReturn<Body extends object, ErrorCodes = any> =
 // #region Client
 
 export type InternalAuthClient = ReturnType<typeof createClient>
+
+export type ClientActionReturn<Body extends object, ErrorCodes = AuraErrorCode> =
+    | Extract<Body, { success: true }>
+    | (Extract<Body, { success: false }> & {
+          success: false
+          error: {
+              code: ErrorCodes
+              message: string
+          }
+      })
 
 // #region Config
 export type InternalCookieStoreConfig = Record<CookieName, { name: string; attributes: CookieStrategyAttributes }>

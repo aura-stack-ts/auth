@@ -106,6 +106,10 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "AUTH_CREDENTIALS_INVALID",
+                message: "The user's session couldn't be established with the provided credentials.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()
@@ -161,6 +165,11 @@ describe("signInCredentials action", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SCHEMA_PARSER_FAILED",
+                message:
+                    "An internal schema parsing error occurred. Please verify your schema configuration and validation adapter setup.",
+            },
         })
 
         expect(spyParse).toHaveBeenCalledWith({

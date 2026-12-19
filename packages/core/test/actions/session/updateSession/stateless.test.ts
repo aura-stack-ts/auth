@@ -23,6 +23,10 @@ describe("updateSession action", () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
     })
 
@@ -43,6 +47,10 @@ describe("updateSession action", () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_TOKEN_MISSING",
+                message: "The CSRF token is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -64,6 +72,10 @@ describe("updateSession action", () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_TOKEN_INVALID",
+                message: "Invalid CSRF token. Please refresh and try again.",
+            },
         })
     })
 
@@ -166,6 +178,10 @@ describe("updateSession action", () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                message: "The CSRF header is missing. Please refresh and try again.",
+            },
         })
     })
 

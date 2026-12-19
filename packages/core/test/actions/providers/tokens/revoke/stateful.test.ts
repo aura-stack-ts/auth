@@ -61,7 +61,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(401)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
 
         expect(getSessionByTokenMock).not.toHaveBeenCalled()
         expect(getOAuthAccountMock).not.toHaveBeenCalled()
@@ -90,7 +96,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(403)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "CSRF_TOKEN_MISSING",
+                message: "The CSRF token is missing. Please refresh and try again.",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalled()
         expect(getOAuthAccountMock).not.toHaveBeenCalled()
@@ -120,7 +132,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(403)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "CSRF_TOKEN_INVALID",
+                message: "Invalid CSRF token. Please refresh and try again.",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalledOnce()
         expect(getOAuthAccountMock).not.toHaveBeenCalled()
@@ -150,7 +168,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(400)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
 
         const tokenHash = await createHash("valid-token-hash")
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
@@ -188,7 +212,13 @@ describe("Revoke Action", () => {
             })
         )
         expect(response.status).toBe(400)
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
         expect(getOAuthAccountMock).not.toHaveBeenCalled()
@@ -322,7 +352,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
         expect(getOAuthAccountMock).toHaveBeenCalledWith("account-123")
@@ -360,7 +396,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_RESPONSE",
+                message: "Failed to communicate token revocation down to the identity provider.",
+            },
+        })
 
         const tokenHash = await createHash("valid-token-hash")
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
@@ -399,7 +441,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_RESPONSE",
+                message: "Failed to communicate token revocation down to the identity provider.",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
@@ -433,7 +481,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "OAUTH_INVALID_REVOKE_TOKEN_RESPONSE",
+                message: "Failed to communicate token revocation down to the identity provider.",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
         expect(getAccountsByUserIdMock).toHaveBeenCalledWith("user-123")
@@ -469,7 +523,13 @@ describe("Revoke Action", () => {
             })
         )
 
-        expect(await response.json()).toEqual({ success: false })
+        expect(await response.json()).toEqual({
+            success: false,
+            error: {
+                code: "UNKNOWN_REVOKE_TOKEN_ERROR",
+                message: "Failed to revoke token for the OAuth provider",
+            },
+        })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
         expect(getOAuthAccountMock).not.toHaveBeenCalled()

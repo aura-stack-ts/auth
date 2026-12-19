@@ -11,7 +11,14 @@ describe("sessionAction", () => {
     test("sessionToken cookie not found", async () => {
         const request = await GET(new Request("https://example.com/auth/session"))
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
+        })
     })
 
     test("invalid sessionToken cookie", async () => {
@@ -23,7 +30,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_INVALID",
+                message: "The session is not valid. Its signature or decryption parameters failed.",
+            },
+        })
     })
 
     test("valid sessionToken cookie with correct version", async () => {
@@ -70,7 +84,14 @@ describe("sessionAction", () => {
             })
         )
         expect(request.status).toBe(401)
-        expect(await request.json()).toEqual({ success: false, session: null })
+        expect(await request.json()).toEqual({
+            success: false,
+            session: null,
+            error: {
+                code: "SESSION_EXPIRED",
+                message: "Your session has expired. Please sign in again.",
+            },
+        })
         expect(getSetCookie(request.headers, "__Secure-aura-auth.session_token")).toBe("")
     })
 
@@ -101,6 +122,10 @@ describe("sessionAction", () => {
         expect(await request.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
     })
 
@@ -116,6 +141,10 @@ describe("sessionAction", () => {
         expect(await request.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
     })
 

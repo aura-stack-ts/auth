@@ -44,7 +44,7 @@ export const resetPassword = async (context: FunctionAPIContext<ResetPasswordAPI
         const outHeaders = getAuraAuthHeaders(error, headers)
         return toAPIResponse<ResetPasswordAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

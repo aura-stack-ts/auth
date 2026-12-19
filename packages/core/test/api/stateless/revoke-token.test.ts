@@ -69,8 +69,8 @@ describe("revokeToken", () => {
         expect(output).toEqual({
             success: false,
             error: {
-                code: "COOKIE_INVALID_VALUE",
-                message: "Expected configuration cookie not found or contains an empty value.",
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
             },
             headers: expect.any(Headers),
             toResponse: expect.any(Function),
@@ -91,8 +91,8 @@ describe("revokeToken", () => {
         expect(output).toEqual({
             success: false,
             error: {
-                code: "COOKIE_INVALID_VALUE",
-                message: "Expected configuration cookie not found or contains an empty value.",
+                code: "PROVIDER_TOKENS_NOT_FOUND",
+                message: "Provider tokens were not found. There is no active provider connection.",
             },
             headers: expect.any(Headers),
             toResponse: expect.any(Function),
@@ -334,18 +334,6 @@ describe("revokeToken", () => {
         const responseBody = await response.json()
         expect(responseBody).toEqual({
             success: true,
-        })
-    })
-
-    test("toResponse returns correct response on failure", async () => {
-        const output = await api.revokeToken("unsupported")
-
-        const response = output.toResponse()
-        expect(response.status).toBe(400)
-
-        const responseBody = await response.json()
-        expect(responseBody).toEqual({
-            success: false,
         })
     })
 

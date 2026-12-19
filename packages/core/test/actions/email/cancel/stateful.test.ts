@@ -127,6 +127,10 @@ describe("cancelEmailChangeAction", async () => {
                 success: false,
                 redirect: false,
                 redirectURL: null,
+                error: {
+                    code: "CSRF_DOUBLE_SUBMIT_FAILED",
+                    message: "The CSRF header is missing. Please refresh and try again.",
+                },
             })
 
             expect(getTokensByUserIdMock).not.toHaveBeenCalled()

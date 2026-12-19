@@ -21,6 +21,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_MISSING",
+                message: "The session is missing. Please sign in again.",
+            },
         })
     })
 
@@ -36,6 +40,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "CSRF_TOKEN_MISSING",
+                message: "The CSRF token is missing. Please refresh and try again.",
+            },
         })
     })
 
@@ -52,6 +60,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "CSRF_TOKEN_INVALID",
+                message: "Invalid CSRF token. Please refresh and try again.",
+            },
         })
     })
 
@@ -68,6 +80,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_ACCESS_TOKEN_RETRIEVING_REFRESH_USER_INFO",
+                message: "Failed to sync profile data. Your active session access token is missing or invalid.",
+            },
         })
     })
 
@@ -140,6 +156,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "UNKNOWN_OAUTH_USER_INFO_ERROR",
+                message: "Failed to communicate clean state down to the user configuration data provider.",
+            },
         })
     })
 
@@ -165,6 +185,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_OAUTH_USER_INFO_RESPONSE",
+                message: "The resource userInfo target server returned an error code response.",
+            },
         })
     })
 
@@ -194,6 +218,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_OAUTH_USER_INFO_RES_FORMAT",
+                message: "The returned user info profile structure payload is corrupted or unexpected.",
+            },
         })
     })
 
@@ -222,6 +250,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "UNKNOWN_OAUTH_USER_INFO_ERROR",
+                message: "Failed to communicate clean state down to the user configuration data provider.",
+            },
         })
     })
 
@@ -247,6 +279,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_ACCESS_TOKEN_RETRIEVING_REFRESH_USER_INFO",
+                message: "Failed to sync profile data. Your active session access token is missing or invalid.",
+            },
         })
     })
 
@@ -327,6 +363,11 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "OAUTH_INVALID_CONTENT_TYPE",
+                message:
+                    "The identity provider returned an unreadable response format. Please try again or check the provider status.",
+            },
         })
     })
 
@@ -346,6 +387,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "SESSION_INVALID",
+                message: "The session is not valid. Its signature or decryption parameters failed.",
+            },
         })
     })
 
@@ -404,6 +449,10 @@ describe("refreshUserInfo action", () => {
         expect(await response.json()).toEqual({
             success: false,
             session: null,
+            error: {
+                code: "INVALID_ACCESS_TOKEN_RETRIEVING_REFRESH_USER_INFO",
+                message: "Failed to sync profile data. Your active session access token is missing or invalid.",
+            },
         })
     })
 

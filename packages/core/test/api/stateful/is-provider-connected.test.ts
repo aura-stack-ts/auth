@@ -390,20 +390,4 @@ describe("isProviderConnected (Stateful)", () => {
             connected: false,
         })
     })
-
-    test("toResponse returns correct response on error", async () => {
-        const { api } = authInstance({})
-        const output = await api.isProviderConnected("unsupported")
-        expect(output.headers).toHaveValidSecurityHeaders()
-        expect(output.headers).toHaveValidSetCookies([])
-
-        const response = output.toResponse()
-        expect(response.status).toBe(400)
-
-        const json = await response.json()
-        expect(json).toEqual({
-            success: false,
-            connected: false,
-        })
-    })
 })

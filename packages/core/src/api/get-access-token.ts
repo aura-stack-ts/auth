@@ -13,7 +13,7 @@ export const getAccessToken = async (
     return toAPIResponse<AccessTokenAPIReturn>({
         success,
         headers,
-        silent: { ...error },
+        ...error,
         accessToken: success ? tokens.accessToken : null,
         status,
     })

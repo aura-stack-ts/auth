@@ -52,7 +52,7 @@ export const changePassword = async (context: FunctionAPIContext<ChangePasswordA
 
         return toAPIResponse<ChangePasswordAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

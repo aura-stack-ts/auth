@@ -56,7 +56,7 @@ export const sendMagicLink = async (
          */
         return toAPIResponse<SendMagicLinkAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

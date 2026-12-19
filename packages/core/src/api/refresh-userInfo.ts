@@ -86,7 +86,7 @@ export const refreshUserInfo = async <DefaultUser extends User = User>(
         return toAPIResponse<RefreshUserInfoAPIReturn<DefaultUser>>({
             success: false,
             headers,
-            silent: { error: errors },
+            error: errors,
             session: null,
             status: statusCode,
         })

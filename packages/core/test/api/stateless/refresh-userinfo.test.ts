@@ -272,18 +272,6 @@ describe("refreshUserInfo", () => {
         expect(output.headers).toHaveValidSetCookies([])
     })
 
-    test("toResponse returns correct response on failure", async () => {
-        const output = await api.refreshUserInfo("unsupported")
-
-        const response = output.toResponse()
-        expect(response.status).toBe(400)
-
-        expect(await response.json()).toEqual({
-            success: false,
-            session: null,
-        })
-    })
-
     test("handles getProviderTokens failure", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 

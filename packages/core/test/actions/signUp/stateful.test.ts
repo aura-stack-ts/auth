@@ -128,6 +128,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "EMAIL_ALREADY_REGISTERED",
+                message: "This email address is already registered. Please sign in or use a different email.",
+            },
         })
 
         expect(spyParse).toHaveBeenCalledWith({
@@ -179,6 +183,10 @@ describe("signUp API", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "USER_CREATION_FAILED",
+                message: "Failed to create user account with the provided metadata payload.",
+            },
         })
 
         expect(spyParse).not.toHaveBeenCalled()

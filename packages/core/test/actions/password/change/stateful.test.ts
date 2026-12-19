@@ -97,6 +97,10 @@ describe("changePasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "NO_CREDENTIALS_ACCOUNT_FOUND",
+                message: "No credential account found for the user. Please contact support.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)
@@ -146,6 +150,10 @@ describe("changePasswordAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_CURRENT_PASSWORD",
+                message: "The current password is incorrect. Please try again.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(tokenHash)

@@ -46,7 +46,7 @@ export const getProviderTokens = async (
         return toAPIResponse<GetProviderTokensAPIReturn>({
             success: false,
             tokens: null,
-            silent: { error: errors },
+            error: errors,
             headers,
             status: statusCode,
         })

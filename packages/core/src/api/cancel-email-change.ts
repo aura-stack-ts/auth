@@ -67,7 +67,7 @@ export const cancelEmailChange = async (
         return toAPIResponse<CancelEmailChangeAPIReturn>({
             success: false,
             status: statusCode,
-            silent: { error: errors },
+            error: errors,
             headers: outHeaders,
             redirect: false,
             redirectURL: null,

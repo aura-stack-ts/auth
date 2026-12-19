@@ -1082,6 +1082,14 @@ export const ERROR_CATALOG = {
         message: "The account is inactive and cannot be used for authentication.",
         userMessage: "This account is inactive. Please contact support.",
     },
+    // #region OAuth Provider Tokens
+    PROVIDER_TOKENS_NOT_FOUND: {
+        type: "AUTH_FLOW",
+        statusCode: 401,
+        name: "ProviderTokenError",
+        message: "Failed to resolve provider tokens from the request context.",
+        userMessage: "Provider tokens were not found. There is no active provider connection.",
+    },
 } satisfies Record<string, CatalogEntry>
 
 export type AuraErrorCode = keyof typeof ERROR_CATALOG

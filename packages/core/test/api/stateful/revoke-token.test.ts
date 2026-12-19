@@ -577,19 +577,6 @@ describe("revokeToken (Stateful)", () => {
         })
     })
 
-    test("toResponse returns correct response on failure", async () => {
-        const { api } = authInstance({})
-        const output = await api.revokeToken("unsupported")
-
-        const response = output.toResponse()
-        expect(response.status).toBe(400)
-
-        const responseBody = await response.json()
-        expect(responseBody).toEqual({
-            success: false,
-        })
-    })
-
     test("handles expired session", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
 

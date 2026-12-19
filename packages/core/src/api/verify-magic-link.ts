@@ -54,7 +54,7 @@ export const verifyMagicLink = async (
         const outHeaders = getAuraAuthHeaders(error, headers)
         return toAPIResponse<VerifyMagicLinkAPIReturn>({
             success: false,
-            silent: { error: errors },
+            error: errors,
             redirect: false,
             redirectURL: null,
             headers: outHeaders,

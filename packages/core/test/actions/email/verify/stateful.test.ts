@@ -134,6 +134,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -182,6 +186,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -230,6 +238,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
@@ -278,6 +290,10 @@ describe("verifyEmailChangeAction", async () => {
             success: false,
             redirect: false,
             redirectURL: null,
+            error: {
+                code: "INVALID_EMAIL_CHANGE_TOKEN",
+                message: "Invalid or expired email change token.",
+            },
         })
 
         expect(getSessionByTokenMock).toHaveBeenCalledWith(await createHash("valid-token"))
