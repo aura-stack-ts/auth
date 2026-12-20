@@ -18,17 +18,16 @@ export const revokeToken = (ctx: InternalContextForStateless): SessionStrategy["
         if (!disconnect) {
             const decodedToken = await jose.manager.verifyToken(cookie)
             const tokens = await identity.schemaRegistry.parseOAuthTokens(decodedToken)
-
-            logger?.log("OAUTH_ACCOUNT_MISSING", {
+            logger?.log("OAUTH_TOKEN_REVOKE_INITIATED", {
                 structuredData: { provider: oauthId, hasAccessToken: !!tokens.accessToken },
             })
 
             await revokeProviderToken(provider, tokens.accessToken)
+            logger?.log("OAUTH_TOKEN_REVOKED", { structuredData: { operation: "revokeToken", provider: oauthId } })
         }
         const builder = new HeadersBuilder(secureApiHeaders)
             .setCookie(cookieName, "", getExpiredCookie(cookieStore.accessToken.attributes))
             .toHeaders()
-        logger?.log("OAUTH_TOKEN_REVOKED", { structuredData: { operation: "revokeToken", provider: oauthId } })
         return { headers: builder }
     }
 }

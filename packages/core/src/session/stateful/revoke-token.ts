@@ -8,13 +8,6 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
     const { logger, session } = ctx
 
     return async ({ oauthId, provider, disconnect, rawSession }) => {
-        logger?.log("OAUTH_ACCOUNT_MISSING", {
-            structuredData: {
-                provider: oauthId,
-                operation: "revokeToken",
-                disconnect,
-            },
-        })
         const sessionByToken = rawSession as SessionWithUserEntity
 
         const isExpired = Date.now() > sessionByToken.expiresAt.getTime()
@@ -37,7 +30,7 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
         }
 
         if (!disconnect) {
-            logger?.log("OAUTH_ACCOUNT_MISSING", {
+            logger?.log("OAUTH_TOKEN_REVOKE_INITIATED", {
                 structuredData: { provider: oauthId, hasAccessToken: !!oauthAccount.accessToken },
             })
             await revokeProviderToken(provider, oauthAccount.accessToken)
@@ -48,7 +41,7 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
         logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
             structuredData: {
                 provider: oauthId,
-                account_unlinked: disconnect,
+                account_unlinked: true,
             },
         })
 

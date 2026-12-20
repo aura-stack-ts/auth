@@ -5,12 +5,6 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
     const { logger, session } = ctx
 
     return async ({ oauthId, rawSession }) => {
-        logger?.log("OAUTH_ACCOUNT_MISSING", {
-            structuredData: {
-                provider: oauthId,
-                operation: "isProviderConnected",
-            },
-        })
         const sessionByToken = rawSession as SessionWithUserEntity
 
         const isExpired = Date.now() > sessionByToken.expiresAt.getTime()

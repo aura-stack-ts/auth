@@ -11,6 +11,7 @@ export const createLogEntry = <T extends keyof typeof LOG_MESSAGES>(
     const message = LOG_MESSAGES[key]
     return {
         ...message,
+        msgId: key,
         timestamp: new Date().toISOString(),
         hostname: "aura-auth",
         ...overrides,

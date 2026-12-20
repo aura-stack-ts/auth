@@ -46,7 +46,7 @@ export const createAccessToken = async (
     const extraHeaders = typeof accessToken === "string" ? undefined : accessToken.headers
 
     try {
-        logger?.log("OAUTH_ACCOUNT_MISSING", {
+        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
             structuredData: {
                 has_client_id: Boolean(clientId),
                 redirect_uri: redirectURI,
