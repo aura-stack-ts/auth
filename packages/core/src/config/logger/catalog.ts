@@ -39,10 +39,10 @@ export const LOG_MESSAGES = {
         msgId: "INVALID_OAUTH_CONFIGURATION",
         message: "The OAuth provider configuration is invalid or incomplete",
     },
-    OAUTH_ACCESS_TOKEN_REQUEST_INITIATED: {
+    OAUTH_ACCOUNT_MISSING: {
         facility: 10,
         severity: "debug",
-        msgId: "OAUTH_ACCESS_TOKEN_REQUEST_INITIATED",
+        msgId: "OAUTH_ACCOUNT_MISSING",
         message: "Starting OAuth access token request to the provider",
     },
     INVALID_OAUTH_ACCESS_TOKEN_RESPONSE: {
@@ -57,10 +57,10 @@ export const LOG_MESSAGES = {
         msgId: "OAUTH_ACCESS_TOKEN_ERROR",
         message: "OAuth access token endpoint returned an error response",
     },
-    OAUTH_ACCESS_TOKEN_SUCCESS: {
+    OAUTH_ACCESS_TOKEN_RESOLVED: {
         facility: 10,
         severity: "info",
-        msgId: "OAUTH_ACCESS_TOKEN_SUCCESS",
+        msgId: "OAUTH_ACCESS_TOKEN_RESOLVED",
         message: "Successfully retrieved OAuth access token from the provider",
     },
     OAUTH_ACCESS_TOKEN_REQUEST_FAILED: {
@@ -281,12 +281,6 @@ export const LOG_MESSAGES = {
         msgId: "IDENTITY_VALIDATION_DISABLED",
         message: "Identity validation is disabled. User data will not be validated against a schema.",
     },
-    IDENTITY_VALIDATION_FAILED: {
-        facility: 4,
-        severity: "error",
-        msgId: "IDENTITY_VALIDATION_FAILED",
-        message: "User identity validation against the schema failed",
-    },
     CREDENTIALS_SIGN_IN_SUCCESS: {
         facility: 4,
         severity: "info",
@@ -335,23 +329,11 @@ export const LOG_MESSAGES = {
         msgId: "OIDC_PROVIDER_RESOLVED",
         message: "OIDC provider configuration resolved successfully",
     },
-    STATEFUL_GET_SESSION_START: {
+    SESSION_GET_START: {
         facility: 4,
         severity: "debug",
-        msgId: "STATEFUL_GET_SESSION_START",
+        msgId: "SESSION_GET_START",
         message: "Starting stateful session retrieval process",
-    },
-    STATEFUL_SESSION_TOKEN_EXTRACTED: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_SESSION_TOKEN_EXTRACTED",
-        message: "Session token extracted from request cookies",
-    },
-    STATEFUL_SESSION_TOKEN_MISSING: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATEFUL_SESSION_TOKEN_MISSING",
-        message: "Session token is missing from request cookies",
     },
     STATEFUL_SESSION_DB_LOOKUP: {
         facility: 4,
@@ -413,22 +395,16 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_GET_SESSION_ERROR",
         message: "Error occurred during stateful session retrieval",
     },
-    STATEFUL_CREATE_SESSION_START: {
+    SESSION_CREATE_START: {
         facility: 4,
         severity: "debug",
-        msgId: "STATEFUL_CREATE_SESSION_START",
+        msgId: "SESSION_CREATE_START",
         message: "Starting stateful session creation process",
     },
-    STATEFUL_PAYLOAD_VALIDATION: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_PAYLOAD_VALIDATION",
-        message: "Validating session payload against identity schema",
-    },
-    STATEFUL_CREATE_SESSION_ERROR: {
+    SESSION_CREATE_ERROR: {
         facility: 4,
         severity: "error",
-        msgId: "STATEFUL_CREATE_SESSION_ERROR",
+        msgId: "SESSION_CREATE_ERROR",
         message: "Error occurred during stateful session creation",
     },
     STATEFUL_TOKEN_GENERATED: {
@@ -449,10 +425,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_SESSION_EXPIRATION_SET",
         message: "Set session expiration time",
     },
-    STATEFUL_CREATE_SESSION_SUCCESS: {
+    SESSION_CREATE_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_CREATE_SESSION_SUCCESS",
+        msgId: "SESSION_CREATE_SUCCESS",
         message: "Stateful session created successfully",
     },
     STATEFUL_REFRESH_TOKEN_MISSING: {
@@ -503,10 +479,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_SESSION_EXPIRATION_UPDATE",
         message: "Updating session expiration time",
     },
-    STATEFUL_REFRESH_SESSION_SUCCESS: {
+    SESSION_REFRESH_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_REFRESH_SESSION_SUCCESS",
+        msgId: "SESSION_REFRESH_SUCCESS",
         message: "Stateful session refreshed successfully",
     },
     STATEFUL_REFRESH_SESSION_ERROR: {
@@ -521,16 +497,16 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_REVOKE_SESSION_START",
         message: "Starting stateful session revocation",
     },
-    STATEFUL_REVOKE_SESSION_ERROR: {
+    SESSION_REVOKE_ERROR: {
         facility: 4,
         severity: "error",
-        msgId: "STATEFUL_REVOKE_SESSION_ERROR",
+        msgId: "SESSION_REVOKE_ERROR",
         message: "Error occurred during stateful session revocation",
     },
-    STATEFUL_REVOKE_SESSION_SUCCESS: {
+    SESSION_REVOKE_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_REVOKE_SESSION_SUCCESS",
+        msgId: "SESSION_REVOKE_SUCCESS",
         message: "Stateful session revoked successfully",
     },
     STATEFUL_DESTROY_SESSION_START: {
@@ -563,10 +539,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_DESTROY_SESSION_ERROR",
         message: "Error occurred during stateful session destruction",
     },
-    STATEFUL_DESTROY_SESSION_SUCCESS: {
+    SESSION_DESTROY_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_DESTROY_SESSION_SUCCESS",
+        msgId: "SESSION_DESTROY_SUCCESS",
         message: "Stateful session destroyed successfully",
     },
     STATEFUL_SESSION_UPDATE_PAYLOAD: {
@@ -587,10 +563,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_UPDATED_USER_VALIDATED",
         message: "Updated user data validated against schema",
     },
-    STATEFUL_USER_UPDATED_IN_DB: {
+    USER_UPDATED_IN_DB: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_USER_UPDATED_IN_DB",
+        msgId: "USER_UPDATED_IN_DB",
         message: "User updated in database with new fields",
     },
     STATEFUL_USER_NOT_FOUND_CREATING: {
@@ -599,10 +575,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_USER_NOT_FOUND_CREATING",
         message: "User not found, creating new user",
     },
-    STATEFUL_USER_CREATED: {
+    USER_CREATED: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_USER_CREATED",
+        msgId: "USER_CREATED",
         message: "User created in database",
     },
     STATEFUL_USER_FOUND_UPDATING: {
@@ -611,76 +587,16 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_USER_FOUND_UPDATING",
         message: "User found, updating existing user",
     },
-    STATEFUL_USER_UPDATED: {
+    USER_UPDATED: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_USER_UPDATED",
+        msgId: "USER_UPDATED",
         message: "User updated in database",
     },
-    STATEFUL_GET_PROVIDER_TOKENS_START: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_START",
-        message: "Starting stateful getProviderTokens process",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_NO_SESSION: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_NO_SESSION",
-        message: "No session token found during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_SESSION_INVALID: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_SESSION_INVALID",
-        message: "Session invalid or has no user during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_SESSION_FOUND: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_SESSION_FOUND",
-        message: "Session found and validated during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_NOT_FOUND: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_NOT_FOUND",
-        message: "OAuth account not found during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_FOUND: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_FOUND",
-        message: "OAuth account found during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_TOKENS_EXTRACTED: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_TOKENS_EXTRACTED",
-        message: "OAuth tokens extracted from database",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_PROVIDER_NOT_FOUND: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_PROVIDER_NOT_FOUND",
-        message: "OAuth provider not configured during getProviderTokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_REFRESH_CHECK: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_REFRESH_CHECK",
-        message: "Checking if OAuth tokens need refresh",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_REFRESHING: {
+    PROVIDER_TOKENS_REFRESH_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_REFRESHING",
-        message: "Refreshing OAuth tokens",
-    },
-    STATEFUL_GET_PROVIDER_TOKENS_REFRESH_SUCCESS: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_REFRESH_SUCCESS",
+        msgId: "PROVIDER_TOKENS_REFRESH_SUCCESS",
         message: "OAuth tokens refreshed successfully",
     },
     STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_UPDATED: {
@@ -695,10 +611,10 @@ export const LOG_MESSAGES = {
         msgId: "STATEFUL_GET_PROVIDER_TOKENS_REFRESH_ERROR",
         message: "Error occurred during OAuth token refresh",
     },
-    STATEFUL_GET_PROVIDER_TOKENS_SUCCESS: {
+    PROVIDER_TOKENS_GET_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_GET_PROVIDER_TOKENS_SUCCESS",
+        msgId: "PROVIDER_TOKENS_GET_SUCCESS",
         message: "Stateful getProviderTokens completed successfully",
     },
     STATEFUL_GET_PROVIDER_TOKENS_ERROR: {
@@ -706,78 +622,6 @@ export const LOG_MESSAGES = {
         severity: "error",
         msgId: "STATEFUL_GET_PROVIDER_TOKENS_ERROR",
         message: "Error occurred during stateful getProviderTokens",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_START: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_START",
-        message: "Starting stateless getProviderTokens process",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_PROVIDER_NOT_FOUND: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_PROVIDER_NOT_FOUND",
-        message: "OAuth provider not configured during stateless getProviderTokens",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_NO_COOKIE: {
-        facility: 4,
-        severity: "warning",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_NO_COOKIE",
-        message: "No access token cookie found during stateless getProviderTokens",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_COOKIE_FOUND: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_COOKIE_FOUND",
-        message: "Access token cookie found during stateless getProviderTokens",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_TOKENS_DECODED: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_TOKENS_DECODED",
-        message: "OAuth tokens decoded from cookie",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_REFRESH_CHECK: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_REFRESH_CHECK",
-        message: "Checking if OAuth tokens need refresh (stateless)",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_REFRESHING: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_REFRESHING",
-        message: "Refreshing OAuth tokens (stateless)",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_REFRESH_SUCCESS: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_REFRESH_SUCCESS",
-        message: "OAuth tokens refreshed successfully (stateless)",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_COOKIE_UPDATED: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_COOKIE_UPDATED",
-        message: "Access token cookie updated with refreshed tokens",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_REFRESH_ERROR: {
-        facility: 4,
-        severity: "error",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_REFRESH_ERROR",
-        message: "Error occurred during OAuth token refresh (stateless)",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_SUCCESS: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_SUCCESS",
-        message: "Stateless getProviderTokens completed successfully",
-    },
-    STATELESS_GET_PROVIDER_TOKENS_ERROR: {
-        facility: 4,
-        severity: "error",
-        msgId: "STATELESS_GET_PROVIDER_TOKENS_ERROR",
-        message: "Error occurred during stateless getProviderTokens",
     },
     OAUTH_UNLINKED_ACCOUNT_ERROR: {
         facility: 4,
@@ -791,35 +635,17 @@ export const LOG_MESSAGES = {
         msgId: "OAUTH_ACCOUNT_USER_MISMATCH",
         message: "OAuth account does not belong to the authenticated user",
     },
-    STATELESS_REVOKE_SESSION_NOOP: {
-        facility: 4,
-        severity: "info",
-        msgId: "STATELESS_REVOKE_SESSION_NOOP",
-        message: "Stateless session revocation is a no-op (no server-side state to revoke)",
-    },
     SIGN_UP_ERROR: {
         facility: 4,
         severity: "error",
         msgId: "SIGN_UP_ERROR",
         message: "Error occurred during user sign-up process",
     },
-    STATEFUL_SIGN_IN_CREDENTIALS_START: {
-        facility: 4,
-        severity: "debug",
-        msgId: "STATEFUL_SIGN_IN_CREDENTIALS_START",
-        message: "Starting stateful sign-in with credentials",
-    },
-    STATEFUL_SIGN_IN_CREDENTIALS_SUCCESS: {
+    SIGN_IN_CREDENTIALS_SUCCESS: {
         facility: 4,
         severity: "info",
-        msgId: "STATEFUL_SIGN_IN_CREDENTIALS_SUCCESS",
+        msgId: "SIGN_IN_CREDENTIALS_SUCCESS",
         message: "Stateful sign-in with credentials completed successfully",
-    },
-    STATEFUL_SESSION_RENEWAL_FAILED: {
-        facility: 4,
-        severity: "error",
-        msgId: "STATEFUL_SESSION_RENEWAL_FAILED",
-        message: "Error occurred during stateful session renewal",
     },
     ACCESS_TOKEN_ERROR: {
         facility: 4,
@@ -1042,5 +868,11 @@ export const LOG_MESSAGES = {
         severity: "debug",
         msgId: "CSRF_TOKEN_VALIDATION",
         message: "Starting CSRF token validation",
+    },
+    OAUTH_TOKEN_REVOKED: {
+        facility: 4,
+        severity: "info",
+        msgId: "OAUTH_TOKEN_REVOKED",
+        message: "OAuth token revoked successfully.",
     },
 } as const

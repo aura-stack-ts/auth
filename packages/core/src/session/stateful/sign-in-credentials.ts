@@ -9,29 +9,11 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ payload, request, cookieStore }) => {
-        logger?.log("STATEFUL_SIGN_IN_CREDENTIALS_START", {
-            structuredData: {
-                strategy: "stateful",
-                operation: "signInCredentials",
-            },
-        })
-
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED", {
-                structuredData: {
-                    identity_validation_disabled: true,
-                },
-            })
+            logger?.log("IDENTITY_VALIDATION_DISABLED")
         }
 
         const validatedPayload = ctx.identity.skipValidation ? payload : await ctx.identity.schemaRegistry.parse(payload)
-        logger?.log("STATEFUL_PAYLOAD_VALIDATION", {
-            structuredData: {
-                validation_skipped: ctx.identity.skipValidation || false,
-                has_email: Boolean(validatedPayload?.email) || false,
-            },
-        })
-
         const { sub } = validatedPayload
 
         const user = await session.config.adapter.getUserById(sub)
@@ -41,29 +23,10 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
         assertUserStatus(user, { headers: ctx.cookies.manager.clear(cookieStore) })
 
         const device = await createDevice(user.id, request)
-
         const sessionToken = createSecretValue(64)
-        logger?.log("STATEFUL_TOKEN_GENERATED", {
-            structuredData: {
-                token_length: sessionToken.length,
-            },
-        })
-
         const tokenHash = await createHash(sessionToken)
-        logger?.log("STATEFUL_TOKEN_HASHED", {
-            structuredData: {
-                hash_length: tokenHash.length,
-            },
-        })
 
         const expiresAt = new Date(Date.now() + 60 * 60 * 24 * 15 * 1000)
-        logger?.log("STATEFUL_SESSION_EXPIRATION_SET", {
-            structuredData: {
-                expires_at: expiresAt?.toISOString(),
-                max_age_days: 15,
-            },
-        })
-
         const dbSession = await session.config.adapter.createSession({
             id: createSecretValue(32),
             userId: user.id,
@@ -75,14 +38,13 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
             expiresAt,
         })
 
-        logger?.log("STATEFUL_SIGN_IN_CREDENTIALS_SUCCESS", {
+        logger?.log("SIGN_IN_CREDENTIALS_SUCCESS", {
             structuredData: {
                 session_id: dbSession.id,
                 user_id: dbSession.userId,
                 status: dbSession.status,
             },
         })
-
         return sessionToken
     }
 }

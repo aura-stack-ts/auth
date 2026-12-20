@@ -5,7 +5,7 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
     const { logger, session } = ctx
 
     return async ({ oauthId, rawSession }) => {
-        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+        logger?.log("OAUTH_ACCOUNT_MISSING", {
             structuredData: {
                 provider: oauthId,
                 operation: "isProviderConnected",
@@ -26,18 +26,11 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
             return false
         }
 
-        logger?.log("AUTH_SESSION_VALID", {
-            structuredData: {
-                user_id: sessionByToken.userId,
-                session_id: sessionByToken.id,
-            },
-        })
-
         const accounts = await session.config.adapter.getAccountsByUserId(sessionByToken.userId)
         const account = accounts.find((acc) => acc.provider === oauthId)
 
         if (!account) {
-            logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+            logger?.log("OAUTH_ACCOUNT_MISSING", {
                 structuredData: {
                     provider: oauthId,
                     reason: "account_not_found_for_user",
@@ -47,13 +40,12 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
         }
 
         const isConnected = account.status === "active"
-        logger?.log("OAUTH_ACCESS_TOKEN_SUCCESS", {
+        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
             structuredData: {
                 provider: oauthId,
                 connected: isConnected,
             },
         })
-
         return isConnected
     }
 }

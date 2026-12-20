@@ -7,11 +7,7 @@ export const createSession = <DefaultUser extends User>(
     const { logger, identity } = ctx
     return async ({ session }) => {
         if (identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED", {
-                structuredData: {
-                    identity_validation_disabled: true,
-                },
-            })
+            logger?.log("IDENTITY_VALIDATION_DISABLED")
         }
         const payload = identity.skipValidation ? session : await identity.schemaRegistry.parse(session)
         return ctx.jose.manager.createToken(payload as unknown as DefaultUser)

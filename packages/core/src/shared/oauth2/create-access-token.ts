@@ -46,7 +46,7 @@ export const createAccessToken = async (
     const extraHeaders = typeof accessToken === "string" ? undefined : accessToken.headers
 
     try {
-        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+        logger?.log("OAUTH_ACCOUNT_MISSING", {
             structuredData: {
                 has_client_id: Boolean(clientId),
                 redirect_uri: redirectURI,
@@ -84,7 +84,7 @@ export const createAccessToken = async (
             throw new AuraAuthError({ code: "INVALID_OAUTH_ACCESS_TOKEN_RES_FORMAT" })
         }
 
-        logger?.log("OAUTH_ACCESS_TOKEN_SUCCESS")
+        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED")
         return token.data
     } catch (error) {
         if (isAuraAuthError(error)) {

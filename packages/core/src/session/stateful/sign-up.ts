@@ -11,7 +11,7 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ payload, request }): Promise<string> => {
-        logger?.log("STATEFUL_CREATE_SESSION_START", {
+        logger?.log("SESSION_CREATE_START", {
             structuredData: {
                 strategy: "stateful",
                 operation: "signUp",
@@ -19,25 +19,11 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
         })
 
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED", {
-                structuredData: {
-                    identity_validation_disabled: true,
-                },
-            })
+            logger?.log("IDENTITY_VALIDATION_DISABLED")
         }
 
-        /**
-         * @todo fix wrong logic from identity.schema (User schema) and signUp.schema (SignUpPayload schema)
-         */
         const { password } = payload
         const validatedPayload = ctx.identity.skipValidation ? payload : await ctx.identity.schemaRegistry.parse(payload)
-        logger?.log("STATEFUL_PAYLOAD_VALIDATION", {
-            structuredData: {
-                validation_skipped: ctx.identity.skipValidation || false,
-                has_email: Boolean(validatedPayload.email) || false,
-            },
-        })
-
         const { sub: _sub, email: rawEmail, name, image, ...attributes } = validatedPayload
         const email = typeof rawEmail === "string" ? rawEmail.trim().toLowerCase() : rawEmail
 
@@ -59,8 +45,9 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
             emailVerifiedAt: null,
             deletedAt: null,
         })
-        logger?.log("STATEFUL_USER_CREATED", {
+        logger?.log("USER_CREATED", {
             structuredData: {
+                operation: "signUp",
                 user_id: user.id,
                 has_email: Boolean(user.email),
             },
@@ -88,26 +75,8 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
 
         const device = await createDevice(user.id, request)
         const sessionToken = createSecretValue(64)
-        logger?.log("STATEFUL_TOKEN_GENERATED", {
-            structuredData: {
-                token_length: sessionToken.length,
-            },
-        })
-
         const tokenHash = await createHash(sessionToken)
-        logger?.log("STATEFUL_TOKEN_HASHED", {
-            structuredData: {
-                hash_length: tokenHash.length,
-            },
-        })
-
         const expiresAt = new Date(Date.now() + 60 * 60 * 24 * 15 * 1000)
-        logger?.log("STATEFUL_SESSION_EXPIRATION_SET", {
-            structuredData: {
-                expires_at: expiresAt?.toISOString(),
-                max_age_days: 15,
-            },
-        })
 
         const dbSession = await session.config.adapter.createSession({
             id: createSecretValue(32),
@@ -120,8 +89,9 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
             expiresAt,
         })
 
-        logger?.log("STATEFUL_CREATE_SESSION_SUCCESS", {
+        logger?.log("SESSION_CREATE_SUCCESS", {
             structuredData: {
+                operation: "signUp",
                 session_id: dbSession.id,
                 user_id: dbSession.userId,
                 status: dbSession.status,

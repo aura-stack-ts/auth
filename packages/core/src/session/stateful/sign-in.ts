@@ -15,17 +15,7 @@ export const signIn = (ctx: InternalContextForStateful): SessionStrategy["signIn
         const redirectToValue = await createRedirectTo(request, redirectTo, ctx)
 
         const isOIDC = isOIDCProvider(provider)
-        logger?.log("SIGN_IN_PROVIDER_TYPE_DETECTED", {
-            structuredData: { oauth_provider: oauthId, oidc: isOIDC },
-        })
-
         const resolvedProvider = isOIDC ? await resolveOpenIDProvider(provider) : provider
-
-        if (isOIDC) {
-            logger?.log("OIDC_PROVIDER_RESOLVED", {
-                structuredData: { oauth_provider: oauthId, oidc: isOIDC },
-            })
-        }
 
         let authorization: string
         let state: string
