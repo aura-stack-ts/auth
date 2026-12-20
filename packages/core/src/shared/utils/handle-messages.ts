@@ -1,6 +1,6 @@
 import { AuraAuthError, isAuraAuthError } from "@/shared/errors/aura-error.ts"
 import type { InternalLogger } from "@/@types/internal.ts"
-import type { LOG_MESSAGES } from "@/config/logger/catalog.ts"
+import type { LOG_MESSAGES } from "@/shared/logger/catalog.ts"
 
 export const handleApiError = (error: unknown, defaultCode: string, defaultMessage: string, defaultStatus = 400) => {
     let code = defaultCode
