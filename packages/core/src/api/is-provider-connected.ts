@@ -31,7 +31,7 @@ export const isProviderConnected = async (
             rawSession,
         })
 
-        context.ctx.logger?.log("OAUTH_ACCESS_TOKEN_SUCCESS", {
+        context.ctx.logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
             structuredData: { provider: oauthId, connected },
         })
 

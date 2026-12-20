@@ -45,21 +45,14 @@ export const updateSession = <DefaultUser extends User>(
                 Object.entries(verifiedPayload).filter(([field]) => field !== "sub" && Object.hasOwn(sessionPayload, field))
             )
             await sessionConfig.config.adapter.updateUser(sessionByToken.userId, userUpdateFields as any)
-            logger?.log("STATEFUL_USER_UPDATED_IN_DB", {
+            logger?.log("USER_UPDATED_IN_DB", {
                 structuredData: {
+                    operation: "updateSession",
                     user_id: sessionByToken.userId,
                     fields_updated: Object.keys(userUpdateFields).join(","),
                 },
             })
         }
-
-        logger?.log("STATEFUL_SESSION_EXPIRATION_UPDATE", {
-            structuredData: {
-                session_id: sessionByToken.id,
-                old_expires_at: sessionByToken.expiresAt.toISOString(),
-                new_expires_at: expiresAt.toISOString(),
-            },
-        })
 
         await sessionConfig.config.adapter.updateSession(sessionByToken.id, {
             expiresAt,
@@ -72,8 +65,9 @@ export const updateSession = <DefaultUser extends User>(
             expires: expiresAt.toISOString(),
         }
 
-        logger?.log("STATEFUL_REFRESH_SESSION_SUCCESS", {
+        logger?.log("SESSION_REFRESH_SUCCESS", {
             structuredData: {
+                operation: "updateSession",
                 session_id: sessionByToken.id,
                 user_id: sessionByToken.userId,
                 expires_at: expiresAt.toISOString(),

@@ -8,35 +8,21 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ session, request }) => {
-        logger?.log("STATEFUL_CREATE_SESSION_START", {
+        logger?.log("SESSION_CREATE_START", {
             structuredData: {
-                strategy: "stateful",
-                operation: "createSession",
                 user_id: session.sub,
             },
         })
 
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED", {
-                structuredData: {
-                    identity_validation_disabled: true,
-                },
-            })
+            logger?.log("IDENTITY_VALIDATION_DISABLED")
         }
 
         const payload = ctx.identity.skipValidation ? session : await ctx.identity.schemaRegistry.parse(session)
-        logger?.log("STATEFUL_PAYLOAD_VALIDATION", {
-            structuredData: {
-                validation_skipped: ctx.identity.skipValidation || false,
-                user_id: payload.sub || "",
-                has_email: Boolean(payload.email) || false,
-            },
-        })
 
         if (!payload.sub) {
-            logger?.log("STATEFUL_CREATE_SESSION_ERROR", {
+            logger?.log("SESSION_CREATE_ERROR", {
                 structuredData: {
-                    error: "missing_user_id",
                     reason: "payload.sub is required",
                 },
             })
@@ -44,38 +30,14 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
         }
 
         const sessionToken = createSecretValue(64)
-        logger?.log("STATEFUL_TOKEN_GENERATED", {
-            structuredData: {
-                token_length: sessionToken.length,
-            },
-        })
-
         const tokenHash = await createHash(sessionToken)
-        logger?.log("STATEFUL_TOKEN_HASHED", {
-            structuredData: {
-                hash_length: tokenHash.length,
-            },
-        })
 
         const expiresAt = new Date(Date.now() + (sessionConfig?.config.maxAge || 60 * 60 * 24 * 15) * 1000)
-        logger?.log("STATEFUL_SESSION_EXPIRATION_SET", {
-            structuredData: {
-                expires_at: expiresAt?.toISOString(),
-                max_age_days: 15,
-            },
-        })
-
         const cryptoId = createSecretValue(32)
         const { sub: userId, email, image, name, ...attributes } = payload
 
         let user = await sessionConfig.config.adapter.getUserById(userId as string)
         if (!user) {
-            logger?.log("STATEFUL_USER_NOT_FOUND_CREATING", {
-                structuredData: {
-                    user_id: userId,
-                    reason: "user_not_found_creating_new",
-                },
-            })
             user = await sessionConfig.config.adapter.createUser({
                 id: userId as string,
                 name,
@@ -83,26 +45,20 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 image,
                 attributes,
             })
-            logger?.log("STATEFUL_USER_CREATED", {
+            logger?.log("USER_CREATED", {
                 structuredData: {
                     user_id: user.id,
                     has_email: Boolean(user.email),
                 },
             })
         } else {
-            logger?.log("STATEFUL_USER_FOUND_UPDATING", {
-                structuredData: {
-                    user_id: userId,
-                    reason: "user_exists_updating",
-                },
-            })
             user = await sessionConfig.config.adapter.updateUser(userId as string, {
                 name,
                 email,
                 image,
                 attributes,
             })
-            logger?.log("STATEFUL_USER_UPDATED", {
+            logger?.log("USER_UPDATED", {
                 structuredData: {
                     user_id: user.id,
                     has_email: Boolean(user.email),
@@ -111,7 +67,6 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
         }
 
         const device = await createDevice(userId as string, request)
-
         const dbSession = await sessionConfig.config.adapter.createSession({
             id: cryptoId,
             userId: userId as string,
@@ -123,7 +78,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
             expiresAt,
         })
 
-        logger?.log("STATEFUL_CREATE_SESSION_SUCCESS", {
+        logger?.log("SESSION_CREATE_SUCCESS", {
             structuredData: {
                 session_id: dbSession.id,
                 user_id: dbSession.userId,
@@ -131,7 +86,6 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 expires_at: dbSession?.expiresAt?.toISOString(),
             },
         })
-
         return sessionToken
     }
 }

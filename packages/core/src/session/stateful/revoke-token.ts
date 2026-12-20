@@ -8,13 +8,6 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
     const { logger, session } = ctx
 
     return async ({ oauthId, provider, disconnect, rawSession }) => {
-        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
-            structuredData: {
-                provider: oauthId,
-                operation: "revokeToken",
-                disconnect,
-            },
-        })
         const sessionByToken = rawSession as SessionWithUserEntity
 
         const isExpired = Date.now() > sessionByToken.expiresAt.getTime()
@@ -24,13 +17,6 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
             }
             throw new AuraAuthError({ code: "SESSION_NOT_FOUND" })
         }
-
-        logger?.log("AUTH_SESSION_VALID", {
-            structuredData: {
-                user_id: sessionByToken.userId,
-                session_id: sessionByToken.id,
-            },
-        })
 
         const accounts = await session.config.adapter.getAccountsByUserId(sessionByToken.userId)
         const account = accounts.find((account) => account.provider === oauthId)
@@ -44,20 +30,15 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
         }
 
         if (!disconnect) {
-            logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+            logger?.log("OAUTH_TOKEN_REVOKE_INITIATED", {
                 structuredData: { provider: oauthId, hasAccessToken: !!oauthAccount.accessToken },
             })
-
             await revokeProviderToken(provider, oauthAccount.accessToken)
-
-            logger?.log("OAUTH_ACCESS_TOKEN_SUCCESS", {
-                structuredData: { provider: oauthId },
-            })
         }
 
         await session.config.adapter.updateAccountStatus(oauthAccount.accountId, "unlinked")
 
-        logger?.log("OAUTH_ACCESS_TOKEN_SUCCESS", {
+        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
             structuredData: {
                 provider: oauthId,
                 account_unlinked: true,

@@ -12,15 +12,9 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
 
     return async ({ oauthId, provider, rawSession, cookieStore }) => {
         const headers = new Headers(secureApiHeaders)
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_START", {
-            structuredData: {
-                strategy: "stateful",
-                operation: "getProviderTokens",
-                oauth_id: oauthId,
-            },
-        })
         const sessionByToken = rawSession as SessionWithUserEntity
         const isExpired = Date.now() > sessionByToken.expiresAt.getTime()
+
         if (sessionByToken.status !== "active" || isExpired) {
             if (isExpired) {
                 await session.config.adapter.revokeSession(sessionByToken.id, "user_logout")
@@ -33,26 +27,12 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
             })
         }
 
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_SESSION_FOUND", {
-            structuredData: {
-                user_id: sessionByToken.userId,
-                session_id: sessionByToken.id,
-            },
-        })
-
         const accounts = await session.config.adapter.getAccountsByUserId(sessionByToken.userId)
         const getAccount = accounts.find((account) => account.provider === oauthId && account.status === "active")
         const oauthAccount = getAccount ? await session.config.adapter.getOAuthAccount(getAccount?.id ?? "") : null
         if (!oauthAccount) {
             throw new AuraAuthError({ code: "OAUTH_ACCOUNT_NOT_FOUND" })
         }
-
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_FOUND", {
-            structuredData: {
-                oauth_id: oauthId,
-                account_id: oauthAccount.accountId,
-            },
-        })
 
         const tokens = {
             accessToken: oauthAccount.accessToken,
@@ -67,36 +47,12 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
             issuedAt: Math.floor(oauthAccount.updatedAt.getTime() / 1000),
         }
 
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_TOKENS_EXTRACTED", {
-            structuredData: {
-                has_access_token: Boolean(tokens.accessToken),
-                has_refresh_token: Boolean(tokens.refreshToken),
-                expires_at: tokens.expiresAt,
-            },
-        })
-
         const refreshWindow = provider.refreshWindow ?? 300
         const needsRefresh = shouldRefresh(tokens as any, refreshWindow)
 
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_REFRESH_CHECK", {
-            structuredData: {
-                needs_refresh: needsRefresh,
-                refresh_window: refreshWindow,
-                expires_at: tokens.expiresAt,
-            },
-        })
-
         if (needsRefresh) {
-            logger?.log("STATEFUL_GET_PROVIDER_TOKENS_REFRESHING", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    reason: "token_expired_or_in_refresh_window",
-                },
-            })
-
             const refreshedTokens = await refreshProviderToken(tokens as any, provider)
-
-            logger?.log("STATEFUL_GET_PROVIDER_TOKENS_REFRESH_SUCCESS", {
+            logger?.log("PROVIDER_TOKENS_REFRESH_SUCCESS", {
                 structuredData: {
                     oauth_id: oauthId,
                     new_expires_at: refreshedTokens.expiresAt,
@@ -116,22 +72,15 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
                     : null,
             })
 
-            logger?.log("STATEFUL_GET_PROVIDER_TOKENS_OAUTH_ACCOUNT_UPDATED", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    account_id: oauthAccount.accountId,
-                },
-            })
-
             return { tokens: refreshedTokens, headers }
         }
 
-        logger?.log("STATEFUL_GET_PROVIDER_TOKENS_SUCCESS", {
+        logger?.log("PROVIDER_TOKENS_GET_SUCCESS", {
             structuredData: {
                 oauth_id: oauthId,
+                refreshed: Boolean(needsRefresh),
             },
         })
-
         return { tokens: tokens, headers }
     }
 }

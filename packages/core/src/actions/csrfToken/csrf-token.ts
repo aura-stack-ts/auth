@@ -21,7 +21,6 @@ export const csrfTokenAction = createEndpoint(
         } = ctx
         const store = getCookieStore({ ctx: ctx.context, request })
         const token = getOptionalCookie(request, store.csrfToken.name)
-        logger?.log("CSRF_TOKEN_REQUESTED", { structuredData: { has_token: Boolean(token) } })
         const csrfToken = await createCSRF(jose.instance, token)
         logger?.log("CSRF_TOKEN_ISSUED", { structuredData: { issued: Boolean(csrfToken) } })
 

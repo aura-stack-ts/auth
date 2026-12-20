@@ -1,5 +1,5 @@
 import { getEnv, getEnvBoolean } from "@/shared/utils/get-env.ts"
-import { LOG_MESSAGES } from "@/config/logger/catalog.ts"
+import { LOG_MESSAGES } from "@/shared/logger/catalog.ts"
 import type { Identities, SchemaTypes } from "@/identity/index.ts"
 import type { AuthConfig, Logger, LogLevel, SyslogOptions } from "@/@types/index.ts"
 import type { InternalLogger } from "@/@types/internal.ts"
@@ -11,6 +11,7 @@ export const createLogEntry = <T extends keyof typeof LOG_MESSAGES>(
     const message = LOG_MESSAGES[key]
     return {
         ...message,
+        msgId: key,
         timestamp: new Date().toISOString(),
         hostname: "aura-auth",
         ...overrides,

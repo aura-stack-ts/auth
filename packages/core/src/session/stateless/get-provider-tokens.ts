@@ -10,14 +10,6 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
     const { logger, identity, jose } = ctx
 
     return async ({ oauthId, provider, headers, cookieStore }) => {
-        logger?.log("STATELESS_GET_PROVIDER_TOKENS_START", {
-            structuredData: {
-                strategy: "stateless",
-                operation: "getProviderTokens",
-                oauth_id: oauthId,
-            },
-        })
-
         const cookieName = `${cookieStore.accessToken.name}.${oauthId}`
         const cookie = getOptionalCookie(headers, cookieName)
         if (!cookie) {
@@ -26,39 +18,12 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
 
         const decodedToken = await jose.manager.verifyToken(cookie)
         const tokens = await identity.schemaRegistry.parseOAuthTokens(decodedToken)
-
-        logger?.log("STATELESS_GET_PROVIDER_TOKENS_TOKENS_DECODED", {
-            structuredData: {
-                oauth_id: oauthId,
-                has_access_token: Boolean(tokens.accessToken),
-                has_refresh_token: Boolean(tokens.refreshToken),
-                expires_at: tokens.expiresAt,
-            },
-        })
-
         const refreshWindow = provider.refreshWindow ?? 300
         const needsRefresh = shouldRefresh(tokens, refreshWindow)
 
-        logger?.log("STATELESS_GET_PROVIDER_TOKENS_REFRESH_CHECK", {
-            structuredData: {
-                oauth_id: oauthId,
-                needs_refresh: needsRefresh,
-                refresh_window: refreshWindow,
-                expires_at: tokens.expiresAt,
-            },
-        })
-
         if (needsRefresh) {
-            logger?.log("STATELESS_GET_PROVIDER_TOKENS_REFRESHING", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    reason: "token_expired_or_in_refresh_window",
-                },
-            })
-
             const refreshedTokens = await refreshProviderToken(tokens, provider!)
-
-            logger?.log("STATELESS_GET_PROVIDER_TOKENS_REFRESH_SUCCESS", {
+            logger?.log("PROVIDER_TOKENS_REFRESH_SUCCESS", {
                 structuredData: {
                     oauth_id: oauthId,
                     new_expires_at: refreshedTokens.expiresAt,
@@ -70,26 +35,19 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
                 .setCookie(cookieName, encodedTokens, cookieStore.accessToken.attributes)
                 .toHeaders()
 
-            logger?.log("STATELESS_GET_PROVIDER_TOKENS_COOKIE_UPDATED", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    cookie_name: cookieName,
-                },
-            })
-
             return {
                 tokens: refreshedTokens,
                 headers: builder,
             }
         }
 
-        logger?.log("STATELESS_GET_PROVIDER_TOKENS_SUCCESS", {
+        logger?.log("PROVIDER_TOKENS_GET_SUCCESS", {
             structuredData: {
                 oauth_id: oauthId,
                 tokens_returned: true,
+                refresh: needsRefresh,
             },
         })
-
         return {
             tokens,
             headers: new Headers(secureApiHeaders),

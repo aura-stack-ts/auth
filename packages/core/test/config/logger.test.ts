@@ -1,5 +1,5 @@
 import { describe, expect, vi, test } from "vitest"
-import { createProxyLogger } from "@/config/logger/create-logger.ts"
+import { createProxyLogger } from "@/shared/logger/create-logger.ts"
 import type { Logger } from "@/@types/index.ts"
 
 describe("createProxyLogger", () => {
