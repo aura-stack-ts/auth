@@ -17,7 +17,7 @@ export const sendVerificationEmail = async (
     }
     const headers = new Headers(secureApiHeaders)
     try {
-        logger?.log("SEND_VERIFICATION_EMAIL_INITIATED")
+        logger("SEND_VERIFICATION_EMAIL_INITIATED")
         const { request, rateLimit, origin } = await createValidation(context)
             .buildRequest("/sendVerificationEmail")
             .verifyRateLimit("sendVerificationEmail")

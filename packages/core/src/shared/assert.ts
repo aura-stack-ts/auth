@@ -28,6 +28,10 @@ export const isFalsy = (value: unknown): boolean => {
     return value === false || value === 0 || value === "" || isNullOrUndefined(value) || Number.isNaN(value)
 }
 
+export const isTrue = (value: unknown): boolean => {
+    return value === true
+}
+
 export const isRequest = (value: unknown): value is Request => {
     return typeof Request !== "undefined" && value instanceof Request
 }
@@ -185,12 +189,12 @@ export const isCustomUserInfoFunction = (
     )
 }
 
-export const assertContentTypeResponse = (response: Response, logger?: InternalLogger | undefined) => {
+export const assertContentTypeResponse = (response: Response, logger: InternalLogger) => {
     const contentType = response.headers.get("Content-Type")
     const mediaType = contentType?.split(";")[0]?.trim().toLowerCase()
     if (mediaType !== "application/json") {
-        logger?.log("OAUTH_INVALID_CONTENT_TYPE", {
-            structuredData: { content_type: contentType! },
+        logger("OAUTH_INVALID_CONTENT_TYPE", {
+            content_type: contentType!,
         })
         throw new AuraAuthError({ code: "OAUTH_INVALID_CONTENT_TYPE" })
     }

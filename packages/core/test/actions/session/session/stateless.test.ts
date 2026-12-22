@@ -4,6 +4,7 @@ import { createPKCE } from "@/exports/crypto.ts"
 import { sessionPayload } from "@test/setup/presets.ts"
 import { GET, jose, SESSION_TOKEN } from "@test/setup/auth.ts"
 import { setCookie, getSetCookie, createCookieStore } from "@/shared/http/cookie.ts"
+import type { InternalLogger } from "@/@types/internal.ts"
 
 describe("sessionAction", () => {
     const { encodeJWT } = jose
@@ -152,7 +153,7 @@ describe("sessionAction", () => {
         const mockFetch = vi.fn()
         vi.stubGlobal("fetch", mockFetch)
 
-        const cookies = createCookieStore(true)
+        const cookies = createCookieStore(true, (() => {}) as unknown as InternalLogger)
 
         const accessTokenMock = {
             access_token: "access_123",

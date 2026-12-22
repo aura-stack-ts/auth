@@ -3,6 +3,7 @@ import { oauthCustomService } from "@test/setup/presets.ts"
 import { VERSION } from "@/version.ts"
 import type { OAuthProviderConfig, OAuthProviderCredentials } from "@/@types/index.ts"
 import { getUserInfo } from "@/shared/oauth2/get-user-info.ts"
+import type { InternalLogger } from "@/@types/internal.ts"
 
 describe("getUserInfo", () => {
     test("get user info", async () => {
@@ -24,9 +25,13 @@ describe("getUserInfo", () => {
             }))
         )
 
-        const response = await getUserInfo(oauthCustomService, {
-            access_token: "access_token_123",
-        })
+        const response = await getUserInfo(
+            oauthCustomService,
+            {
+                access_token: "access_token_123",
+            },
+            (() => {}) as unknown as InternalLogger
+        )
 
         expect(fetch).toHaveBeenCalledWith("https://example.com/oauth/userinfo", {
             method: "GET",
@@ -72,9 +77,13 @@ describe("getUserInfo", () => {
             },
         }
 
-        const response = await getUserInfo(oauthConfig as OAuthProviderCredentials, {
-            access_token: "access_token_123",
-        })
+        const response = await getUserInfo(
+            oauthConfig as OAuthProviderCredentials,
+            {
+                access_token: "access_token_123",
+            },
+            (() => {}) as unknown as InternalLogger
+        )
 
         expect(fetch).toHaveBeenCalledWith("https://example.com/oauth/userinfo", {
             method: "GET",
@@ -120,9 +129,13 @@ describe("getUserInfo", () => {
         }
 
         await expect(
-            getUserInfo(oauthConfig as OAuthProviderCredentials, {
-                access_token: "access_token_123",
-            })
+            getUserInfo(
+                oauthConfig as OAuthProviderCredentials,
+                {
+                    access_token: "access_token_123",
+                },
+                (() => {}) as unknown as InternalLogger
+            )
         ).rejects.toThrow(
             /An unclassified system runtime breakdown occurred while trying to process data records down inside the developer's user profile normalization routine/
         )
@@ -153,9 +166,13 @@ describe("getUserInfo", () => {
         )
 
         await expect(
-            getUserInfo(oauthCustomService, {
-                access_token: "invalid_access_token",
-            })
+            getUserInfo(
+                oauthCustomService,
+                {
+                    access_token: "invalid_access_token",
+                },
+                (() => {}) as unknown as InternalLogger
+            )
         ).rejects.toThrow(
             /The downstream endpoint fetch request to the provider user profile storage API returned an invalid response code status./
         )
@@ -180,9 +197,13 @@ describe("getUserInfo", () => {
         )
 
         await expect(
-            getUserInfo(oauthCustomService, {
-                access_token: "access_token",
-            })
+            getUserInfo(
+                oauthCustomService,
+                {
+                    access_token: "access_token",
+                },
+                (() => {}) as unknown as InternalLogger
+            )
         ).rejects.toThrow(
             /An unmapped connection trap exploded during asynchronous background operations inside the default profile fetch pipeline routines./
         )
@@ -229,9 +250,13 @@ describe("getUserInfo", () => {
             },
         }
 
-        const profile = await getUserInfo(oauthConfig, {
-            access_token: "access_token",
-        })
+        const profile = await getUserInfo(
+            oauthConfig,
+            {
+                access_token: "access_token",
+            },
+            (() => {}) as unknown as InternalLogger
+        )
 
         expect(mockFetch).toHaveBeenCalledWith("https://example.com/oauth/userinfo", {
             method: "GET",
@@ -261,9 +286,13 @@ describe("getUserInfo", () => {
         }
 
         await expect(
-            getUserInfo(oauthConfig, {
-                access_token: "access_token",
-            })
+            getUserInfo(
+                oauthConfig,
+                {
+                    access_token: "access_token",
+                },
+                (() => {}) as unknown as InternalLogger
+            )
         ).rejects.toThrow(
             /An unclassified system runtime breakdown occurred while trying to process data records down inside the developer's user profile normalization routine/
         )

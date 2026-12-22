@@ -59,8 +59,9 @@ export const refreshUserInfo = async <DefaultUser extends User = User>(
             context.ctx.logger
         )
 
-        context.ctx.logger?.log("OAUTH_USERINFO_SUCCESS", {
-            structuredData: { provider: oauth, userId: userInfo.sub },
+        context.ctx?.logger?.("OAUTH_USERINFO_SUCCESS", {
+            provider: oauth,
+            userId: userInfo.sub,
         })
 
         const { session, headers } = await context.ctx.session.strategy.refreshUserInfo({

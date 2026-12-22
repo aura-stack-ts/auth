@@ -25,19 +25,17 @@ export const createAccessToken = async (
     redirectURI: string,
     code: string,
     codeVerifier: string,
-    logger?: InternalLogger
+    logger: InternalLogger
 ): Promise<OAuthAccessTokenResponseType & { id_token?: string }> => {
     const { accessToken, clientId, clientSecret } = oauthConfig
     if (!clientId || !clientSecret || !redirectURI || !code || !codeVerifier || !accessToken) {
-        logger?.log("INVALID_OAUTH_CONFIGURATION", {
-            structuredData: {
-                has_client_id: Boolean(clientId),
-                has_client_secret: Boolean(clientSecret),
-                has_access_token: Boolean(accessToken),
-                has_redirect_uri: Boolean(redirectURI),
-                has_code: Boolean(code),
-                has_code_verifier: Boolean(codeVerifier),
-            },
+        logger("INVALID_OAUTH_CONFIGURATION", {
+            has_client_id: Boolean(clientId),
+            has_client_secret: Boolean(clientSecret),
+            has_access_token: Boolean(accessToken),
+            has_redirect_uri: Boolean(redirectURI),
+            has_code: Boolean(code),
+            has_code_verifier: Boolean(codeVerifier),
         })
         throw new AuraAuthError({ code: "INVALID_OAUTH_PROVIDER_URL_CONFIG" })
     }
@@ -46,12 +44,10 @@ export const createAccessToken = async (
     const extraHeaders = typeof accessToken === "string" ? undefined : accessToken.headers
 
     try {
-        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
-            structuredData: {
-                has_client_id: Boolean(clientId),
-                redirect_uri: redirectURI,
-                grant_type: "authorization_code",
-            },
+        logger("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+            has_client_id: Boolean(clientId),
+            redirect_uri: redirectURI,
+            grant_type: "authorization_code",
         })
         const response = await fetchAsync(tokenURL, {
             method: "POST",
@@ -84,7 +80,7 @@ export const createAccessToken = async (
             throw new AuraAuthError({ code: "INVALID_OAUTH_ACCESS_TOKEN_RES_FORMAT" })
         }
 
-        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED")
+        logger("OAUTH_ACCESS_TOKEN_RESOLVED")
         return token.data
     } catch (error) {
         if (isAuraAuthError(error)) {

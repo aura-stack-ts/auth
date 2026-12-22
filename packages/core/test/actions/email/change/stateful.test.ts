@@ -5,13 +5,13 @@ import { accountEntityWithCredentials, credentialAccountEntity, sessionEntityWit
 
 describe("changeEmailAction", async () => {
     test("success changeEmail flow", async () => {
-        const getSessionByTokenMock = vi.fn().mockReturnValue(sessionEntityWithUser)
-        const getAccountsByUserIdMock = vi.fn().mockReturnValue([accountEntityWithCredentials])
-        const getCredentialAccountMock = vi.fn().mockReturnValue(credentialAccountEntity)
-        const getUserByIdMock = vi.fn().mockReturnValue(userEntity)
-        const getUserByEmailMock = vi.fn().mockReturnValue(null)
-        const revokeAllVerificationTokensMock = vi.fn().mockReturnValue(1)
-        const createTokenMock = vi.fn()
+        const getSessionByTokenMock = vi.fn().mockResolvedValue(sessionEntityWithUser)
+        const getAccountsByUserIdMock = vi.fn().mockResolvedValue([accountEntityWithCredentials])
+        const getCredentialAccountMock = vi.fn().mockResolvedValue(credentialAccountEntity)
+        const getUserByIdMock = vi.fn().mockResolvedValue(userEntity)
+        const getUserByEmailMock = vi.fn().mockResolvedValue(null)
+        const revokeAllVerificationTokensMock = vi.fn().mockResolvedValue(1)
+        const createTokenMock = vi.fn().mockResolvedValue(undefined)
         const sendEmailChangeVerificationMock = vi.fn()
 
         const {
@@ -33,18 +33,19 @@ describe("changeEmailAction", async () => {
             }
         )
 
-        const sessionToken = "valid-token"
+        const sessionToken = "valid-session-token"
         const sessionTokenHash = await createHash(sessionToken)
 
-        const confirmToken = "valid-token"
+        const confirmToken = "valid-confirm-token"
         const confirmTokenHash = await createHash(confirmToken)
 
         const cancelToken = "valid-cancel-token"
         const cancelTokenHash = await createHash(cancelToken)
 
-        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue")
-            .mockReturnValueOnce(confirmToken)
-            .mockReturnValueOnce(cancelToken)
+        const queue = [confirmToken, cancelToken]
+        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue").mockImplementation((length?: number) =>
+            length === 8 ? "log-id" : queue.shift()!
+        )
 
         const response = await POST(
             new Request("https://example.com/auth/email/change", {
@@ -75,6 +76,7 @@ describe("changeEmailAction", async () => {
         expect(getUserByIdMock).toHaveBeenCalledWith("user-123")
         expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(1, "user-123", "email_change")
         expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(2, "user-123", "email_change_cancel")
+        expect(createTokenMock).toHaveBeenCalledTimes(2)
         expect(createTokenMock).toHaveBeenNthCalledWith(1, {
             userId: "user-123",
             identifier: "john@example.com",

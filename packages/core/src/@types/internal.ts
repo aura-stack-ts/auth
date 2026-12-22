@@ -20,7 +20,7 @@ import type { InferRules } from "@aura-stack/rate-limiter"
 import type { SessionWithUserEntity } from "@/@types/entities.ts"
 import type { createSchemaRegistry } from "@/shared/identity-registry.ts"
 import type { createCookieManager } from "@/session/cookie-manager.ts"
-import type { createLogEntry } from "@/shared/logger/create-logger.ts"
+import type { createLogEntry } from "@/config/get-logger.ts"
 import type { DeepPartial, LiteralUnion, Wrap } from "@/@types/utility.ts"
 import type { FromShapeToObject, Identities, SchemaTypes } from "@/identity/index.ts"
 import type { OAuthAccessTokenResponse, OIDCAccessTokenResponseSchema } from "@/shared/schemas/general.ts"
@@ -48,7 +48,6 @@ import type {
     EmailChangeConfig,
     EmailVerificationConfig,
     JoseInstance,
-    LogLevel,
     MagicLinksConfig,
     PasswordResetConfig,
     RateLimiterConfig,
@@ -72,7 +71,7 @@ export interface RouterGlobalContext<DefaultUser extends User = User, SignUpSche
     basePath: RoutePattern
     trustedProxyHeaders: boolean | TrustedProxyHeadersSource[]
     trustedOrigins?: TrustedOrigins
-    logger?: InternalLogger
+    logger: InternalLogger
     session: InternalSessionConfig<DefaultUser>
     identity: SchemaRegistryContext
     signUp?: SignUpConfig<DefaultUser, SignUpSchema>
@@ -217,10 +216,7 @@ export type InternalCookieStoreConfig = Record<CookieName, { name: string; attri
 /**
  * Normalized internal logger with resolved level and structured log function.
  */
-export interface InternalLogger {
-    level: LogLevel
-    log: typeof createLogEntry
-}
+export type InternalLogger = typeof createLogEntry
 
 /**
  * Identity validation settings used when building session strategy and OAuth profile mapping.

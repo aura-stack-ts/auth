@@ -3,6 +3,7 @@ import { fetchAsync } from "@/shared/http/fetch-async.ts"
 import { assertContentTypeResponse } from "@/shared/assert.ts"
 import { OpenIDMetadataSchema } from "@/shared/schemas/general.ts"
 import type { OpenIDMetadata } from "@/@types/oidc.ts"
+import type { InternalLogger } from "@/@types/internal.ts"
 
 export const DISCOVERY_SUFFIX = "/.well-known/openid-configuration"
 
@@ -15,7 +16,7 @@ export const discoveryMetadata = async (issuer: string): Promise<OpenIDMetadata>
     }).catch((error) => {
         throw new AuraAuthError({ code: "OIDC_DISCOVERY_NETWORK_FAILED", cause: error })
     })
-    assertContentTypeResponse(response)
+    assertContentTypeResponse(response, (() => {}) as unknown as InternalLogger)
     if (!response.ok) {
         throw new AuraAuthError({ code: "OIDC_DISCOVERY_INVALID_RESPONSE" })
     }

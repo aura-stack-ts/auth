@@ -30,9 +30,9 @@ export const isProviderConnected = async (
             headers: getInitialHeaders(context.request, context.headers),
             rawSession,
         })
-
-        context.ctx.logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
-            structuredData: { provider: oauthId, connected },
+        context.ctx?.logger("OAUTH_ACCESS_TOKEN_RESOLVED", {
+            provider: oauthId,
+            connected,
         })
 
         return toAPIResponse<ProviderConnectedAPIReturn>({

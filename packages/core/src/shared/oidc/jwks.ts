@@ -3,6 +3,7 @@ import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { fetchAsync } from "@/shared/http/fetch-async.ts"
 import { assertContentTypeResponse } from "@/shared/assert.ts"
 import { JWKSResponseSchema } from "@/shared/schemas/general.ts"
+import type { InternalLogger } from "@/@types/internal.ts"
 
 interface CachedVerifier {
     verifier: JWTVerifyGetKey
@@ -16,7 +17,7 @@ export const fetchJWKS = async (jwks_uri: string) => {
     const response = await fetchAsync(jwks_uri, {
         headers: { Accept: "application/json" },
     })
-    assertContentTypeResponse(response)
+    assertContentTypeResponse(response, (() => {}) as unknown as InternalLogger)
     if (!response.ok) {
         throw new AuraAuthError({ code: "OIDC_JWKS_INVALID_RESPONSE" })
     }

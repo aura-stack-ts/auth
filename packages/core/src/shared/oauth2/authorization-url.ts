@@ -89,14 +89,12 @@ export const createAuthorizationURL = async (oauth: OAuthProvider, redirectURI: 
 
     const parsed = OAuthAuthorization.safeParse({ ...oauth, redirectURI, state, codeChallenge, codeChallengeMethod: method })
     if (!parsed.success) {
-        ctx?.logger?.log("INVALID_OAUTH_CONFIGURATION", {
-            structuredData: {
-                scope: oauth?.scope ?? "",
-                redirect_uri: redirectURI,
-                has_state: Boolean(state),
-                has_code_challenge: Boolean(codeChallenge),
-                code_challenge_method: method,
-            },
+        ctx?.logger("INVALID_OAUTH_CONFIGURATION", {
+            scope: oauth?.scope ?? "",
+            redirect_uri: redirectURI,
+            has_state: Boolean(state),
+            has_code_challenge: Boolean(codeChallenge),
+            code_challenge_method: method,
         })
         throw new AuraAuthError({ code: "INVALID_OAUTH_PROVIDER_SCHEMA_CONFIG" })
     }

@@ -5,12 +5,12 @@ import type { Identities, SchemaTypes } from "@/identity/index.ts"
 
 export const getPrecomputedCookies = <Identity extends Identities, SignUpSchema extends SchemaTypes>(
     config: AuthConfig<Identity, SignUpSchema> | undefined,
-    logger: InternalLogger | undefined
+    logger: InternalLogger
 ) => {
     const cookiePrefix = config?.cookies?.prefix
     const cookieOverrides = config?.cookies?.overrides ?? {}
-    const secureCookieStore = createCookieStore(true, cookiePrefix, cookieOverrides, logger)
-    const unsecureCookieStore = createCookieStore(false, cookiePrefix, cookieOverrides, logger)
+    const secureCookieStore = createCookieStore(true, logger, cookiePrefix, cookieOverrides)
+    const unsecureCookieStore = createCookieStore(false, logger, cookiePrefix, cookieOverrides)
 
     return {
         trusted: secureCookieStore,

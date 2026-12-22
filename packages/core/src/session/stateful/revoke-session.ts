@@ -9,21 +9,17 @@ export const revokeSession = (ctx: InternalContextForStateful): SessionStrategy[
 
     return async ({ sessionId }) => {
         if (!sessionId) {
-            logger?.log("SESSION_REVOKE_ERROR", {
-                structuredData: {
-                    reason: "missing_session_id",
-                },
+            logger("SESSION_REVOKE_ERROR", {
+                reason: "missing_session_id",
             })
             throw new AuraAuthError({ code: "INVALID_USER_INFO" })
         }
 
         await session.config.adapter.revokeSession(sessionId, "user_logout")
 
-        logger?.log("SESSION_REVOKE_SUCCESS", {
-            structuredData: {
-                session_id: sessionId,
-                reason: "user_logout",
-            },
+        logger("SESSION_REVOKE_SUCCESS", {
+            session_id: sessionId,
+            reason: "user_logout",
         })
     }
 }

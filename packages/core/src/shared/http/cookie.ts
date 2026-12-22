@@ -137,28 +137,28 @@ export const defineSecureCookieOptions = (
     useSecure: boolean,
     attributes: SerializeOptions,
     strategy: "host" | "secure" | "standard",
-    logger?: InternalLogger
+    logger: InternalLogger
 ): SerializeOptions => {
     if (!attributes.httpOnly) {
-        logger?.log("COOKIE_HTTPONLY_DISABLED")
+        logger("COOKIE_HTTPONLY_DISABLED")
     }
     if (attributes.domain === "*") {
         attributes.domain = undefined
-        logger?.log("COOKIE_WILDCARD_DOMAIN")
+        logger("COOKIE_WILDCARD_DOMAIN")
     }
     if (!useSecure) {
         if (attributes.secure) {
-            logger?.log("COOKIE_SECURE_DISABLED")
+            logger("COOKIE_SECURE_DISABLED")
         }
         if (attributes.sameSite == "none") {
             attributes.sameSite = "lax"
-            logger?.log("COOKIE_SAMESITE_NONE_WITHOUT_SECURE")
+            logger("COOKIE_SAMESITE_NONE_WITHOUT_SECURE")
         }
         if (getEnv("NODE_ENV") === "production") {
-            logger?.log("COOKIE_INSECURE_IN_PRODUCTION")
+            logger("COOKIE_INSECURE_IN_PRODUCTION")
         }
         if (strategy === "host") {
-            logger?.log("COOKIE_HOST_STRATEGY_INSECURE")
+            logger("COOKIE_HOST_STRATEGY_INSECURE")
         }
         return {
             ...defaultCookieOptions,
@@ -183,9 +183,9 @@ export const defineSecureCookieOptions = (
  */
 export const createCookieStore = (
     useSecure: boolean,
+    logger: InternalLogger,
     prefix?: string,
-    overrides?: CookieConfig["overrides"],
-    logger?: InternalLogger
+    overrides?: CookieConfig["overrides"]
 ): InternalCookieStoreConfig => {
     prefix ??= COOKIE_NAME
     const securePrefix = useSecure ? "__Secure-" : ""

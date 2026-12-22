@@ -31,7 +31,7 @@ export const createRedirectTo = async (
             if (!url) return null
             const validated = getSafeURL({ baseURL, trustedOrigins, url })
             if (!validated) {
-                context?.logger?.log("OPEN_REDIRECT_ATTACK")
+                context?.logger("OPEN_REDIRECT_ATTACK")
             }
             return validated
         }
@@ -39,7 +39,7 @@ export const createRedirectTo = async (
         const target = redirectTo ?? headers.get("Referer") ?? headers.get("Origin")
         return validateURL(target) || validateURL(fallbackRedirectTo) || validateURL(context?.fallbackRedirectTo) || "/"
     } catch {
-        context?.logger?.log("POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED")
+        context?.logger("POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED")
         return "/"
     }
 }

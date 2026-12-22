@@ -43,9 +43,10 @@ describe("changeEmail API", async () => {
         const cancelToken = "valid-cancel-token"
         const cancelTokenHash = await createHash(cancelToken)
 
-        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue")
-            .mockReturnValueOnce(confirmToken)
-            .mockReturnValueOnce(cancelToken)
+        const queue = [confirmToken, cancelToken]
+        vi.spyOn(await import("@/exports/crypto.ts"), "createSecretValue").mockImplementation((length?: number) =>
+            length === 8 ? "log-id" : queue.shift()!
+        )
 
         const output = await api.changeEmail({
             payload: {

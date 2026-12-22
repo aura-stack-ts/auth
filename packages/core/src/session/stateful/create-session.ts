@@ -8,23 +8,19 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ session, request }) => {
-        logger?.log("SESSION_CREATE_START", {
-            structuredData: {
-                user_id: session.sub,
-            },
+        logger("SESSION_CREATE_START", {
+            user_id: session.sub,
         })
 
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED")
+            logger("IDENTITY_VALIDATION_DISABLED")
         }
 
         const payload = ctx.identity.skipValidation ? session : await ctx.identity.schemaRegistry.parse(session)
 
         if (!payload.sub) {
-            logger?.log("SESSION_CREATE_ERROR", {
-                structuredData: {
-                    reason: "payload.sub is required",
-                },
+            logger("SESSION_CREATE_ERROR", {
+                reason: "payload.sub is required",
             })
             throw new AuraAuthError({ code: "INVALID_USER_INFO" })
         }
@@ -45,11 +41,9 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 image,
                 attributes,
             })
-            logger?.log("USER_CREATED", {
-                structuredData: {
-                    user_id: user.id,
-                    has_email: Boolean(user.email),
-                },
+            logger("USER_CREATED", {
+                user_id: user.id,
+                has_email: Boolean(user.email),
             })
         } else {
             user = await sessionConfig.config.adapter.updateUser(userId as string, {
@@ -58,11 +52,9 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 image,
                 attributes,
             })
-            logger?.log("USER_UPDATED", {
-                structuredData: {
-                    user_id: user.id,
-                    has_email: Boolean(user.email),
-                },
+            logger("USER_UPDATED", {
+                user_id: user.id,
+                has_email: Boolean(user.email),
             })
         }
 
@@ -78,13 +70,11 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
             expiresAt,
         })
 
-        logger?.log("SESSION_CREATE_SUCCESS", {
-            structuredData: {
-                session_id: dbSession.id,
-                user_id: dbSession.userId,
-                status: dbSession.status,
-                expires_at: dbSession?.expiresAt?.toISOString(),
-            },
+        logger("SESSION_CREATE_SUCCESS", {
+            session_id: dbSession.id,
+            user_id: dbSession.userId,
+            status: dbSession.status,
+            expires_at: dbSession?.expiresAt?.toISOString(),
         })
         return sessionToken
     }

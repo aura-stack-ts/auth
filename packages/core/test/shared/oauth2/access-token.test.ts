@@ -3,7 +3,7 @@ import { createPKCE } from "@/exports/crypto.ts"
 import { createAccessToken } from "@/shared/oauth2/create-access-token.ts"
 import { resolveOpenIDProvider } from "@/shared/oidc/resolve-provider.ts"
 import { oauthCustomService, openIDCustomProvider, openIDMetadata } from "@test/setup/presets.ts"
-import type { RuntimeOAuthProvider } from "@/@types/internal.ts"
+import type { InternalLogger, RuntimeOAuthProvider } from "@/@types/internal.ts"
 
 describe("createAccessToken", async () => {
     const { codeVerifier } = await createPKCE()
@@ -38,7 +38,8 @@ describe("createAccessToken", async () => {
             oauthCustomService,
             "https://myapp.com/auth/callback/oauth-provider",
             "authorization_code_123",
-            codeVerifier
+            codeVerifier,
+            (() => {}) as unknown as InternalLogger
         )
 
         expect(fetch).toHaveBeenCalledWith("https://example.com/oauth/access_token", {
@@ -66,7 +67,8 @@ describe("createAccessToken", async () => {
                 oauthCustomService,
                 "https://myapp.com/auth/callback/oauth-provider",
                 "authorization_code_123",
-                codeVerifier
+                codeVerifier,
+                (() => {}) as unknown as InternalLogger
             )
         ).rejects.toThrow(
             /An unexpected runtime code path crash or unclassified transport exception occurred during the remote provider access token exchange execution flow./
@@ -101,7 +103,13 @@ describe("createAccessToken", async () => {
         )
 
         await expect(
-            createAccessToken(oauthCustomService, "https://myapp.com/auth/callback/oauth-provider", "invalid_code", codeVerifier)
+            createAccessToken(
+                oauthCustomService,
+                "https://myapp.com/auth/callback/oauth-provider",
+                "invalid_code",
+                codeVerifier,
+                (() => {}) as unknown as InternalLogger
+            )
         ).rejects.toThrow(
             "The third-party authentication server responded with an HTTP status 200, but the returned data block structure fails schema verification (e.g. missing 'access_token')."
         )
@@ -141,7 +149,8 @@ describe("createAccessToken", async () => {
                 oauthCustomService,
                 "https://myapp.com/auth/callback/oauth-provider",
                 "authorization_code_123",
-                codeVerifier
+                codeVerifier,
+                (() => {}) as unknown as InternalLogger
             )
         ).rejects.toThrow(
             "The third-party authentication server responded with an HTTP status 200, but the returned data block structure fails schema verification (e.g. missing 'access_token')."
@@ -196,7 +205,8 @@ describe("createAccessToken", async () => {
             config,
             "http://localhost:3000/auth/callback/openid-provider",
             "authorization_code_123",
-            codeVerifier
+            codeVerifier,
+            (() => {}) as unknown as InternalLogger
         )
 
         expect(accessToken).toEqual({
