@@ -73,6 +73,6 @@ export const verifyDoubleSubmitCSRFTokenFromRequest = async ({
     }
 
     await verifyDoubleSubmitCSRFToken(ctx.jose.instance, csrfToken, requestToken)
-    ctx.logger?.log("CSRF_TOKEN_VERIFIED")
+    ctx?.logger?.("CSRF_TOKEN_VERIFIED")
     return true
 }

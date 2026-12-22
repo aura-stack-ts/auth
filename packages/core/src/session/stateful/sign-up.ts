@@ -11,13 +11,13 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ payload, request }): Promise<string> => {
-        logger?.log("SESSION_CREATE_START", {
+        logger("SESSION_CREATE_START", {
             strategy: "stateful",
             operation: "signUp",
         })
 
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED")
+            logger("IDENTITY_VALIDATION_DISABLED")
         }
 
         const { password } = payload
@@ -43,7 +43,7 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
             emailVerifiedAt: null,
             deletedAt: null,
         })
-        logger?.log("USER_CREATED", {
+        logger("USER_CREATED", {
             operation: "signUp",
             user_id: user.id,
             has_email: Boolean(user.email),
@@ -85,7 +85,7 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
             expiresAt,
         })
 
-        logger?.log("SESSION_CREATE_SUCCESS", {
+        logger("SESSION_CREATE_SUCCESS", {
             operation: "signUp",
             session_id: dbSession.id,
             user_id: dbSession.userId,

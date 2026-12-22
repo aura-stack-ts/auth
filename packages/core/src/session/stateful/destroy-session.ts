@@ -9,7 +9,7 @@ export const destroySession = (ctx: InternalContextForStateful): SessionStrategy
     return async ({ headers, rawSession, cookieStore }) => {
         const sessionByToken = rawSession as SessionWithUserEntity
         await session.config.adapter.revokeSession(sessionByToken.id, "user_logout")
-        logger?.log("SESSION_DESTROY_SUCCESS")
+        logger("SESSION_DESTROY_SUCCESS")
         return {
             headers: new HeadersBuilder(headers)
                 .setCookie(cookieStore.csrfToken.name, "", getExpiredCookie(cookieStore.csrfToken.attributes))

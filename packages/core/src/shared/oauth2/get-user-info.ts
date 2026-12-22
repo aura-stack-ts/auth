@@ -37,14 +37,14 @@ type ProviderConfig = {
     userInfo: Exclude<RuntimeOAuthProvider["userInfo"], { request: (context: AccessTokenContext) => any }>
 } & Omit<RuntimeOAuthProvider, "userInfo">
 
-const createUserInfoRequest = async (oauthConfig: ProviderConfig, accessToken: string, logger?: InternalLogger) => {
+const createUserInfoRequest = async (oauthConfig: ProviderConfig, accessToken: string, logger: InternalLogger) => {
     const userInfoConfig = oauthConfig.userInfo
     const userinfoURL = typeof userInfoConfig === "string" ? userInfoConfig : userInfoConfig.url
     const extraHeaders = typeof userInfoConfig === "string" ? undefined : userInfoConfig.headers
     const method = typeof userInfoConfig === "string" ? "GET" : (userInfoConfig.method ?? "GET").toUpperCase()
 
     try {
-        logger?.log("OAUTH_USERINFO_REQUEST_INITIATED", {
+        logger("OAUTH_USERINFO_REQUEST_INITIATED", {
             endpoint: userinfoURL,
         })
         const response = await fetchAsync(userinfoURL, {
@@ -66,7 +66,7 @@ const createUserInfoRequest = async (oauthConfig: ProviderConfig, accessToken: s
         if (success) {
             throw new AuraAuthError({ code: "INVALID_OAUTH_USER_INFO_RES_FORMAT" })
         }
-        logger?.log("OAUTH_USERINFO_SUCCESS")
+        logger("OAUTH_USERINFO_SUCCESS")
 
         return json
     } catch (error) {
@@ -90,12 +90,12 @@ const createUserInfoRequest = async (oauthConfig: ProviderConfig, accessToken: s
 export const getUserInfo = async (
     oauthConfig: RuntimeOAuthProvider,
     accessToken: OAuthAccessTokenResponseType | OIDCAccessTokenResponseType,
-    logger?: InternalLogger
+    logger: InternalLogger
 ) => {
     try {
         let userProfile: Record<string, any> = {}
         if (isCustomUserInfoFunction(oauthConfig.userInfo)) {
-            logger?.log("OAUTH_USERINFO_REQUEST_INITIATED", {
+            logger("OAUTH_USERINFO_REQUEST_INITIATED", {
                 endpoint: oauthConfig.name,
             })
             userProfile = await oauthConfig.userInfo.request({
@@ -113,7 +113,7 @@ export const getUserInfo = async (
         if (isOIDCProvider(oauthConfig)) {
             const parsed = OIDCUserInfoSchema.safeParse(userProfile)
             if (!parsed.success) {
-                logger?.log("OAUTH_USERINFO_INVALID_RESPONSE")
+                logger("OAUTH_USERINFO_INVALID_RESPONSE")
                 throw new AuraAuthError({ code: "OIDC_USERINFO_INVALID_SCHEMA", cause: parsed.error })
             }
             userProfile = parsed.data

@@ -25,11 +25,11 @@ export const createAccessToken = async (
     redirectURI: string,
     code: string,
     codeVerifier: string,
-    logger?: InternalLogger
+    logger: InternalLogger
 ): Promise<OAuthAccessTokenResponseType & { id_token?: string }> => {
     const { accessToken, clientId, clientSecret } = oauthConfig
     if (!clientId || !clientSecret || !redirectURI || !code || !codeVerifier || !accessToken) {
-        logger?.log("INVALID_OAUTH_CONFIGURATION", {
+        logger("INVALID_OAUTH_CONFIGURATION", {
             has_client_id: Boolean(clientId),
             has_client_secret: Boolean(clientSecret),
             has_access_token: Boolean(accessToken),
@@ -44,7 +44,7 @@ export const createAccessToken = async (
     const extraHeaders = typeof accessToken === "string" ? undefined : accessToken.headers
 
     try {
-        logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
+        logger("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
             has_client_id: Boolean(clientId),
             redirect_uri: redirectURI,
             grant_type: "authorization_code",
@@ -80,7 +80,7 @@ export const createAccessToken = async (
             throw new AuraAuthError({ code: "INVALID_OAUTH_ACCESS_TOKEN_RES_FORMAT" })
         }
 
-        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED")
+        logger("OAUTH_ACCESS_TOKEN_RESOLVED")
         return token.data
     } catch (error) {
         if (isAuraAuthError(error)) {

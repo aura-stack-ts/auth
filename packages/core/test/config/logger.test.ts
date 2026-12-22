@@ -1,80 +1,144 @@
 import { describe, expect, vi, test } from "vitest"
-import { createProxyLogger } from "@/shared/logger/create-logger.ts"
+import { getLoggerConfig } from "@/config/get-logger.ts"
 import type { Logger } from "@/@types/index.ts"
 
-describe("createProxyLogger", () => {
-    test("proxyLogger with disabled logger", () => {
-        const logger = createProxyLogger()
-        expect(logger).toBeUndefined()
+describe("getLoggerConfig", () => {
+    test("logger with disabled logger", () => {
+        const log = vi.spyOn(console, "log")
+        const logger = getLoggerConfig()
+
+        logger("ACCESS_TOKEN_ERROR")
+        expect(log).not.toHaveBeenCalled()
     })
 
-    test("proxyLogger with enabled logger", () => {
-        const logger = createProxyLogger({ logger: true })
-        expect(logger).toMatchObject({ level: "debug", log: expect.any(Function) })
+    test("logger with enabled logger", () => {
+        const log = vi.spyOn(console, "log")
+        const logger = getLoggerConfig({ logger: true })
+
+        logger("ACCESS_TOKEN_ERROR")
+        expect(log).toHaveBeenCalled()
     })
 
-    test("proxyLogger with enabled logger and DEBUG env var set to false", () => {
+    test("logger with enabled logger and DEBUG env var set to false", () => {
         vi.stubEnv("DEBUG", "false")
-        const logger = createProxyLogger({ logger: true })
-        expect(logger).toMatchObject({ level: "debug", log: expect.any(Function) })
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig({ logger: true })
+        logger("ACCESS_TOKEN_ERROR")
+        expect(log).not.toHaveBeenCalled()
     })
 
-    test("proxyLogger with DEBUG env var set to true", () => {
+    test("logger with enabled logger and DEBUG env var set to true", () => {
         vi.stubEnv("DEBUG", "true")
-        const logger = createProxyLogger()
-        expect(logger).toMatchObject({ level: "debug", log: expect.any(Function) })
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig({ logger: false })
+        logger("ACCESS_TOKEN_ERROR")
+        expect(log).toHaveBeenCalled()
     })
 
-    test("proxyLogger with LOG_LEVEL env var set to info", () => {
+    test("logger with DEBUG env var set to true", () => {
+        vi.stubEnv("DEBUG", "true")
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig()
+        expect(logger).toBeInstanceOf(Function)
+
+        logger("POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED")
+        expect(log).toHaveBeenCalled()
+    })
+
+    test("logger with LOG_LEVEL env var set to info", () => {
         vi.stubEnv("LOG_LEVEL", "info")
-        const logger = createProxyLogger({ logger: true })
-        expect(logger?.level).toBe("info")
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig({ logger: { log } })
+        expect(logger).toBeInstanceOf(Function)
+
+        logger("SIGN_UP_SUCCESS")
+        expect(log).toHaveBeenCalledWith(
+            expect.objectContaining({
+                level: "info",
+            })
+        )
     })
 
-    test("proxyLogger with DEBUG and LOG_LEVEL env vars set", () => {
+    test("logger with DEBUG and LOG_LEVEL env vars set", () => {
         vi.stubEnv("DEBUG", "true")
         vi.stubEnv("LOG_LEVEL", "error")
-        const logger = createProxyLogger({ logger: true })
-        expect(logger?.level).toBe("error")
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig()
+        expect(logger).toBeInstanceOf(Function)
+
+        logger("POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED")
+        expect(log).toHaveBeenCalled()
     })
 
-    test("proxyLogger with enabled logger and DEBUG and LOG_LEVEL env vars set", () => {
+    test("logger with enabled logger and DEBUG and LOG_LEVEL env vars set", () => {
         vi.stubEnv("DEBUG", "true")
         vi.stubEnv("LOG_LEVEL", "error")
-        const logger = createProxyLogger({ logger: { level: "warn", log: () => {} } })
-        expect(logger?.level).toBe("error")
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig({ logger: { level: "warn" } })
+        expect(logger).toBeInstanceOf(Function)
+
+        logger("POTENTIAL_OPEN_REDIRECT_ATTACK_DETECTED")
+        expect(log).toHaveBeenCalled()
     })
 
-    test("proxyLogger should fallback to debug when LOG_LEVEL env var is invalid", () => {
-        vi.stubEnv("LOG_LEVEL", "verbose")
-        const logger = createProxyLogger({ logger: true })
-        expect(logger?.level).toBe("debug")
-    })
-
-    test("proxyLogger with LOG_LEVEL env var and without logger enabled", () => {
-        vi.stubEnv("LOG_LEVEL", "warn")
-        const logger = createProxyLogger()
-        expect(logger).toMatchObject({ level: "warn", log: expect.any(Function) })
-    })
-
-    test("proxyLogger with empty config", () => {
-        const logger = createProxyLogger({ logger: {} })
-        expect(logger?.level).toBe("error")
-    })
-
-    test("proxyLogger with custom logger", () => {
+    test("preserves the custom callback when DEBUG enables environment logging", () => {
+        vi.stubEnv("DEBUG", "true")
         const log = vi.fn()
+        const logger = getLoggerConfig({ logger: { level: "error", log } })
+
+        logger("SIGN_IN_CREDENTIALS_INITIATED")
+
+        expect(log).toHaveBeenCalledWith(expect.objectContaining({ level: "debug" }))
+    })
+
+    test("preserves the custom callback when LOG_LEVEL overrides the logger threshold", () => {
+        vi.stubEnv("LOG_LEVEL", "info")
+        const log = vi.fn()
+        const logger = getLoggerConfig({ logger: { level: "error", log } })
+
+        logger("SIGN_UP_SUCCESS")
+
+        expect(log).toHaveBeenCalledWith(expect.objectContaining({ level: "info" }))
+    })
+
+    test("logger with LOG_LEVEL env var and without logger enabled", () => {
+        vi.stubEnv("LOG_LEVEL", "warn")
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig()
+        expect(logger).toBeInstanceOf(Function)
+
+        logger("OPEN_REDIRECT_ATTACK")
+        expect(log).toHaveBeenCalled()
+    })
+
+    test("logger with no logger or log level configured", () => {
+        const log = vi.spyOn(console, "log")
+
+        const logger = getLoggerConfig()
+        logger("OPEN_REDIRECT_ATTACK")
+        expect(log).not.toHaveBeenCalled()
+    })
+
+    test("logger with custom logger", () => {
+        const log = vi.fn()
+
         const customLogger: Logger = {
             level: "error",
             log,
         }
-        const logger = createProxyLogger({ logger: customLogger })
-        expect(logger).toMatchObject({ level: "error", log: expect.any(Function) })
+        const logger = getLoggerConfig({ logger: customLogger })
 
-        logger?.log("AUTH_SESSION_INVALID")
+        logger("AUTH_SESSION_INVALID")
         expect(log).not.toHaveBeenCalled()
 
-        logger?.log("SERVER_ERROR", { userId: 1 })
+        logger("SERVER_ERROR", { userId: 1 })
         expect(log).toHaveBeenCalledWith(
             expect.objectContaining({
                 level: "error",

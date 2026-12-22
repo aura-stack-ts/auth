@@ -12,7 +12,7 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
             if (isExpired) {
                 await session.config.adapter.revokeSession(sessionByToken.id, "account_suspended")
             }
-            logger?.log("AUTH_SESSION_INVALID", {
+            logger("AUTH_SESSION_INVALID", {
                 reason: "session_expired_or_inactive",
             })
             return false
@@ -22,7 +22,7 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
         const account = accounts.find((acc) => acc.provider === oauthId)
 
         if (!account) {
-            logger?.log("OAUTH_ACCOUNT_MISSING", {
+            logger("OAUTH_ACCOUNT_MISSING", {
                 provider: oauthId,
                 reason: "account_not_found_for_user",
             })
@@ -30,7 +30,7 @@ export const isProviderConnected = (ctx: InternalContextForStateful): SessionStr
         }
 
         const isConnected = account.status === "active"
-        logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
+        logger("OAUTH_ACCESS_TOKEN_RESOLVED", {
             provider: oauthId,
             connected: isConnected,
         })

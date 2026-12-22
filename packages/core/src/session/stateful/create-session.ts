@@ -8,18 +8,18 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
     const createDevice = createDeviceHelper(ctx)
 
     return async ({ session, request }) => {
-        logger?.log("SESSION_CREATE_START", {
+        logger("SESSION_CREATE_START", {
             user_id: session.sub,
         })
 
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED")
+            logger("IDENTITY_VALIDATION_DISABLED")
         }
 
         const payload = ctx.identity.skipValidation ? session : await ctx.identity.schemaRegistry.parse(session)
 
         if (!payload.sub) {
-            logger?.log("SESSION_CREATE_ERROR", {
+            logger("SESSION_CREATE_ERROR", {
                 reason: "payload.sub is required",
             })
             throw new AuraAuthError({ code: "INVALID_USER_INFO" })
@@ -41,7 +41,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 image,
                 attributes,
             })
-            logger?.log("USER_CREATED", {
+            logger("USER_CREATED", {
                 user_id: user.id,
                 has_email: Boolean(user.email),
             })
@@ -52,7 +52,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 image,
                 attributes,
             })
-            logger?.log("USER_UPDATED", {
+            logger("USER_UPDATED", {
                 user_id: user.id,
                 has_email: Boolean(user.email),
             })
@@ -70,7 +70,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
             expiresAt,
         })
 
-        logger?.log("SESSION_CREATE_SUCCESS", {
+        logger("SESSION_CREATE_SUCCESS", {
             session_id: dbSession.id,
             user_id: dbSession.userId,
             status: dbSession.status,

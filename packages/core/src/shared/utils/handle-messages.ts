@@ -14,10 +14,25 @@ export const handleApiError = (error: unknown, defaultCode: string, defaultMessa
     return { code, message, errors: { code, message }, statusCode }
 }
 
-export const errorToLogMessage = (error: unknown, key: keyof typeof LOG_MESSAGES, logger?: InternalLogger) => {
-    logger?.log(key, {
-        error_type: error instanceof Error ? error.name : typeof error === "string" ? error : "UnknownError",
-        error_code: error instanceof AuraAuthError ? error.code : "UNKNOWN_ERROR",
-        error_message: error instanceof AuraAuthError ? error.message : String(error),
+export const errorToLogMessage = (error: unknown, key: keyof typeof LOG_MESSAGES, logger: InternalLogger) => {
+    const isAuthError = isAuraAuthError(error)
+    const errorType = isAuthError
+        ? "AuraAuthError"
+        : error instanceof Error
+          ? "Error"
+          : typeof error === "string"
+            ? "ThrownString"
+            : "UnknownError"
+
+    logger(key, {
+        error_type: errorType,
+        error_code: isAuthError ? error.code : "UNKNOWN_ERROR",
+        error_message: isAuthError
+            ? "An authentication error occurred"
+            : error instanceof Error
+              ? "An unexpected error occurred"
+              : typeof error === "string"
+                ? "A non-Error value was thrown"
+                : "An unknown error occurred",
     })
 }

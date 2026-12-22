@@ -22,7 +22,7 @@ export const csrfTokenAction = createEndpoint(
         const store = getCookieStore({ ctx: ctx.context, request })
         const token = getOptionalCookie(request, store.csrfToken.name)
         const csrfToken = await createCSRF(jose.instance, token)
-        logger?.log("CSRF_TOKEN_ISSUED", { issued: Boolean(csrfToken) })
+        logger("CSRF_TOKEN_ISSUED", { issued: Boolean(csrfToken) })
 
         const headers = new Headers(secureApiHeaders)
         headers.append("Set-Cookie", setCookie(store.csrfToken.name, csrfToken, store.csrfToken.attributes))

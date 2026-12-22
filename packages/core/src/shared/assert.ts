@@ -189,11 +189,11 @@ export const isCustomUserInfoFunction = (
     )
 }
 
-export const assertContentTypeResponse = (response: Response, logger?: InternalLogger | undefined) => {
+export const assertContentTypeResponse = (response: Response, logger: InternalLogger) => {
     const contentType = response.headers.get("Content-Type")
     const mediaType = contentType?.split(";")[0]?.trim().toLowerCase()
     if (mediaType !== "application/json") {
-        logger?.log("OAUTH_INVALID_CONTENT_TYPE", {
+        logger("OAUTH_INVALID_CONTENT_TYPE", {
             content_type: contentType!,
         })
         throw new AuraAuthError({ code: "OAUTH_INVALID_CONTENT_TYPE" })

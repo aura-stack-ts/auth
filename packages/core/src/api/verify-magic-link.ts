@@ -24,7 +24,7 @@ export const verifyMagicLink = async (
         }
 
         const { sessionToken } = await session.strategy.verifyMagicLink({ token, request })
-        logger?.log("VERIFY_MAGIC_LINK_SUCCESS")
+        logger("VERIFY_MAGIC_LINK_SUCCESS")
 
         const csrfToken = await createCSRF(context.ctx.jose.instance)
         const builder = new HeadersBuilder(headers)

@@ -75,6 +75,7 @@ describe("changeEmailAction", async () => {
         expect(getUserByIdMock).toHaveBeenCalledWith("user-123")
         expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(1, "user-123", "email_change")
         expect(revokeAllVerificationTokensMock).toHaveBeenNthCalledWith(2, "user-123", "email_change_cancel")
+        expect(createTokenMock).toHaveBeenCalledTimes(2)
         expect(createTokenMock).toHaveBeenNthCalledWith(1, {
             userId: "user-123",
             identifier: "john@example.com",

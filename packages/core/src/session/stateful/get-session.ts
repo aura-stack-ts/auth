@@ -19,7 +19,7 @@ export const getSession = <DefaultUser extends User>(
     }
 
     return async ({ headers, cookieStore }) => {
-        logger?.log("SESSION_GET_START")
+        logger("SESSION_GET_START")
         const outHeaders = ctx.cookies.manager.clear(cookieStore)
         try {
             const { session, sessionToken } = await verifyStatefulSessionToken({

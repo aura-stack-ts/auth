@@ -33,7 +33,7 @@ export const signIn = (ctx: InternalContextForStateless): SessionStrategy["signI
             codeVerifier = result.codeVerifier
         }
 
-        logger?.log("SIGN_IN_INITIATED", {
+        logger("SIGN_IN_INITIATED", {
             oauth_provider: oauthId,
             oidc: isOIDC,
         })

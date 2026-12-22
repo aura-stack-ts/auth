@@ -37,7 +37,7 @@ export const signUp = async <Payload extends Record<string, unknown> = Record<st
             payload: user,
         })
         const csrfToken = await createCSRF(context.ctx.jose.instance)
-        logger?.log("SIGN_UP_SUCCESS")
+        logger("SIGN_UP_SUCCESS")
 
         const builder = new HeadersBuilder(headers)
             .setCookie(cookieStore.csrfToken.name, csrfToken, cookieStore.csrfToken.attributes)

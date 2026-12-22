@@ -150,7 +150,7 @@ export const oauthCallback = (ctx: InternalContextForStateful): SessionStrategy[
 
         const csrfToken = await createCSRF(jose.instance)
 
-        logger?.log("OAUTH_CALLBACK_SUCCESS", {
+        logger("OAUTH_CALLBACK_SUCCESS", {
             provider: oauthId,
             user_id: userId,
         })

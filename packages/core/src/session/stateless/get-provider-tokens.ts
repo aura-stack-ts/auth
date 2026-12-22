@@ -23,7 +23,7 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
 
         if (needsRefresh) {
             const refreshedTokens = await refreshProviderToken(tokens, provider!)
-            logger?.log("PROVIDER_TOKENS_REFRESH_SUCCESS", {
+            logger("PROVIDER_TOKENS_REFRESH_SUCCESS", {
                 oauth_id: oauthId,
                 new_expires_at: refreshedTokens.expiresAt,
             })
@@ -39,7 +39,7 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
             }
         }
 
-        logger?.log("PROVIDER_TOKENS_GET_SUCCESS", {
+        logger("PROVIDER_TOKENS_GET_SUCCESS", {
             oauth_id: oauthId,
             tokens_returned: true,
             refresh: needsRefresh,

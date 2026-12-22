@@ -89,7 +89,7 @@ export const createAuthorizationURL = async (oauth: OAuthProvider, redirectURI: 
 
     const parsed = OAuthAuthorization.safeParse({ ...oauth, redirectURI, state, codeChallenge, codeChallengeMethod: method })
     if (!parsed.success) {
-        ctx?.logger?.log("INVALID_OAUTH_CONFIGURATION", {
+        ctx?.logger("INVALID_OAUTH_CONFIGURATION", {
             scope: oauth?.scope ?? "",
             redirect_uri: redirectURI,
             has_state: Boolean(state),

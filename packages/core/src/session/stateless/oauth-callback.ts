@@ -50,7 +50,7 @@ export const oauthCallback = (ctx: InternalContextForStateless): SessionStrategy
         const tokenPayload = transformToTokenPayload(accessToken)
         const providerToken = await jose.manager.createToken(tokenPayload)
 
-        logger?.log("OAUTH_CALLBACK_SUCCESS", {
+        logger("OAUTH_CALLBACK_SUCCESS", {
             provider: oauthId,
         })
 

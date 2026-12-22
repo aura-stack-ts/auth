@@ -10,7 +10,7 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
 
     return async ({ payload, request, cookieStore }) => {
         if (ctx.identity.skipValidation) {
-            logger?.log("IDENTITY_VALIDATION_DISABLED")
+            logger("IDENTITY_VALIDATION_DISABLED")
         }
 
         const validatedPayload = ctx.identity.skipValidation ? payload : await ctx.identity.schemaRegistry.parse(payload)
@@ -38,7 +38,7 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
             expiresAt,
         })
 
-        logger?.log("SIGN_IN_CREDENTIALS_SUCCESS", {
+        logger("SIGN_IN_CREDENTIALS_SUCCESS", {
             session_id: dbSession.id,
             user_id: dbSession.userId,
             status: dbSession.status,

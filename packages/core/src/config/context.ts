@@ -3,6 +3,7 @@ import { createJoseInstance } from "@/jose.ts"
 import { getSaltConfig } from "@/config/get-salt.ts"
 import { isStatelessStrategy } from "@/shared/assert.ts"
 import { getSecretConfig } from "@/config/get-secret.ts"
+import { getLoggerConfig } from "@/config/get-logger.ts"
 import { getBaseURLConfig } from "@/config/get-base-url.ts"
 import { getIdentityConfig } from "@/config/get-identity.ts"
 import { getBasePathConfig } from "@/config/get-base-path.ts"
@@ -13,7 +14,6 @@ import { getMagicLinkConfig } from "@/config/get-magic-links.ts"
 import { createCookieManager } from "@/session/cookie-manager.ts"
 import { getEmailChangeConfig } from "@/config/get-email-change.ts"
 import { getCredentialsConfig } from "@/config/get-credentials.ts"
-import { createProxyLogger } from "@/shared/logger/create-logger.ts"
 import { createRateLimiterInstance } from "@/shared/rate-limiter.ts"
 import { getPasswordResetConfig } from "@/config/get-password-reset.ts"
 import { getTrustedOriginsConfig } from "@/config/get-trusted-origins.ts"
@@ -30,10 +30,10 @@ export const createContext = <Identity extends Identities, SignUpSchema extends 
     const { proxyHeaders, proxyHeadersAsBoolean } = getTrustedProxyHeadersConfig(config)
     const secret = getSecretConfig(config)
     const salt = getSaltConfig()
-    const logger = createProxyLogger(config)
+    const logger = getLoggerConfig(config)
+    const baseURL = getBaseURLConfig(config)
     const jose = createJoseInstance<FromShapeToObject<Identity>>(secret, salt, config?.session)
     const precomputed = getPrecomputedCookies(config, logger)
-    const baseURL = getBaseURLConfig(config)
     const useSecureCookies = getUseSecureCookiesConfig({ config, baseURL, proxyHeaders: proxyHeadersAsBoolean })
 
     const ctx = {

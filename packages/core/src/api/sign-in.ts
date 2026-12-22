@@ -26,7 +26,7 @@ export const signIn = async (
         }
 
         if (context.redirect === false) {
-            context.ctx?.logger?.log("SIGN_IN_INITIATED", {
+            context.ctx?.logger?.("SIGN_IN_INITIATED", {
                 oauth_provider: oauthId,
             })
             const signInURL = await createSignInURL({ request, oauth: oauthId, ctx: context.ctx, redirectTo: context.redirectTo })

@@ -44,7 +44,7 @@ export const signInCredentials = async (
             cookieStore,
         })
         const csrfToken = await createCSRF(context.ctx.jose.instance)
-        logger?.log("CREDENTIALS_SIGN_IN_SUCCESS")
+        logger("CREDENTIALS_SIGN_IN_SUCCESS")
 
         const builder = new HeadersBuilder(headers)
             .setCookie(cookieStore.csrfToken.name, csrfToken, cookieStore.csrfToken.attributes)

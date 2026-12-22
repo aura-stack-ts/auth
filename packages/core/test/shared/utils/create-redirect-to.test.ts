@@ -1,9 +1,11 @@
 import { describe, expect, test } from "vitest"
 import { createRedirectTo } from "@/shared/utils/create-redirect-to.ts"
 import type { GlobalContext } from "@aura-stack/router/types"
+import type { InternalLogger } from "@/@types/internal.ts"
 
 describe("createRedirectTo", () => {
     const signInURL = "https://example.com/auth/signIn/github"
+    const logger = (() => {}) as unknown as InternalLogger
 
     describe("valid origin", () => {
         const testCases = [
@@ -172,6 +174,7 @@ describe("createRedirectTo", () => {
                     },
                 }),
                 trustedProxyHeaders: true,
+
                 redirectTo: "/",
                 expected: "/",
             },
@@ -198,7 +201,10 @@ describe("createRedirectTo", () => {
 
         for (const { description, request, expected, redirectTo: redirectToParam, trustedProxyHeaders } of testCases) {
             test(description, async () => {
-                const redirectTo = await createRedirectTo(request, redirectToParam, { trustedProxyHeaders } as GlobalContext)
+                const redirectTo = await createRedirectTo(request, redirectToParam, {
+                    trustedProxyHeaders,
+                    logger,
+                } as GlobalContext)
                 expect(redirectTo).toBe(expected)
             })
         }
@@ -358,7 +364,7 @@ describe("createRedirectTo", () => {
 
         for (const { description, request, redirectTo } of testCases) {
             test(description, async () => {
-                expect(await createRedirectTo(request, redirectTo)).toEqual("/")
+                expect(await createRedirectTo(request, redirectTo, { logger } as GlobalContext)).toEqual("/")
             })
         }
     })
@@ -370,6 +376,7 @@ describe("createRedirectTo", () => {
             })
             const redirectTo = await createRedirectTo(request, undefined, {
                 trustedOrigins: ["https://example.com", "https://admin.example.com"],
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/dashboard")
         })
@@ -380,6 +387,7 @@ describe("createRedirectTo", () => {
             })
             const redirectTo = await createRedirectTo(request, undefined, {
                 trustedOrigins: ["https://*.example.com"],
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/dashboard")
         })
@@ -390,13 +398,14 @@ describe("createRedirectTo", () => {
             })
             const redirectTo = await createRedirectTo(request, undefined, {
                 trustedOrigins: ["https://example.com"],
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
 
         test("accepts redirectTo from trusted origin", async () => {
             const request = new Request("https://example.com/auth/signIn/github")
-            const redirectTo = await createRedirectTo(request, "https://example.com/dashboard", {} as GlobalContext)
+            const redirectTo = await createRedirectTo(request, "https://example.com/dashboard", { logger } as GlobalContext)
             expect(redirectTo).toBe("/dashboard")
         })
 
@@ -405,6 +414,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://api.example.com/redirect", {
                 trustedOrigins: ["https://api.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
@@ -414,6 +424,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://api.example.com/redirect", {
                 trustedOrigins: ["https://example.com", "https://api.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("https://api.example.com/redirect")
         })
@@ -423,6 +434,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://api.example.com/redirect", {
                 trustedOrigins: ["https://example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
@@ -432,6 +444,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://app.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/dashboard")
         })
@@ -441,6 +454,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://malicious.com/phishing", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
@@ -450,6 +464,7 @@ describe("createRedirectTo", () => {
             const redirectTo3 = await createRedirectTo(request, "https://sub.app.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo3).toBe("/")
         })
@@ -459,6 +474,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://evil.app.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: false,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
@@ -473,6 +489,8 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://evil.app.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: true,
+
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/")
         })
@@ -492,6 +510,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://evil.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: true,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("/dashboard")
         })
@@ -506,6 +525,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://evil.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: true,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("https://evil.example.com/dashboard")
         })
@@ -520,6 +540,7 @@ describe("createRedirectTo", () => {
             const redirectTo = await createRedirectTo(request, "https://evil.example.com/dashboard", {
                 trustedOrigins: ["https://*.example.com"],
                 trustedProxyHeaders: true,
+                logger,
             } as GlobalContext)
             expect(redirectTo).toBe("https://evil.example.com/dashboard")
         })

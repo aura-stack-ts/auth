@@ -102,6 +102,7 @@ describe("createRedirectURI", () => {
                     createRedirectURI(request, oauth, {
                         basePath: "/auth",
                         trustedProxyHeaders,
+                        logger: () => {},
                     } as any as RouterGlobalContext)
                 ).rejects.toThrow(
                     "The request location context was blocked. The incoming value does not match patterns mapped inside your array configuration rules."

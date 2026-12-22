@@ -28,7 +28,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- Changed the default log level to `error` when the logger is enabled, reducing log output unless a more verbose level is explicitly configured. [#364](https://github.com/aura-stack-ts/auth/pull/364)
+- Changed the default log level for object-style logger configuration to `error` when no valid level is specified. Setting `logger: true` continues to default to `debug`. [#364](https://github.com/aura-stack-ts/auth/pull/364)
 
 - Set `/auth` as the default `basePath` in `createAuthClient()`, aligning its default configuration with `createAuth()` so both functions use the same base path. [#353](https://github.com/aura-stack-ts/auth/pull/353)
 

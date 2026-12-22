@@ -1,8 +1,9 @@
 import { describe, test } from "vitest"
 import { setCookie, createCookieStore, getCookie, getSetCookie, defineSecureCookieOptions } from "@/shared/http/cookie.ts"
+import type { InternalLogger } from "@/@types/internal.ts"
 import type { SerializeOptions } from "@aura-stack/router/cookie"
 
-const cookieStore = createCookieStore(true)
+const cookieStore = createCookieStore(true, (() => {}) as unknown as InternalLogger)
 
 describe("setCookie", () => {
     test.concurrent("set state cookie with default options", ({ expect }) => {
@@ -357,7 +358,7 @@ describe("defineSecureCookieOptions", () => {
 
     for (const { description, useSecure, strategy, attributes, expected } of testCases) {
         test.concurrent(description, ({ expect }) => {
-            const config = defineSecureCookieOptions(useSecure, attributes, strategy)
+            const config = defineSecureCookieOptions(useSecure, attributes, strategy, (() => {}) as unknown as InternalLogger)
             expect(config).toEqual(expected)
         })
     }
