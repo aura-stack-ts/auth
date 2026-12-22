@@ -44,7 +44,7 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
                 const provider = context.ctx.oauth[oauth]
                 if (!provider) {
                     context.ctx.logger?.log("INVALID_OAUTH_CONFIGURATION", {
-                        structuredData: { provider: oauth },
+                        provider: oauth,
                     })
                     throw new AuraAuthError({ code: "UNSUPPORTED_OAUTH_CONFIGURATION" })
                 }
@@ -126,10 +126,8 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
                     APIOptionsWithSkipCSRFCheck & APIOptionsWithRequest
                 >
                 context.ctx.logger?.log("CSRF_TOKEN_VALIDATION", {
-                    structuredData: {
-                        skipCSRFCheck: local.skipCSRFCheck ?? false,
-                        doubleSubmitToken: local.doubleSubmitToken ? "provided" : "not_provided",
-                    },
+                    skipCSRFCheck: local.skipCSRFCheck ?? false,
+                    doubleSubmitToken: local.doubleSubmitToken ? "provided" : "not_provided",
                 })
                 const headers = getInitialHeaders(local.request, local.headers)
 

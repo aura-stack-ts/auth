@@ -27,7 +27,7 @@ export const signIn = async (
 
         if (context.redirect === false) {
             context.ctx?.logger?.log("SIGN_IN_INITIATED", {
-                structuredData: { oauth_provider: oauthId },
+                oauth_provider: oauthId,
             })
             const signInURL = await createSignInURL({ request, oauth: oauthId, ctx: context.ctx, redirectTo: context.redirectTo })
             return toAPIResponse<SignInAPIReturn>({

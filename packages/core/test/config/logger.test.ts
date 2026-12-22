@@ -42,7 +42,7 @@ describe("createProxyLogger", () => {
         vi.stubEnv("DEBUG", "true")
         vi.stubEnv("LOG_LEVEL", "error")
         const logger = createProxyLogger({ logger: { level: "warn", log: () => {} } })
-        expect(logger?.level).toBe("warn")
+        expect(logger?.level).toBe("error")
     })
 
     test("proxyLogger should fallback to debug when LOG_LEVEL env var is invalid", () => {
@@ -74,13 +74,11 @@ describe("createProxyLogger", () => {
         logger?.log("AUTH_SESSION_INVALID")
         expect(log).not.toHaveBeenCalled()
 
-        const timestamp = new Date().toISOString()
-        logger?.log("SERVER_ERROR", { timestamp })
+        logger?.log("SERVER_ERROR", { userId: 1 })
         expect(log).toHaveBeenCalledWith(
             expect.objectContaining({
-                msgId: "SERVER_ERROR",
-                severity: "error",
-                timestamp,
+                level: "error",
+                metadata: { userId: 1 },
             })
         )
     })

@@ -39,11 +39,9 @@ export const signInCredentials = (ctx: InternalContextForStateful): SessionStrat
         })
 
         logger?.log("SIGN_IN_CREDENTIALS_SUCCESS", {
-            structuredData: {
-                session_id: dbSession.id,
-                user_id: dbSession.userId,
-                status: dbSession.status,
-            },
+            session_id: dbSession.id,
+            user_id: dbSession.userId,
+            status: dbSession.status,
         })
         return sessionToken
     }

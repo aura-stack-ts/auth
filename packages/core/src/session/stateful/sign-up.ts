@@ -12,10 +12,8 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
 
     return async ({ payload, request }): Promise<string> => {
         logger?.log("SESSION_CREATE_START", {
-            structuredData: {
-                strategy: "stateful",
-                operation: "signUp",
-            },
+            strategy: "stateful",
+            operation: "signUp",
         })
 
         if (ctx.identity.skipValidation) {
@@ -46,11 +44,9 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
             deletedAt: null,
         })
         logger?.log("USER_CREATED", {
-            structuredData: {
-                operation: "signUp",
-                user_id: user.id,
-                has_email: Boolean(user.email),
-            },
+            operation: "signUp",
+            user_id: user.id,
+            has_email: Boolean(user.email),
         })
 
         const account = await session.config.adapter.createAccount({
@@ -90,14 +86,11 @@ export const signUp = (ctx: InternalContextForStateful): SessionStrategy["signUp
         })
 
         logger?.log("SESSION_CREATE_SUCCESS", {
-            structuredData: {
-                operation: "signUp",
-                session_id: dbSession.id,
-                user_id: dbSession.userId,
-                status: dbSession.status,
-            },
+            operation: "signUp",
+            session_id: dbSession.id,
+            user_id: dbSession.userId,
+            status: dbSession.status,
         })
-
         return sessionToken
     }
 }

@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Breaking Changes
+
+- Replaced the Syslog-based logging system with a simplified structured log format containing `id`, `timestamp`, `level`, `event`, `message`, and `metadata` fields. The `logger?.log()` method now accepts these fields as its input. Removed the `Severity` type and the `createStructuredData()` export from the `/shared` entry point. Additionally, replaced the `SyslogOptions` type with `LogEntry`. [#364](https://github.com/aura-stack-ts/auth/pull/364)
+
 ### Added
 
 - Added a standardized error object to authentication flow results when a process fails. Errors now include `code` and `message` fields sourced from the error catalog. Previously, structured errors were only available in server-side API functions; both server-side and client-side functions now return consistent error information. [#362](https://github.com/aura-stack-ts/auth/pull/362)
@@ -23,6 +27,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Fixed error handling and return values when `updateSession()`, `signIn()`, `signOut()`, and `signInCredentials()` fail. These functions now return the expected default error values consistently. [#353](https://github.com/aura-stack-ts/auth/pull/353)
 
 ### Changed
+
+- Changed the default log level to `error` when the logger is enabled, reducing log output unless a more verbose level is explicitly configured. [#364](https://github.com/aura-stack-ts/auth/pull/364)
 
 - Set `/auth` as the default `basePath` in `createAuthClient()`, aligning its default configuration with `createAuth()` so both functions use the same base path. [#353](https://github.com/aura-stack-ts/auth/pull/353)
 

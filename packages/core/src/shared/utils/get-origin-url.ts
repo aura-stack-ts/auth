@@ -69,7 +69,7 @@ export const getOriginURL = async (request: Request, context?: GlobalContext) =>
     }
     const origin = await getBaseURL({ request, ctx: context })
     if (!isTrustedOrigin(origin, trustedOrigins)) {
-        context?.logger?.log("UNTRUSTED_ORIGIN", { structuredData: { origin: origin } })
+        context?.logger?.log("UNTRUSTED_ORIGIN", { origin: origin })
         throw new AuraAuthError({ code: "INVALID_TRUSTED_ORIGIN" })
     }
     return origin

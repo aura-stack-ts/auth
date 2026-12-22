@@ -9,9 +9,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
 
     return async ({ session, request }) => {
         logger?.log("SESSION_CREATE_START", {
-            structuredData: {
-                user_id: session.sub,
-            },
+            user_id: session.sub,
         })
 
         if (ctx.identity.skipValidation) {
@@ -22,9 +20,7 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
 
         if (!payload.sub) {
             logger?.log("SESSION_CREATE_ERROR", {
-                structuredData: {
-                    reason: "payload.sub is required",
-                },
+                reason: "payload.sub is required",
             })
             throw new AuraAuthError({ code: "INVALID_USER_INFO" })
         }
@@ -46,10 +42,8 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 attributes,
             })
             logger?.log("USER_CREATED", {
-                structuredData: {
-                    user_id: user.id,
-                    has_email: Boolean(user.email),
-                },
+                user_id: user.id,
+                has_email: Boolean(user.email),
             })
         } else {
             user = await sessionConfig.config.adapter.updateUser(userId as string, {
@@ -59,10 +53,8 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
                 attributes,
             })
             logger?.log("USER_UPDATED", {
-                structuredData: {
-                    user_id: user.id,
-                    has_email: Boolean(user.email),
-                },
+                user_id: user.id,
+                has_email: Boolean(user.email),
             })
         }
 
@@ -79,12 +71,10 @@ export const createSession = (ctx: InternalContextForStateful): SessionStrategy[
         })
 
         logger?.log("SESSION_CREATE_SUCCESS", {
-            structuredData: {
-                session_id: dbSession.id,
-                user_id: dbSession.userId,
-                status: dbSession.status,
-                expires_at: dbSession?.expiresAt?.toISOString(),
-            },
+            session_id: dbSession.id,
+            user_id: dbSession.userId,
+            status: dbSession.status,
+            expires_at: dbSession?.expiresAt?.toISOString(),
         })
         return sessionToken
     }

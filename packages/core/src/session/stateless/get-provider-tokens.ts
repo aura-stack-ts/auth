@@ -24,10 +24,8 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
         if (needsRefresh) {
             const refreshedTokens = await refreshProviderToken(tokens, provider!)
             logger?.log("PROVIDER_TOKENS_REFRESH_SUCCESS", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    new_expires_at: refreshedTokens.expiresAt,
-                },
+                oauth_id: oauthId,
+                new_expires_at: refreshedTokens.expiresAt,
             })
 
             const encodedTokens = await jose.manager.createToken(refreshedTokens as any)
@@ -42,11 +40,9 @@ export const getProviderTokens = (ctx: InternalContextForStateless): SessionStra
         }
 
         logger?.log("PROVIDER_TOKENS_GET_SUCCESS", {
-            structuredData: {
-                oauth_id: oauthId,
-                tokens_returned: true,
-                refresh: needsRefresh,
-            },
+            oauth_id: oauthId,
+            tokens_returned: true,
+            refresh: needsRefresh,
         })
         return {
             tokens,

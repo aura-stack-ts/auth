@@ -16,10 +16,8 @@ export const handleApiError = (error: unknown, defaultCode: string, defaultMessa
 
 export const errorToLogMessage = (error: unknown, key: keyof typeof LOG_MESSAGES, logger?: InternalLogger) => {
     logger?.log(key, {
-        structuredData: {
-            error_type: error instanceof Error ? error.name : typeof error === "string" ? error : "UnknownError",
-            error_code: error instanceof AuraAuthError ? error.code : "UNKNOWN_ERROR",
-            error_message: error instanceof AuraAuthError ? error.message : String(error),
-        },
+        error_type: error instanceof Error ? error.name : typeof error === "string" ? error : "UnknownError",
+        error_code: error instanceof AuraAuthError ? error.code : "UNKNOWN_ERROR",
+        error_message: error instanceof AuraAuthError ? error.message : String(error),
     })
 }

@@ -34,7 +34,8 @@ export const signIn = (ctx: InternalContextForStateless): SessionStrategy["signI
         }
 
         logger?.log("SIGN_IN_INITIATED", {
-            structuredData: { oauth_provider: oauthId, oidc: isOIDC },
+            oauth_provider: oauthId,
+            oidc: isOIDC,
         })
 
         const headersBuilder = new HeadersBuilder(headers)

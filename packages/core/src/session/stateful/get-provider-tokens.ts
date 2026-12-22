@@ -53,10 +53,8 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
         if (needsRefresh) {
             const refreshedTokens = await refreshProviderToken(tokens as any, provider)
             logger?.log("PROVIDER_TOKENS_REFRESH_SUCCESS", {
-                structuredData: {
-                    oauth_id: oauthId,
-                    new_expires_at: refreshedTokens.expiresAt,
-                },
+                oauth_id: oauthId,
+                new_expires_at: refreshedTokens.expiresAt,
             })
 
             await session.config.adapter.updateOAuthTokens(getAccount?.id as string, {
@@ -76,10 +74,8 @@ export const getProviderTokens = (ctx: InternalContextForStateful): SessionStrat
         }
 
         logger?.log("PROVIDER_TOKENS_GET_SUCCESS", {
-            structuredData: {
-                oauth_id: oauthId,
-                refreshed: Boolean(needsRefresh),
-            },
+            oauth_id: oauthId,
+            refreshed: Boolean(needsRefresh),
         })
         return { tokens: tokens, headers }
     }

@@ -46,11 +46,9 @@ export const updateSession = <DefaultUser extends User>(
             )
             await sessionConfig.config.adapter.updateUser(sessionByToken.userId, userUpdateFields as any)
             logger?.log("USER_UPDATED_IN_DB", {
-                structuredData: {
-                    operation: "updateSession",
-                    user_id: sessionByToken.userId,
-                    fields_updated: Object.keys(userUpdateFields).join(","),
-                },
+                operation: "updateSession",
+                user_id: sessionByToken.userId,
+                fields_updated: Object.keys(userUpdateFields).join(","),
             })
         }
 
@@ -66,14 +64,11 @@ export const updateSession = <DefaultUser extends User>(
         }
 
         logger?.log("SESSION_REFRESH_SUCCESS", {
-            structuredData: {
-                operation: "updateSession",
-                session_id: sessionByToken.id,
-                user_id: sessionByToken.userId,
-                expires_at: expiresAt.toISOString(),
-            },
+            operation: "updateSession",
+            session_id: sessionByToken.id,
+            user_id: sessionByToken.userId,
+            expires_at: expiresAt.toISOString(),
         })
-
         return { session: updatedSession, headers: ctx.cookies.manager.setCookie({ sessionToken, store: cookieStore }) }
     }
 }

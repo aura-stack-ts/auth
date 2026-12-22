@@ -30,14 +30,12 @@ export const createAccessToken = async (
     const { accessToken, clientId, clientSecret } = oauthConfig
     if (!clientId || !clientSecret || !redirectURI || !code || !codeVerifier || !accessToken) {
         logger?.log("INVALID_OAUTH_CONFIGURATION", {
-            structuredData: {
-                has_client_id: Boolean(clientId),
-                has_client_secret: Boolean(clientSecret),
-                has_access_token: Boolean(accessToken),
-                has_redirect_uri: Boolean(redirectURI),
-                has_code: Boolean(code),
-                has_code_verifier: Boolean(codeVerifier),
-            },
+            has_client_id: Boolean(clientId),
+            has_client_secret: Boolean(clientSecret),
+            has_access_token: Boolean(accessToken),
+            has_redirect_uri: Boolean(redirectURI),
+            has_code: Boolean(code),
+            has_code_verifier: Boolean(codeVerifier),
         })
         throw new AuraAuthError({ code: "INVALID_OAUTH_PROVIDER_URL_CONFIG" })
     }
@@ -47,11 +45,9 @@ export const createAccessToken = async (
 
     try {
         logger?.log("OAUTH_ACCESS_TOKEN_REQUEST_INITIATED", {
-            structuredData: {
-                has_client_id: Boolean(clientId),
-                redirect_uri: redirectURI,
-                grant_type: "authorization_code",
-            },
+            has_client_id: Boolean(clientId),
+            redirect_uri: redirectURI,
+            grant_type: "authorization_code",
         })
         const response = await fetchAsync(tokenURL, {
             method: "POST",

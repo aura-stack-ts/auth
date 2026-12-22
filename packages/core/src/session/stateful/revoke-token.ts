@@ -31,7 +31,8 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
 
         if (!disconnect) {
             logger?.log("OAUTH_TOKEN_REVOKE_INITIATED", {
-                structuredData: { provider: oauthId, hasAccessToken: !!oauthAccount.accessToken },
+                provider: oauthId,
+                hasAccessToken: !!oauthAccount.accessToken,
             })
             await revokeProviderToken(provider, oauthAccount.accessToken)
         }
@@ -39,10 +40,8 @@ export const revokeToken = (ctx: InternalContextForStateful): SessionStrategy["r
         await session.config.adapter.updateAccountStatus(oauthAccount.accountId, "unlinked")
 
         logger?.log("OAUTH_ACCESS_TOKEN_RESOLVED", {
-            structuredData: {
-                provider: oauthId,
-                account_unlinked: true,
-            },
+            provider: oauthId,
+            account_unlinked: true,
         })
 
         return { headers: new Headers(secureApiHeaders) }

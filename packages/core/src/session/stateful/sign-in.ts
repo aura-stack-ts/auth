@@ -36,7 +36,8 @@ export const signIn = (ctx: InternalContextForStateful): SessionStrategy["signIn
         }
 
         logger?.log("SIGN_IN_INITIATED", {
-            structuredData: { oauth_provider: oauthId, oidc: isOIDC },
+            oauth_provider: oauthId,
+            oidc: isOIDC,
         })
 
         const { userAgent } = getDeviceInfo(request)

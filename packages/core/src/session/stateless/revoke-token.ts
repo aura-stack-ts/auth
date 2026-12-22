@@ -19,11 +19,12 @@ export const revokeToken = (ctx: InternalContextForStateless): SessionStrategy["
             const decodedToken = await jose.manager.verifyToken(cookie)
             const tokens = await identity.schemaRegistry.parseOAuthTokens(decodedToken)
             logger?.log("OAUTH_TOKEN_REVOKE_INITIATED", {
-                structuredData: { provider: oauthId, hasAccessToken: !!tokens.accessToken },
+                provider: oauthId,
+                hasAccessToken: !!tokens.accessToken,
             })
 
             await revokeProviderToken(provider, tokens.accessToken)
-            logger?.log("OAUTH_TOKEN_REVOKED", { structuredData: { operation: "revokeToken", provider: oauthId } })
+            logger?.log("OAUTH_TOKEN_REVOKED", { operation: "revokeToken", provider: oauthId })
         }
         const builder = new HeadersBuilder(secureApiHeaders)
             .setCookie(cookieName, "", getExpiredCookie(cookieStore.accessToken.attributes))

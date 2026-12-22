@@ -459,24 +459,15 @@ export type TrustedOrigins = string[] | ((request: Request) => Awaitable<string[
 /**
  * Log level for logger messages.
  */
-export type LogLevel = "warn" | "error" | "debug" | "info"
+export type LogLevel = "debug" | "info" | "warn" | "error"
 
-/** Defines the Severity between 0 to 7 */
-export type Severity = "emergency" | "alert" | "critical" | "error" | "warning" | "notice" | "info" | "debug"
-
-/**
- * @see https://datatracker.ietf.org/doc/html/rfc5424
- */
-export interface SyslogOptions {
-    facility: 4 | 10
-    severity: Severity
-    timestamp?: string
-    hostname?: string
-    appName?: string
-    procId?: string
-    msgId: string
+export interface LogEntry {
+    id: string
+    timestamp: string
+    level: LogLevel
+    event: string
     message: string
-    structuredData?: Record<string, string | number | boolean>
+    metadata: Record<string, unknown>
 }
 
 /**
@@ -485,7 +476,7 @@ export interface SyslogOptions {
  */
 export interface Logger {
     level?: LogLevel
-    log?: (args: SyslogOptions) => void
+    log?: (args: LogEntry) => void
 }
 
 /**

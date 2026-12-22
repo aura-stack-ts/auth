@@ -45,9 +45,7 @@ const createUserInfoRequest = async (oauthConfig: ProviderConfig, accessToken: s
 
     try {
         logger?.log("OAUTH_USERINFO_REQUEST_INITIATED", {
-            structuredData: {
-                endpoint: userinfoURL,
-            },
+            endpoint: userinfoURL,
         })
         const response = await fetchAsync(userinfoURL, {
             method,
@@ -98,9 +96,7 @@ export const getUserInfo = async (
         let userProfile: Record<string, any> = {}
         if (isCustomUserInfoFunction(oauthConfig.userInfo)) {
             logger?.log("OAUTH_USERINFO_REQUEST_INITIATED", {
-                structuredData: {
-                    endpoint: oauthConfig.name,
-                },
+                endpoint: oauthConfig.name,
             })
             userProfile = await oauthConfig.userInfo.request({
                 accessToken: accessToken.access_token,

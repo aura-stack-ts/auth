@@ -51,9 +51,7 @@ export const oauthCallback = (ctx: InternalContextForStateless): SessionStrategy
         const providerToken = await jose.manager.createToken(tokenPayload)
 
         logger?.log("OAUTH_CALLBACK_SUCCESS", {
-            structuredData: {
-                provider: oauthId,
-            },
+            provider: oauthId,
         })
 
         const headers = clearCookieHeaders
