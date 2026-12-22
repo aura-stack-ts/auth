@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest"
 import { oauthCustomService } from "@test/setup/presets.ts"
 import { createRedirectURI, createAuthorizationURL } from "@/shared/oauth2/authorization-url.ts"
 import type { GlobalContext } from "@aura-stack/router/types"
-import type { RouterGlobalContext } from "@/@types/internal.ts"
+import type { InternalLogger, RouterGlobalContext } from "@/@types/internal.ts"
 import type { OAuthProviderCredentials } from "@/@types/index.ts"
 
 beforeEach(() => {
@@ -167,7 +167,9 @@ describe("createAuthorizationURL", () => {
         for (const { description, oauthConfig, redirectURL, expected } of testCases) {
             test(description, async () => {
                 await expect(() =>
-                    createAuthorizationURL(oauthConfig as unknown as OAuthProviderCredentials, redirectURL, {} as GlobalContext)
+                    createAuthorizationURL(oauthConfig as unknown as OAuthProviderCredentials, redirectURL, {
+                        logger: (() => {}) as unknown as InternalLogger,
+                    } as GlobalContext)
                 ).rejects.toThrow(expected)
             })
         }

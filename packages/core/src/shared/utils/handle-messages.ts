@@ -1,4 +1,4 @@
-import { AuraAuthError, isAuraAuthError } from "@/shared/errors/aura-error.ts"
+import { isAuraAuthError } from "@/shared/errors/aura-error.ts"
 import type { InternalLogger } from "@/@types/internal.ts"
 import type { LOG_MESSAGES } from "@/shared/logger/catalog.ts"
 

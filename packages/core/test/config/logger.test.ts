@@ -15,8 +15,8 @@ describe("getLoggerConfig", () => {
         const log = vi.spyOn(console, "log")
         const logger = getLoggerConfig({ logger: true })
 
-        logger("ACCESS_TOKEN_ERROR")
-        expect(log).toHaveBeenCalled()
+        logger("SIGN_IN_CREDENTIALS_INITIATED")
+        expect(log).toHaveBeenCalledWith(expect.stringContaining("debug SIGN_IN_CREDENTIALS_INITIATED"))
     })
 
     test("logger with enabled logger and DEBUG env var set to false", () => {

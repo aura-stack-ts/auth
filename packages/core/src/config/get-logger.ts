@@ -69,7 +69,9 @@ export const getLoggerConfig = <Identity extends Identities, SignUpSchema extend
               ? envLevel
               : hasCustomLogger && isValidLogLevel(configuredLogger.level)
                 ? configuredLogger.level
-                : "error"
+                : hasDefaultLogger
+                  ? "debug"
+                  : "error"
 
     const log = hasCustomLogger ? (configuredLogger.log ?? logMessage) : logMessage
     return createLogger({ level, log })

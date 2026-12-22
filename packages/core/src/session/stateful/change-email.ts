@@ -34,8 +34,8 @@ export const changeEmail = (ctx: InternalContextForStateful): SessionStrategy["c
             throw new AuraAuthError({ code: "USER_EMAIL_NOT_FOUND" })
         }
         await Promise.all([
-            await session.config.adapter.revokeAllVerificationTokens(userId, "email_change"),
-            await session.config.adapter.revokeAllVerificationTokens(userId, "email_change_cancel"),
+            session.config.adapter.revokeAllVerificationTokens(userId, "email_change"),
+            session.config.adapter.revokeAllVerificationTokens(userId, "email_change_cancel"),
         ])
 
         const confirmToken = createSecretValue()
