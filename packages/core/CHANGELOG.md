@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Breaking Changes
 
+- Fixed `baseURL` resolution to consistently use the resolved configuration across internal functions instead of re-reading the environment variable when constructing URLs. Previously, when `BASE_URL` was not defined, internal resolution could fall back to `/`, overriding the value explicitly provided through `createAuth()`. The resolved `baseURL` now correctly preserves the configuration priority between environment variables and the `createAuth()` options. [#365](https://github.com/aura-stack-ts/auth/pull/365)
+
 - Replaced the Syslog-based logging system with a simplified structured log format containing `id`, `timestamp`, `level`, `event`, `message`, and `metadata` fields. The `logger?.log()` method now accepts these fields as its input. Removed the `Severity` type and the `createStructuredData()` export from the `/shared` entry point. Additionally, replaced the `SyslogOptions` type with `LogEntry`. [#364](https://github.com/aura-stack-ts/auth/pull/364)
 
 ### Added

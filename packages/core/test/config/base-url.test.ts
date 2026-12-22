@@ -32,6 +32,11 @@ describe("getBaseURLConfig", () => {
                 expected: "https://example.com",
             },
             {
+                description: "valid baseURL config over http",
+                baseURL: "http://localhost:3000",
+                expected: "http://localhost:3000",
+            },
+            {
                 description: "invalid baseURL config with wrong url",
                 baseURL: undefined,
                 expected: undefined,
@@ -39,7 +44,7 @@ describe("getBaseURLConfig", () => {
         ]
 
         for (const { description, baseURL, expected } of testCases) {
-            test.concurrent(description, () => {
+            test(description, () => {
                 expect(getBaseURLConfig({ baseURL: baseURL as RoutePattern })).toBe(expected)
             })
         }
@@ -118,7 +123,7 @@ describe("getBaseURL", () => {
 
     test("with BASE_URL environment variable", async () => {
         vi.stubEnv("BASE_URL", "https://example.com")
-        const baseURL = await getBaseURL({})
+        const baseURL = getBaseURLConfig({})
         expect(baseURL).toBe("https://example.com")
     })
 

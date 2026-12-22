@@ -5,10 +5,15 @@ import type { AuthConfig } from "@/@types/config.ts"
 import type { GlobalContext } from "@aura-stack/router/types"
 import type { Identities, SchemaTypes } from "@/identity/index.ts"
 
+const resolvedBaseURL = (baseURL?: string) => {
+    const envBaseURL = getEnv("BASE_URL")
+    return envBaseURL !== "/" ? (envBaseURL ?? baseURL) : baseURL
+}
+
 export const getBaseURLConfig = <Identity extends Identities, SignUpSchema extends SchemaTypes>(
     config: AuthConfig<Identity, SignUpSchema> | undefined
 ) => {
-    const baseURL = getEnv("BASE_URL") ?? config?.baseURL
+    const baseURL = resolvedBaseURL(config?.baseURL)
     /**
      * @todo remove the check for baseURL !== "/". It's added by vitest
      */
@@ -32,8 +37,8 @@ export const getBaseURL = async ({
     request?: Request
     headers?: HeadersInit
 }) => {
-    const origin = getEnv("BASE_URL") || ctx?.baseURL
-    if (origin && origin !== "/") return origin
+    const baseURL = resolvedBaseURL(ctx?.baseURL)
+    if (baseURL && baseURL !== "/") return baseURL
     if (ctx?.trustedProxyHeaders) {
         const headers = new Headers(request?.headers ?? headersInit ?? {})
         if (Array.isArray(ctx.trustedProxyHeaders)) {
