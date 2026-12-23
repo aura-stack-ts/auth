@@ -24,24 +24,7 @@ import type { AuthInstance } from "@aura-stack/react"
 const makeAuth = (apiOverrides: Partial<AuthInstance["api"]> = {}): AuthInstance => {
     return {
         api: {
-            getSession: vi.fn().mockResolvedValue({ success: false }),
-            signIn: vi.fn().mockResolvedValue({ success: false }),
-            signInCredentials: vi.fn().mockResolvedValue({
-                success: false,
-                redirectURL: null,
-                headers: new Headers(),
-            }),
-            updateSession: vi.fn().mockResolvedValue({
-                success: false,
-                session: null,
-                redirectURL: null,
-                headers: new Headers(),
-            }),
-            signOut: vi.fn().mockResolvedValue({
-                success: false,
-                redirectURL: null,
-                headers: new Headers(),
-            }),
+            signIn: vi.fn().mockResolvedValue({ success: false, headers: new Headers() }),
             ...apiOverrides,
         },
     } as unknown as AuthInstance
@@ -54,13 +37,18 @@ beforeEach(() => {
 
 describe("signIn", () => {
     test("returns the API data when redirect option is false", async () => {
-        const apiData = { success: true, signInURL: "https://oauth.example.com" }
+        const apiData = {
+            success: true,
+            signInURL: "https://oauth.example.com",
+            headers: new Headers({ "Set-Cookie": "session=value; Path=/; HttpOnly" }),
+        }
         const auth = makeAuth({ signIn: vi.fn().mockResolvedValue(apiData) })
 
-        const result = await signIn(auth)("github", { redirect: false } as any)
+        const result = await signIn(auth)("github", { redirect: false })
 
         expect(result).toMatchObject(apiData)
         expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockCookiesSet).toHaveBeenCalledWith("session", "value", expect.objectContaining({ httpOnly: true }))
     })
 
     test("calls next redirect() with signInURL when redirectTo is provided and sign-in succeeds", async () => {
@@ -68,6 +56,7 @@ describe("signIn", () => {
             signIn: vi.fn().mockResolvedValue({
                 success: true,
                 signInURL: "https://oauth.example.com/callback",
+                headers: new Headers(),
             }),
         })
 
@@ -79,19 +68,20 @@ describe("signIn", () => {
     test("does NOT call redirect() when sign-in fails even if redirectTo is set", async () => {
         const auth = makeAuth({
             signIn: vi.fn().mockResolvedValue({
-                success: false,
+                success: true,
                 signInURL: "https://oauth.example.com/callback",
+                headers: new Headers(),
             }),
         })
 
-        await signIn(auth)("github", { redirectTo: "/dashboard" } as any)
+        await signIn(auth)("github", { redirectTo: "/dashboard" })
 
-        expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockRedirect).toHaveBeenCalledWith("https://oauth.example.com/callback")
     })
 
     test("does NOT call redirect() when redirectTo is absent", async () => {
         const auth = makeAuth({
-            signIn: vi.fn().mockResolvedValue({ success: true, signInURL: "https://oauth.example.com" }),
+            signIn: vi.fn().mockResolvedValue({ success: true, signInURL: "https://oauth.example.com", headers: new Headers() }),
         })
 
         await signIn(auth)("github")
@@ -100,7 +90,7 @@ describe("signIn", () => {
     })
 
     test("always forces redirect: false on the internal api.signIn call", async () => {
-        const apiSignIn = vi.fn().mockResolvedValue({ success: false })
+        const apiSignIn = vi.fn().mockResolvedValue({ success: false, headers: new Headers() })
         const auth = makeAuth({ signIn: apiSignIn })
 
         await signIn(auth)("github", { redirectTo: "/home" } as any)

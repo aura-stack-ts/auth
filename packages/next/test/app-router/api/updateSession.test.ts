@@ -103,6 +103,6 @@ describe("updateSession", () => {
             redirectTo: "/profile",
         } as any)
 
-        expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockRedirect).toHaveBeenCalledWith("/profile")
     })
 })

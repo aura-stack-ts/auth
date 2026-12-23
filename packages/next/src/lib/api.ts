@@ -1,6 +1,4 @@
-import { redirect } from "next/navigation"
-import { cookies, headers } from "next/headers"
-import { parseSetCookie } from "@aura-stack/react/cookies"
+import { headers } from "next/headers"
 import type { AuthInstance, Session, User } from "@aura-stack/react"
 import type {
     NextSignInCredentials,
@@ -48,28 +46,7 @@ import type {
     SchemaTypes,
 } from "@aura-stack/react/types"
 import type { zod } from "@aura-stack/react/identity/zod"
-
-/**
- * Internal helper to sync Set-Cookie headers from Aura Auth to Next.js cookie store.
- */
-const setCookies = async (responseHeaders: Headers) => {
-    const cookieStore = await cookies()
-    const setCookies = responseHeaders.getSetCookie()
-    for (const cookieStr of setCookies) {
-        const { name, value, ...options } = parseSetCookie(cookieStr)
-        cookieStore.set(name, value ?? "", options)
-    }
-}
-
-const handleActionResponse = async <Result extends { success: boolean; redirectURL: string | null; headers: Headers }>(
-    result: Result
-): Promise<Result> => {
-    await setCookies(result.headers)
-    if (result.success && result.redirectURL) {
-        return redirect(result.redirectURL)
-    }
-    return result
-}
+import { redirectIfRequired, setCookies } from "./redirect-if-required"
 
 export const getSession = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async (options?: GetSessionAPIOptions): Promise<Session<DefaultUser> | null> => {
@@ -94,33 +71,23 @@ export const signIn = <DefaultUser extends User = User>({ api }: AuthInstance<De
         provider: LiteralUnion<BuiltInOAuthProvider>,
         options?: Options
     ): Promise<NextSignInReturn<Options>> => {
-        const signIn = await api.signIn(provider, {
+        const output = await api.signIn(provider, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        if (options?.redirect === false) {
-            return signIn as NextSignInReturn<Options>
-        }
-        if (signIn.success && signIn.signInURL) {
-            return redirect(signIn.signInURL)
-        }
-        return signIn as NextSignInReturn<Options>
+        return redirectIfRequired<NextSignInReturn<Options>>({ options, output })
     }
 }
 
 export const signInCredentials = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends SignInCredentialsAPIOptions>(options: Options): Promise<NextSignInCredentials<Options>> => {
-        const signIn = await api.signInCredentials({
+        const output = await api.signInCredentials({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        await setCookies(signIn.headers)
-        if (signIn.success && signIn.redirectURL) {
-            return redirect(signIn.redirectURL)
-        }
-        return signIn as NextSignInCredentials<Options>
+        return redirectIfRequired<NextSignInCredentials<Options>>({ options, output })
     }
 }
 
@@ -128,17 +95,13 @@ export const updateSession = <DefaultUser extends User = User>({ api }: AuthInst
     return async <Options extends NextUpdateSessionOptions<DefaultUser>>(
         options: Options
     ): Promise<NextUpdateSessionReturn<Options, DefaultUser>> => {
-        const updated = await api.updateSession({
+        const output = await api.updateSession({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
             session: options.session,
         })
-        await setCookies(updated.headers)
-        if (updated.success && updated.redirectURL) {
-            return redirect(updated.redirectURL)
-        }
-        return updated as NextUpdateSessionReturn<Options, DefaultUser>
+        return redirectIfRequired<NextUpdateSessionReturn<Options, DefaultUser>>({ options, output })
     }
 }
 
@@ -156,31 +119,23 @@ export const getAccessToken = <DefaultUser extends User = User>({ api }: AuthIns
 
 export const signOut = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends SignOutAPIOptions>(options?: Partial<Options>): Promise<NextSignOutReturn<Options>> => {
-        const out = await api.signOut({
+        const output = await api.signOut({
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        await setCookies(out.headers)
-        if (out.success && out.redirectURL) {
-            return redirect(out.redirectURL)
-        }
-        return out as NextSignOutReturn<Options>
+        return redirectIfRequired<NextSignOutReturn<Options>>({ options, output })
     }
 }
 
 export const signUp = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends SignUpAPIOptions>(options: Options): Promise<NextSignUpReturn<Options>> => {
-        const signUp = await api.signUp({
+        const output = await api.signUp({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        await setCookies(signUp.headers)
-        if (signUp.success && signUp.redirectURL) {
-            return redirect(signUp.redirectURL)
-        }
-        return signUp as NextSignUpReturn<Options>
+        return redirectIfRequired<NextSignUpReturn<Options>>({ options, output })
     }
 }
 
@@ -189,12 +144,12 @@ export const sendVerificationEmail = <DefaultUser extends User = User>({ api }: 
         email: string,
         options?: Options
     ): Promise<NextSendVerificationEmailReturn<Options>> => {
-        const result = await api.sendVerificationEmail(email, {
+        const output = await api.sendVerificationEmail(email, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextSendVerificationEmailReturn<Options>>
+        return redirectIfRequired<NextSendVerificationEmailReturn<Options>>({ options, output })
     }
 }
 
@@ -203,12 +158,12 @@ export const verifyEmail = <DefaultUser extends User = User>({ api }: AuthInstan
         token: string,
         options?: Options
     ): Promise<NextVerifyEmailReturn<Options>> => {
-        const result = await api.verifyEmail(token, {
+        const output = await api.verifyEmail(token, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextVerifyEmailReturn<Options>>
+        return redirectIfRequired<NextVerifyEmailReturn<Options>>({ options, output })
     }
 }
 
@@ -217,45 +172,45 @@ export const forgotPassword = <DefaultUser extends User = User>({ api }: AuthIns
         email: string,
         options?: Options
     ): Promise<NextForgotPasswordReturn<Options>> => {
-        const result = await api.forgotPassword(email, {
+        const output = await api.forgotPassword(email, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextForgotPasswordReturn<Options>>
+        return redirectIfRequired<NextForgotPasswordReturn<Options>>({ options, output })
     }
 }
 
 export const resetPassword = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends ResetPasswordAPIOptions>(options: Options): Promise<NextResetPasswordReturn<Options>> => {
-        const result = await api.resetPassword({
+        const output = await api.resetPassword({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextResetPasswordReturn<Options>>
+        return redirectIfRequired<NextResetPasswordReturn<Options>>({ options, output })
     }
 }
 
 export const changePassword = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends ChangePasswordAPIOptions>(options: Options): Promise<NextChangePasswordReturn<Options>> => {
-        const result = await api.changePassword({
+        const output = await api.changePassword({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextChangePasswordReturn<Options>>
+        return redirectIfRequired<NextChangePasswordReturn<Options>>({ options, output })
     }
 }
 
 export const changeEmail = <DefaultUser extends User = User>({ api }: AuthInstance<DefaultUser>) => {
     return async <Options extends ChangeEmailAPIOptions>(options: Options): Promise<NextChangeEmailReturn<Options>> => {
-        const result = await api.changeEmail({
+        const output = await api.changeEmail({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextChangeEmailReturn<Options>>
+        return redirectIfRequired<NextChangeEmailReturn<Options>>({ options, output })
     }
 }
 
@@ -263,12 +218,12 @@ export const verifyEmailChange = <DefaultUser extends User = User>({ api }: Auth
     return async <Options extends VerifyEmailChangeAPIOptions>(
         options: Options
     ): Promise<NextVerifyEmailChangeReturn<Options>> => {
-        const result = await api.verifyEmailChange({
+        const output = await api.verifyEmailChange({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextVerifyEmailChangeReturn<Options>>
+        return redirectIfRequired<NextVerifyEmailChangeReturn<Options>>({ options, output })
     }
 }
 
@@ -276,12 +231,12 @@ export const cancelEmailChange = <DefaultUser extends User = User>({ api }: Auth
     return async <Options extends CancelEmailChangeAPIOptions>(
         options: Options
     ): Promise<NextCancelEmailChangeReturn<Options>> => {
-        const result = await api.cancelEmailChange({
+        const output = await api.cancelEmailChange({
             headers: await headers(),
             ...options,
-            redirect: !!options.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextCancelEmailChangeReturn<Options>>
+        return redirectIfRequired<NextCancelEmailChangeReturn<Options>>({ options, output })
     }
 }
 
@@ -290,12 +245,12 @@ export const sendMagicLink = <DefaultUser extends User = User>({ api }: AuthInst
         email: string,
         options?: Options
     ): Promise<NextSendMagicLinkReturn<Options>> => {
-        const result = await api.sendMagicLink(email, {
+        const output = await api.sendMagicLink(email, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextSendMagicLinkReturn<Options>>
+        return redirectIfRequired<NextSendMagicLinkReturn<Options>>({ options, output })
     }
 }
 
@@ -304,12 +259,12 @@ export const verifyMagicLink = <DefaultUser extends User = User>({ api }: AuthIn
         token: string,
         options?: Options
     ): Promise<NextVerifyMagicLinkReturn<Options>> => {
-        const result = await api.verifyMagicLink(token, {
+        const output = await api.verifyMagicLink(token, {
             headers: await headers(),
             ...options,
-            redirect: !!options?.redirect,
+            redirect: false,
         })
-        return handleActionResponse(result) as Promise<NextVerifyMagicLinkReturn<Options>>
+        return redirectIfRequired<NextVerifyMagicLinkReturn<Options>>({ options, output })
     }
 }
 

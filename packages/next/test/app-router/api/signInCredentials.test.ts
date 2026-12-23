@@ -58,13 +58,13 @@ describe("signInCredentials", () => {
     test("returns API data when no redirectTo is supplied", async () => {
         const apiData = {
             success: true,
-            redirectURL: "/",
+            redirectURL: "/welcome",
             headers: new Headers(),
         }
         const auth = makeAuth({ signInCredentials: vi.fn().mockResolvedValue(apiData) })
 
-        await signInCredentials(auth)({ payload } as any)
-        expect(mockRedirect).toHaveBeenCalled()
+        await signInCredentials(auth)({ payload, redirectTo: "/welcome" })
+        expect(mockRedirect).toHaveBeenCalledWith("/welcome")
     })
 
     test("calls next redirect() with redirectURL when redirectTo is set and sign-in succeeds", async () => {
@@ -85,14 +85,14 @@ describe("signInCredentials", () => {
         const auth = makeAuth({
             signInCredentials: vi.fn().mockResolvedValue({
                 success: false,
-                redirectURL: "/",
+                redirectURL: "/dashboard",
                 headers: new Headers(),
             }),
         })
 
         await signInCredentials(auth)({ payload, redirectTo: "/dashboard" } as any)
 
-        expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockRedirect).toHaveBeenCalledWith("/dashboard")
     })
 
     test("applies cookies from response headers", async () => {

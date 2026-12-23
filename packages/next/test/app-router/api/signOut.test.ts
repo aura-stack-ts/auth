@@ -77,7 +77,7 @@ describe("signOut", () => {
             }),
         })
 
-        await signOut(auth)()
+        await signOut(auth)({ redirectTo: "/goodbye" })
 
         expect(mockRedirect).toHaveBeenCalledWith("/goodbye")
     })
