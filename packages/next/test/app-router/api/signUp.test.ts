@@ -78,6 +78,7 @@ describe("signUp", () => {
         )
         const apiSignUp = vi.fn().mockResolvedValue({
             success: true,
+            redirect: false,
             redirectURL: "/welcome",
             headers: responseHeaders,
         })
@@ -89,7 +90,8 @@ describe("signUp", () => {
                 email: "jane@example.com",
                 password: "secret",
             },
-        } as any)
+            redirectTo: "/welcome",
+        })
 
         expect(result).toBe("redirect:/welcome")
         expect(apiSignUp).toHaveBeenCalledWith({
@@ -100,6 +102,7 @@ describe("signUp", () => {
                 password: "secret",
             },
             redirect: false,
+            redirectTo: "/welcome",
         })
         expect(mockCookiesSet).toHaveBeenCalledWith(
             "session_token",

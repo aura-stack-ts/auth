@@ -5,6 +5,28 @@ import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
 describe("getRedirectResponse", () => {
     const ctx = createContext({})
 
+    test("redirect: false", async () => {
+        const headers = new Headers()
+        expect(
+            await getRedirectResponse({ context: { ctx, redirect: false }, headers, request: new Request("https://app.com") })
+        ).toEqual({
+            redirect: false,
+            redirectURL: null,
+            status: 200,
+        })
+    })
+
+    test("redirect: true", async () => {
+        const headers = new Headers()
+        expect(
+            await getRedirectResponse({ context: { ctx, redirect: true }, headers, request: new Request("https://app.com") })
+        ).toEqual({
+            redirect: false,
+            redirectURL: null,
+            status: 200,
+        })
+    })
+
     test("redirect: false and redirectTo: /", async () => {
         const headers = new Headers()
         expect(
