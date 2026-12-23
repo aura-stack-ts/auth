@@ -42,7 +42,7 @@ export const SignIn = () => {
 
     const onOAuthSignIn = async (provider: string) => {
         "use server"
-        await api.signIn(provider, { redirect: true })
+        await api.signIn(provider)
     }
 
     return (
