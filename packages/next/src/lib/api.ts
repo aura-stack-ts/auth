@@ -99,6 +99,7 @@ export const signIn = <DefaultUser extends User = User>({ api }: AuthInstance<De
             ...options,
             redirect: !!options?.redirect,
         })
+        await setCookies(signIn.headers)
         if (options?.redirect === false) {
             return signIn as NextSignInReturn<Options>
         }
