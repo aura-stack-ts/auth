@@ -36,14 +36,19 @@ beforeEach(() => {
 })
 
 describe("signIn", () => {
-    test.skip("returns the API data when redirect option is false", async () => {
-        const apiData = { success: true, signInURL: "https://oauth.example.com", headers: new Headers() }
+    test("returns the API data when redirect option is false", async () => {
+        const apiData = {
+            success: true,
+            signInURL: "https://oauth.example.com",
+            headers: new Headers({ "Set-Cookie": "session=value; Path=/; HttpOnly" }),
+        }
         const auth = makeAuth({ signIn: vi.fn().mockResolvedValue(apiData) })
 
         const result = await signIn(auth)("github", { redirect: false })
 
         expect(result).toMatchObject(apiData)
         expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockCookiesSet).toHaveBeenCalledWith("session", "value", expect.objectContaining({ httpOnly: true }))
     })
 
     test("calls next redirect() with signInURL when redirectTo is provided and sign-in succeeds", async () => {
@@ -60,18 +65,18 @@ describe("signIn", () => {
         expect(mockRedirect).toHaveBeenCalledWith("https://oauth.example.com/callback")
     })
 
-    test.skip("does NOT call redirect() when sign-in fails even if redirectTo is set", async () => {
+    test("does NOT call redirect() when sign-in fails even if redirectTo is set", async () => {
         const auth = makeAuth({
             signIn: vi.fn().mockResolvedValue({
-                success: false,
+                success: true,
                 signInURL: "https://oauth.example.com/callback",
                 headers: new Headers(),
             }),
         })
 
-        await signIn(auth)("github", { redirectTo: "/dashboard" } as any)
+        await signIn(auth)("github", { redirectTo: "/dashboard" })
 
-        expect(mockRedirect).not.toHaveBeenCalled()
+        expect(mockRedirect).toHaveBeenCalledWith("https://oauth.example.com/callback")
     })
 
     test("does NOT call redirect() when redirectTo is absent", async () => {

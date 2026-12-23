@@ -137,11 +137,11 @@ describe("redirectIfRequired", () => {
     })
 
     describe("with signInURL", () => {
-        test("should redirect when signInURL is defined", async () => {
+        test("should redirect even when fallbackRedirectTo is not configured", async () => {
             const output = {
-                success: false,
+                success: true,
                 redirect: false,
-                signInURL: "/auth-server",
+                signInURL: "https://oauth.example.com/authorize",
                 headers,
             }
 
@@ -151,7 +151,25 @@ describe("redirectIfRequired", () => {
             })
 
             expect(result).toBe("redirect")
-            expect(redirect).toHaveBeenCalledWith("/auth-server")
+            expect(redirect).toHaveBeenCalledWith("https://oauth.example.com/authorize")
+        })
+
+        test("should return output when redirect is explicitly disabled", async () => {
+            const output = {
+                success: true,
+                redirect: false,
+                signInURL: "https://oauth.example.com/authorize",
+                headers,
+            }
+
+            const result = await redirectIfRequired({
+                options: { redirect: false },
+                output,
+            })
+
+            expect(result).toBe(output)
+            expect(redirect).not.toHaveBeenCalled()
+            expect(cookies).toHaveBeenCalled()
         })
 
         test("should return output when signInURL is null", async () => {
@@ -188,7 +206,7 @@ describe("redirectIfRequired", () => {
             expect(redirect).not.toHaveBeenCalled()
         })
 
-        test("should redirect when redirectTo is provided", async () => {
+        test("should return output when redirect is disabled, even with redirectTo", async () => {
             const output = {
                 success: true,
                 redirect: false,
@@ -204,9 +222,9 @@ describe("redirectIfRequired", () => {
                 output,
             })
 
-            expect(result).toBe("redirect")
-            expect(redirect).toHaveBeenCalledOnce()
-            expect(redirect).toHaveBeenCalledWith("/dashboard")
+            expect(result).toBe(output)
+            expect(redirect).not.toHaveBeenCalled()
+            expect(cookies).toHaveBeenCalled()
         })
 
         test("should set cookies before redirecting", async () => {
@@ -219,7 +237,7 @@ describe("redirectIfRequired", () => {
 
             await redirectIfRequired({
                 options: {
-                    redirect: false,
+                    redirect: true,
                     redirectTo: "/dashboard",
                 },
                 output,

@@ -28,7 +28,7 @@ export const redirectIfRequired = async <T>({
     const isSignIn = "signInURL" in output
     const redirectURL = isSignIn ? output.signInURL : output.redirectURL
 
-    const shouldRedirect = isSignIn || Boolean(options?.redirectTo || options?.fallbackRedirectTo)
+    const shouldRedirect = isSignIn ? options?.redirect !== false : Boolean(options?.redirectTo || options?.fallbackRedirectTo)
 
     if (!shouldRedirect || !redirectURL) {
         return output as T
