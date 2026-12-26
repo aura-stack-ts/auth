@@ -3,9 +3,9 @@
   "version": "0.5.1",
   "license": "MIT",
   "exports": {
-    ".": "./src/index.ts",
-    "./client": "./src/client.ts",
-    "./context": "./src/context.tsx",
+    ".": "./src/app/index.ts",
+    "./client": "./src/app/client.ts",
+    "./context": "./src/app/context.tsx",
     "./identity": "./src/generated/identity/index.ts",
     "./identity/zod": "./src/generated/identity/zod.ts",
     "./identity/valibot": "./src/generated/identity/valibot.ts",

@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Fixed
 
+- Fixed missing React hook exports in the `@aura-stack/next` package. Previously, hooks were exported manually, causing newly added hooks such as `useSendVerificationEmail()`, `useChangeEmail()`, `useForgotPassword()`, and `useSendMagicLink()`, among others, to be omitted from the package exports. The package now correctly re-exports all available React hooks. [#368](https://github.com/aura-stack-ts/auth/pull/368)
+
 - Fixed cookie management in the built-in Next.js `api.signIn()` function for the stateless session strategy. OAuth parameters, including `state`, `code`, and `code_verifier`, are now correctly stored in cookies as required to initiate and complete the OAuth sign-in flow. This restores cookie handling that was accidentally removed in a previous pull request. [#366](https://github.com/aura-stack-ts/auth/pull/366)
 
 ---
