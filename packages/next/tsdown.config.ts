@@ -5,9 +5,9 @@ export default defineConfig({
     ...tsdownConfig,
     platform: "node",
     entry: [
-        "src/index.ts",
-        "src/client.ts",
-        "src/context.tsx",
+        "src/app/index.ts",
+        "src/app/client.ts",
+        "src/app/context.tsx",
         "src/pages/index.ts",
         "src/pages/client.ts",
         "src/pages/context.tsx",
