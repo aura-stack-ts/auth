@@ -17,13 +17,13 @@ export const changeEmailAction = () => {
         "POST",
         "/email/change",
         async (ctx) => {
-            const { toResponse } = await changeEmail({
-                ctx: ctx.context,
+            const { toResponse } = await changeEmail(ctx.context)({
                 payload: ctx.body,
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,
                 redirectTo: ctx.searchParams.redirectTo,
+                skipCSRFCheck: false,
             })
             return toResponse()
         },

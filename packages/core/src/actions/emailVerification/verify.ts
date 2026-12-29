@@ -32,8 +32,7 @@ export const verifyEmailAction = () => {
         "GET",
         "/emailVerification/verify",
         async (ctx) => {
-            const { toResponse } = await verifyEmail(ctx.searchParams.token, {
-                ctx: ctx.context,
+            const { toResponse } = await verifyEmail(ctx.context)(ctx.searchParams.token, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,

@@ -22,60 +22,8 @@ import {
     sendMagicLink,
     verifyMagicLink,
 } from "@/api/index.ts"
-import type { InferSchema } from "@aura-stack/router"
-import type {
-    BuiltInOAuthProvider,
-    LiteralUnion,
-    GetSessionAPIOptions,
-    GetSessionAPIReturn,
-    SignInAPIOptions,
-    SignInAPIReturn,
-    SignOutAPIOptions,
-    UpdateSessionAPIOptions,
-    User,
-    SignInCredentialsAPIOptions,
-    SignInCredentialsAPIReturn,
-    SignOutAPIReturn,
-    UpdateSessionAPIReturn,
-    SignUpAPIOptions,
-    SignUpAPIReturn,
-    Wrap,
-    RemoveIndexSignature,
-    GetProviderTokensAPIOptions,
-    GetProviderTokensAPIReturn,
-    AccessTokenAPIOptions,
-    AccessTokenAPIReturn,
-    RefreshUserInfoAPIOptions,
-    RevokeTokenAPIOptions,
-    DisconnectProviderAPIOptions,
-    ProviderConnectedAPIOptions,
-    RefreshUserInfoAPIReturn,
-    RevokeTokenAPIReturn,
-    ProviderConnectedAPIReturn,
-    DisconnectProviderAPIReturn,
-    SendVerificationEmailAPIOptions,
-    SendVerificationEmailAPIReturn,
-    VerifyEmailAPIReturn,
-    VerifyEmailAPIOptions,
-    ForgotPasswordAPIOptions,
-    ForgotPasswordAPIReturn,
-    ResetPasswordAPIReturn,
-    ResetPasswordAPIOptions,
-    ChangePasswordAPIOptions,
-    ChangePasswordAPIReturn,
-    ChangeEmailAPIOptions,
-    ChangeEmailAPIReturn,
-    VerifyEmailChangeAPIOptions,
-    VerifyEmailChangeAPIReturn,
-    CancelEmailChangeAPIOptions,
-    CancelEmailChangeAPIReturn,
-    SendMagicLinkAPIOptions,
-    SendMagicLinkAPIReturn,
-    VerifyMagicLinkAPIReturn,
-    VerifyMagicLinkAPIOptions,
-} from "@/@types/index.ts"
 import type { ZodObject } from "zod"
-import type { SchemaTypes } from "@/identity/index.ts"
+import type { InferSchema, RemoveIndexSignature, SchemaTypes, User, Wrap } from "@/@types/index.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 type InferSignUp<T> = Wrap<RemoveIndexSignature<InferSchema<T>>>
@@ -90,10 +38,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          * @param options - Options for the API call, including headers to verify `session_token` cookie.
          * @returns An object containing session data see {@link User}
          */
-        getSession: async (options: GetSessionAPIOptions): Promise<GetSessionAPIReturn<DefaultUser>> => {
-            const session = await getSession<DefaultUser>({ ctx, headers: options.headers })
-            return session
-        },
+        getSession: getSession<DefaultUser>(ctx),
         /**
          * Initiates the sign-in flow on the server-side. By default the redirect is automatic, but it can be
          * disabled by setting the `redirect` option to `false`. When redirect is disabled, the API returns the
@@ -108,9 +53,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   request: await getRequest(),
          * })
          */
-        signIn: async (oauth: LiteralUnion<BuiltInOAuthProvider>, options?: SignInAPIOptions): Promise<SignInAPIReturn> => {
-            return signIn(oauth, { ctx, ...options })
-        },
+        signIn: signIn(ctx),
         /**
          * Signs in a user using credentials (`username` and `password`) on the server-side. The credentials must
          * be verified by the `authorize` function provided in the `credentials` configuration option.
@@ -127,9 +70,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   request: await getRequest(),
          * })
          */
-        signInCredentials: async (options: SignInCredentialsAPIOptions): Promise<SignInCredentialsAPIReturn> => {
-            return signInCredentials({ ctx, skipCSRFCheck: true, ...options })
-        },
+        signInCredentials: signInCredentials(ctx),
         /**
          * Signs up a new user on the server-side. It requires a `payload` with the necessary information for
          * user creation and a callback function configured in `signUp.onCreateUser` to handle the actual user
@@ -149,11 +90,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   request: await getRequest()
          * })
          */
-        signUp: async <Payload extends Record<string, any> = InferSignUp<SignUpSchema>>(
-            options: SignUpAPIOptions<Payload>
-        ): Promise<SignUpAPIReturn> => {
-            return signUp({ ctx, skipCSRFCheck: true, ...options })
-        },
+        signUp: signUp<InferSignUp<SignUpSchema>>(ctx),
         /**
          * Updates the current session on the server-side. It allows partial updates to the session object, such as
          * modifying user fields or extending the session expiry. It implements CSRF Protection by default, for
@@ -174,9 +111,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   request: await getRequest()
          * })
          */
-        updateSession: async (options: UpdateSessionAPIOptions<DefaultUser>): Promise<UpdateSessionAPIReturn<DefaultUser>> => {
-            return updateSession<DefaultUser>({ ctx, skipCSRFCheck: true, ...options })
-        },
+        updateSession: updateSession<DefaultUser>(ctx),
         /**
          * Retrieves the access token for a specific OAuth provider on the server-side.
          * It implements CSRF Protection by default, for server-side calls it only verifies and validates the CSRF Token,
@@ -192,12 +127,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *
          * const { accessToken, refreshToken } = tokens
          */
-        getProviderTokens: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: GetProviderTokensAPIOptions
-        ): Promise<GetProviderTokensAPIReturn> => {
-            return getProviderTokens(oauth, { ctx, ...options })
-        },
+        getProviderTokens: getProviderTokens(ctx),
         /**
          * Retrieves the access token for a specific OAuth provider on the server-side.
          * It implements CSRF Protection by default, for server-side calls it only verifies and validates the CSRF Token,
@@ -214,12 +144,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *    headers: getHeaders()
          * })
          */
-        getAccessToken: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: AccessTokenAPIOptions
-        ): Promise<AccessTokenAPIReturn> => {
-            return getAccessToken(oauth, { ctx, ...options })
-        },
+        getAccessToken: getAccessToken(ctx),
         /**
          * Refreshes the user profile data from the OAuth provider on the server-side. It makes a request to the
          * `userInfo` endpoint of the specified OAuth provider.
@@ -231,12 +156,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *    headers: getHeaders()
          * })
          */
-        refreshUserInfo: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: RefreshUserInfoAPIOptions
-        ): Promise<RefreshUserInfoAPIReturn<DefaultUser>> => {
-            return refreshUserInfo<DefaultUser>(oauth, { ctx, skipCSRFCheck: true, ...options })
-        },
+        refreshUserInfo: refreshUserInfo<DefaultUser>(ctx),
         /**
          * Revokes the access token for a specific OAuth provider on the server-side. It makes a request to the
          * `revokeToken` endpoint of the specified OAuth provider.
@@ -250,17 +170,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          * // Use the returned headers to update the response headers in your server-side logic
          * return new Response(null, { status: 200, headers })
          */
-        revokeToken: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: RevokeTokenAPIOptions
-        ): Promise<RevokeTokenAPIReturn> => {
-            return revokeToken(oauth, {
-                ctx,
-                skipCSRFCheck: true,
-                ...options,
-                disconnect: false,
-            })
-        },
+        revokeToken: revokeToken(ctx),
         /**
          * Disconnects the OAuth provider for the current session on the server-side. It removes the association
          * between the user's session and the specified OAuth provider.
@@ -273,12 +183,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          * // Use the returned headers to update the response headers in your server-side logic
          * return new Response(null, { status: 200, headers })
          */
-        disconnectProvider: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: DisconnectProviderAPIOptions
-        ): Promise<DisconnectProviderAPIReturn> => {
-            return disconnectProvider(oauth, { ctx, skipCSRFCheck: true, ...options })
-        },
+        disconnectProvider: disconnectProvider(ctx),
         /**
          * Checks if the current session is connected to a specific OAuth provider on the server-side. It verifies
          * the presence of a valid access token for the specified provider in the session.
@@ -293,12 +198,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *    // The session is connected to the GitHub provider
          * }
          */
-        isProviderConnected: async (
-            oauth: LiteralUnion<BuiltInOAuthProvider>,
-            options?: ProviderConnectedAPIOptions
-        ): Promise<ProviderConnectedAPIReturn> => {
-            return isProviderConnected(oauth, { ctx, ...options })
-        },
+        isProviderConnected: isProviderConnected(ctx),
         /**
          * Sends a verification email to the specified email address on the server-side.
          *
@@ -312,12 +212,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   headers: getHeaders()
          * })
          */
-        sendVerificationEmail: async (
-            email: string,
-            options?: SendVerificationEmailAPIOptions
-        ): Promise<SendVerificationEmailAPIReturn> => {
-            return sendVerificationEmail(email, { ctx, skipCSRFCheck: true, ...options })
-        },
+        sendVerificationEmail: sendVerificationEmail(ctx),
         /**
          * Verifies an email address using a verification token on the server-side.
          *
@@ -331,9 +226,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   redirectTo: "/auth/verified"
          * })
          */
-        verifyEmail: async (token: string, options?: VerifyEmailAPIOptions): Promise<VerifyEmailAPIReturn> => {
-            return verifyEmail(token, { ctx, ...options })
-        },
+        verifyEmail: verifyEmail(ctx),
         /**
          * Initiates the forgot password flow on the server-side. It sends a password reset email to the specified
          * email address.
@@ -345,9 +238,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   headers: getHeaders()
          * })
          */
-        forgotPassword: async (email: string, options?: ForgotPasswordAPIOptions): Promise<ForgotPasswordAPIReturn> => {
-            return forgotPassword(email, { ctx, ...options })
-        },
+        forgotPassword: forgotPassword(ctx),
         /**
          * Resets the password for a user on the server-side. It requires a valid password reset token and the new password.
          *
@@ -363,9 +254,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   }
          * })
          */
-        resetPassword: async (options: ResetPasswordAPIOptions): Promise<ResetPasswordAPIReturn> => {
-            return resetPassword({ ctx, ...options })
-        },
+        resetPassword: resetPassword(ctx),
         /**
          * Changes the password for a user on the server-side. It requires the current password and the new password.
          *
@@ -380,9 +269,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   },
          * })
          */
-        changePassword: async (options: ChangePasswordAPIOptions): Promise<ChangePasswordAPIReturn> => {
-            return changePassword({ ctx, skipCSRFCheck: true, ...options })
-        },
+        changePassword: changePassword(ctx),
         /**
          * Changes the email address for a user on the server-side. It requires the current password
          * and the new email address.
@@ -399,9 +286,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   },
          * })
          */
-        changeEmail: async (options: ChangeEmailAPIOptions): Promise<ChangeEmailAPIReturn> => {
-            return changeEmail({ ctx, skipCSRFCheck: true, ...options })
-        },
+        changeEmail: changeEmail(ctx),
         /**
          * Verifies an email change request on the server-side. It requires a valid email change verification token.
          *
@@ -416,9 +301,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   },
          * })
          */
-        verifyEmailChange: async (options: VerifyEmailChangeAPIOptions): Promise<VerifyEmailChangeAPIReturn> => {
-            return verifyEmailChange({ ctx, skipCSRFCheck: true, ...options })
-        },
+        verifyEmailChange: verifyEmailChange(ctx),
         /**
          * Cancels an email change request on the server-side. It supports two modes of operation:
          * - passing a `payload.token` to cancel the email change request directly (e.g., from a link in an email)
@@ -443,9 +326,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   headers: getHeaders()
          * })
          */
-        cancelEmailChange: async (options: CancelEmailChangeAPIOptions): Promise<CancelEmailChangeAPIReturn> => {
-            return cancelEmailChange({ ctx, skipCSRFCheck: true, ...options })
-        },
+        cancelEmailChange: cancelEmailChange(ctx),
         /**
          * Sends a magic link to the specified email address on the server-side.
          * The magic link allows users to sign in without a password.
@@ -458,9 +339,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   headers: getHeaders()
          * })
          */
-        sendMagicLink: async (email: string, options?: SendMagicLinkAPIOptions): Promise<SendMagicLinkAPIReturn> => {
-            return sendMagicLink(email, { ctx, skipCSRFCheck: true, ...options })
-        },
+        sendMagicLink: sendMagicLink(ctx),
         /**
          * Verifies a magic link token on the server-side. It checks the validity of the token and signs in the user if valid.
          *
@@ -472,9 +351,7 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   headers: getHeaders()
          * })
          */
-        verifyMagicLink: async (token: string, options?: VerifyMagicLinkAPIOptions): Promise<VerifyMagicLinkAPIReturn> => {
-            return verifyMagicLink(token, { ctx, ...options })
-        },
+        verifyMagicLink: verifyMagicLink(ctx),
         /**
          * Signs out the current session on the server-side. It implements CSRF Protection by default, for
          * server-side calls it only verifies and validates the CSRF Token, it also provides Double-Submit
@@ -492,8 +369,6 @@ export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema exte
          *   skipCSRFCheck: true
          * })
          */
-        signOut: async (options: SignOutAPIOptions): Promise<SignOutAPIReturn> => {
-            return signOut({ ctx, skipCSRFCheck: true, ...options })
-        },
+        signOut: signOut(ctx),
     }
 }

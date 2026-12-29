@@ -8,7 +8,7 @@ describe("getRedirectResponse", () => {
     test("redirect: false", async () => {
         const headers = new Headers()
         expect(
-            await getRedirectResponse({ context: { ctx, redirect: false }, headers, request: new Request("https://app.com") })
+            await getRedirectResponse({ ctx, options: { redirect: false }, headers, request: new Request("https://app.com") })
         ).toEqual({
             redirect: false,
             redirectURL: null,
@@ -19,7 +19,7 @@ describe("getRedirectResponse", () => {
     test("redirect: true", async () => {
         const headers = new Headers()
         expect(
-            await getRedirectResponse({ context: { ctx, redirect: true }, headers, request: new Request("https://app.com") })
+            await getRedirectResponse({ ctx, options: { redirect: true }, headers, request: new Request("https://app.com") })
         ).toEqual({
             redirect: false,
             redirectURL: null,
@@ -31,7 +31,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: false, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -47,7 +48,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: true, redirectTo: "/", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: true, redirectTo: "/", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -65,7 +67,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: true, redirectTo: undefined, fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: true, redirectTo: undefined, fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -81,7 +84,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: true, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: true, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -99,7 +103,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: false, redirectTo: "/dashboard", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -115,7 +120,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: true, redirectTo: "https://app.com/admin/dashboard", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: true, redirectTo: "https://app.com/admin/dashboard", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -133,7 +139,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "https://app.com/admin/dashboard", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: false, redirectTo: "https://app.com/admin/dashboard", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -149,7 +156,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: true, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: true, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -167,7 +175,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -185,8 +194,8 @@ describe("getRedirectResponse", () => {
 
         expect(
             await getRedirectResponse({
-                context: {
-                    ctx,
+                ctx,
+                options: {
                     redirect: false,
                     redirectTo: "https://devil.com/admin",
                     fallbackRedirectTo: undefined,
@@ -208,7 +217,8 @@ describe("getRedirectResponse", () => {
 
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
+                ctx,
+                options: { redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: undefined },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -224,7 +234,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: { ctx, redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: "/dashboard" },
+                ctx,
+                options: { redirect: false, redirectTo: "https://devil.com/admin", fallbackRedirectTo: "/dashboard" },
                 headers,
                 request: new Request("https://app.com"),
             })
@@ -240,8 +251,8 @@ describe("getRedirectResponse", () => {
         const headers = new Headers()
         expect(
             await getRedirectResponse({
-                context: {
-                    ctx,
+                ctx,
+                options: {
                     redirect: false,
                     redirectTo: "https://devil.com/admin",
                     fallbackRedirectTo: "https://superdevil.com/admin/dashboard",
@@ -263,8 +274,8 @@ describe("getRedirectResponse", () => {
 
         expect(
             await getRedirectResponse({
-                context: {
-                    ctx,
+                ctx,
+                options: {
                     redirect: false,
                     redirectTo: "https://devil.com/admin",
                     fallbackRedirectTo: "/dashboard",
@@ -286,8 +297,8 @@ describe("getRedirectResponse", () => {
 
         expect(
             await getRedirectResponse({
-                context: {
-                    ctx,
+                ctx,
+                options: {
                     redirect: false,
                     redirectTo: "https://devil.com/admin",
                     fallbackRedirectTo: "https://superdevi.com/admin/dashboard",
@@ -309,8 +320,8 @@ describe("getRedirectResponse", () => {
 
         expect(
             await getRedirectResponse({
-                context: {
-                    ctx,
+                ctx,
+                options: {
                     redirect: false,
                     redirectTo: "https://devil.com/admin",
                     fallbackRedirectTo: "https://hyperdevil.com/admin",

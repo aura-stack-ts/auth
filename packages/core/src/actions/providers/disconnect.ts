@@ -17,8 +17,7 @@ export const disconnectAction = (oauth: OAuthProviderRecord) => {
         "DELETE",
         "/providers/:oauth",
         async (ctx) => {
-            const { toResponse } = await disconnectProvider(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await disconnectProvider(ctx.context)(ctx.params.oauth, {
                 headers: ctx.request.headers,
                 request: ctx.request,
                 skipCSRFCheck: false,

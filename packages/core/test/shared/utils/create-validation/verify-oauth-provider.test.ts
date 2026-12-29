@@ -7,7 +7,7 @@ import { createValidation } from "@/shared/utils/create-validation.ts"
 describe("verifyOAuthProvider", () => {
     test("resolves a configured built-in OAuth provider", async () => {
         const ctx = createContext({ oauth: ["github"] })
-        expect(await createValidation({ ctx }).verifyOAuthProvider("github").execute()).toEqual({
+        expect(await createValidation(ctx).verifyOAuthProvider("github").execute()).toEqual({
             provider: {
                 ...builtInOAuthProviders.github(),
                 clientId: "github-client-id",
@@ -19,7 +19,7 @@ describe("verifyOAuthProvider", () => {
 
     test("rejects an OAuth provider that is not configured", async () => {
         const ctx = createContext({ oauth: [] })
-        await expect(createValidation({ ctx }).verifyOAuthProvider("github").execute()).rejects.toThrow(
+        await expect(createValidation(ctx).verifyOAuthProvider("github").execute()).rejects.toThrow(
             new AuraAuthError({ code: "UNSUPPORTED_OAUTH_CONFIGURATION" })
         )
     })

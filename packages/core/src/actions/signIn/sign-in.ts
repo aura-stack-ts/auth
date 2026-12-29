@@ -18,8 +18,7 @@ export const signInAction = (oauth: OAuthProviderRecord) => {
         "GET",
         "/signIn/:oauth",
         async (ctx) => {
-            const { toResponse } = await signIn(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await signIn(ctx.context)(ctx.params.oauth, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,

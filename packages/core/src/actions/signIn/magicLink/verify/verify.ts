@@ -32,8 +32,7 @@ export const verifyMagicLinkAction = () => {
         "GET",
         "/signIn/magicLink/verify",
         async (ctx) => {
-            const { toResponse } = await verifyMagicLink(ctx.searchParams.token, {
-                ctx: ctx.context,
+            const { toResponse } = await verifyMagicLink(ctx.context)(ctx.searchParams.token, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,

@@ -10,6 +10,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Breaking Changes
 
+- Consolidated the public types for server-side API functions and client-side functions into individual function types. Previously, each function exposed separate parameter, return, and generic types (e.g. `SignOutAPIOptions` and `SignOutAPIReturn` for server-side functions, and `SignOutOptions` and `SignOutReturn` for client-side functions). These types have been replaced with a single function type per operation. Server-side types now use the `API` suffix (e.g. `SignOutAPI`), while client-side types use the `Client` suffix (e.g. `SignOutClient`). **Existing imports of the previous parameter, return, and generic types must be updated** to use the new consolidated function types.
+
 - Fixed `baseURL` resolution to consistently use the resolved configuration across internal functions instead of re-reading the environment variable when constructing URLs. Previously, when `BASE_URL` was not defined, internal resolution could fall back to `/`, overriding the value explicitly provided through `createAuth()`. The resolved `baseURL` now correctly preserves the configuration priority between environment variables and the `createAuth()` options. [#365](https://github.com/aura-stack-ts/auth/pull/365)
 
 - Replaced the Syslog-based logging system with a simplified structured log format containing `id`, `timestamp`, `level`, `event`, `message`, and `metadata` fields. The `logger?.log()` method now accepts these fields as its input. Removed the `Severity` type and the `createStructuredData()` export from the `/shared` entry point. Additionally, replaced the `SyslogOptions` type with `LogEntry`. [#364](https://github.com/aura-stack-ts/auth/pull/364)

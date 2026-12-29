@@ -28,8 +28,7 @@ export const cancelEmailChangeAction = () => {
         "GET",
         "/email/change/cancel",
         async (ctx) => {
-            const { toResponse } = await cancelEmailChange({
-                ctx: ctx.context,
+            const { toResponse } = await cancelEmailChange(ctx.context)({
                 payload: ctx.searchParams.token ? { token: ctx.searchParams.token } : undefined,
                 request: ctx.request,
                 headers: ctx.request.headers,

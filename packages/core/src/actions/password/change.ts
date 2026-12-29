@@ -17,13 +17,13 @@ export const changePasswordAction = () => {
         "POST",
         "/password/change",
         async (ctx) => {
-            const { toResponse } = await changePassword({
-                ctx: ctx.context,
+            const { toResponse } = await changePassword(ctx.context)({
                 payload: ctx.body,
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,
                 redirectTo: ctx.searchParams.redirectTo,
+                skipCSRFCheck: false,
             })
             return toResponse()
         },

@@ -17,12 +17,12 @@ export const sendMagicLinkAction = () => {
         "POST",
         "/signIn/magicLink",
         async (ctx) => {
-            const { toResponse } = await sendMagicLink(ctx.body.email, {
-                ctx: ctx.context,
+            const { toResponse } = await sendMagicLink(ctx.context)(ctx.body.email, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,
                 redirectTo: ctx.searchParams.redirectTo,
+                skipCSRFCheck: false,
             })
             return toResponse()
         },

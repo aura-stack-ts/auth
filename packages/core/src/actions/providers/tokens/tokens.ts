@@ -17,8 +17,7 @@ export const tokensAction = (oauth: OAuthProviderRecord) => {
         "GET",
         "/providers/:oauth/tokens",
         async (ctx) => {
-            const { toResponse } = await getProviderTokens(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await getProviderTokens(ctx.context)(ctx.params.oauth, {
                 request: ctx.request,
                 headers: ctx.request.headers,
             })

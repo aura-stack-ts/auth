@@ -108,6 +108,10 @@ export type GetSessionAPIReturn<DefaultUser extends User = User> = AuthActionAPI
     { success: true; session: Session<DefaultUser> } | { success: false; session: null }
 >
 
+export type GetSessionAPI<DefaultUser extends User = User> = (
+    options: GetSessionAPIOptions
+) => Promise<GetSessionAPIReturn<DefaultUser>>
+
 export type SignInReturnData =
     /** redirect: true & redirectTo: string */
     | { success: true; redirect: true; signInURL: string }
@@ -129,6 +133,11 @@ export interface SignInAPIOptions extends APIOptionsWithRequest, APIOptionsWithR
  * and custom response handling through `toResponse()`.
  */
 export type SignInAPIReturn = AuthActionAPIReturn<SignInReturnData>
+
+export type SignInAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo
+) => Promise<AuthActionAPIReturn<SignInReturnData>>
 
 export type APIFunctionReturnData =
     /** redirect: true & redirectTo: string */
@@ -162,6 +171,8 @@ export interface SignInCredentialsAPIOptions
 /** Programmatic credentials sign-in result with response metadata and `toResponse()`. */
 export type SignInCredentialsAPIReturn = AuthActionAPIReturn<SignInCredentialsReturnData>
 
+export type SignInCredentialsAPI = (options: SignInCredentialsAPIOptions) => Promise<SignInCredentialsAPIReturn>
+
 export type SignOutReturnData = APIFunctionReturnData
 
 /** Server/programmatic options for `signOut` API. */
@@ -170,6 +181,8 @@ export interface SignOutAPIOptions
 
 /** Programmatic sign-out result with redirect metadata and `toResponse()`. */
 export type SignOutAPIReturn = AuthActionAPIReturn<SignOutReturnData>
+
+export type SignOutAPI = (options: SignOutAPIOptions) => Promise<SignOutAPIReturn>
 
 export type UpdateSessionReturnData<DefaultUser extends User = User> =
     /** redirect: true & redirectTo: string */
@@ -201,6 +214,10 @@ export interface UpdateSessionAPIOptions<DefaultUser extends User = User>
 /** Programmatic session update result with redirect metadata and `toResponse()`. */
 export type UpdateSessionAPIReturn<DefaultUser extends User = User> = AuthActionAPIReturn<UpdateSessionReturnData<DefaultUser>>
 
+export type UpdateSessionAPI<DefaultUser extends User = User> = (
+    options: UpdateSessionAPIOptions<DefaultUser>
+) => Promise<UpdateSessionAPIReturn<DefaultUser>>
+
 export interface SignUpAPIOptions<Payload extends Record<string, any> = Record<string, any>>
     extends APIOptionsWithRequest, APIOptionsWithRedirectTo, APIOptionsWithSkipCSRFCheck {
     payload: Payload
@@ -210,6 +227,10 @@ export type SignUpReturnData = APIFunctionReturnData
 
 /** Programmatic sign-up result with redirect metadata and `toResponse()`. */
 export type SignUpAPIReturn = AuthActionAPIReturn<SignUpReturnData>
+
+export type SignUpAPI<Payload extends Record<string, any> = Record<string, any>> = (
+    options: SignUpAPIOptions<Payload>
+) => Promise<SignUpAPIReturn>
 
 /**
  * Programmatic options for `getProviderTokens` API.
@@ -223,6 +244,11 @@ export type GetProviderTokensData = { success: true; tokens: OAuthTokenPayload }
  */
 export type GetProviderTokensAPIReturn = AuthActionAPIReturn<GetProviderTokensData>
 
+export type GetProviderTokensAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: GetProviderTokensAPIOptions
+) => Promise<GetProviderTokensAPIReturn>
+
 /**
  * Programmatic options for `getAccessToken` API.
  */
@@ -234,6 +260,11 @@ export type AccessTokenData = { success: true; accessToken: string } | { success
  * Programmatic result for `getAccessToken` API with response metadata and `toResponse()`.
  */
 export type AccessTokenAPIReturn = AuthActionAPIReturn<AccessTokenData>
+
+export type AccessTokenAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: AccessTokenAPIOptions
+) => Promise<AccessTokenAPIReturn>
 
 /**
  * Programmatic options for `refreshUserInfo` API.
@@ -249,6 +280,11 @@ export type RefreshUserInfoData<DefaultUser extends User = User> =
  */
 export type RefreshUserInfoAPIReturn<DefaultUser extends User = User> = AuthActionAPIReturn<RefreshUserInfoData<DefaultUser>>
 
+export type RefreshUserInfoAPI<DefaultUser extends User = User> = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: RefreshUserInfoAPIOptions
+) => Promise<RefreshUserInfoAPIReturn<DefaultUser>>
+
 /**
  * Programmatic options for `revokeToken` API.
  */
@@ -260,6 +296,11 @@ export type RevokeTokenData = { success: true } | { success: false }
  * Programmatic result for `revokeToken` API with response metadata and `toResponse()`.
  */
 export type RevokeTokenAPIReturn = AuthActionAPIReturn<RevokeTokenData>
+
+export type RevokeTokenAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: RevokeTokenAPIOptions
+) => Promise<RevokeTokenAPIReturn>
 
 /**
  * Programmatic options for `disconnectProvider` API.
@@ -273,11 +314,21 @@ export type DisconnectProviderData = { success: true } | { success: false }
  */
 export type DisconnectProviderAPIReturn = AuthActionAPIReturn<DisconnectProviderData>
 
+export type DisconnectProviderAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: DisconnectProviderAPIOptions
+) => Promise<DisconnectProviderAPIReturn>
+
 export type ProviderConnectedAPIOptions = APIOptionsWithRequest
 
 export type ProviderConnectedData = { success: true; connected: boolean } | { success: false; connected: false }
 
 export type ProviderConnectedAPIReturn = AuthActionAPIReturn<ProviderConnectedData>
+
+export type ProviderConnectedAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: ProviderConnectedAPIOptions
+) => Promise<ProviderConnectedAPIReturn>
 
 export type SendVerificationEmailData = APIFunctionReturnData
 
@@ -287,6 +338,11 @@ export type SendVerificationEmailAPIOptions = APIOptionsWithRequest & APIOptions
 /** Programmatic result for `sendVerificationEmail` API with response metadata and `toResponse()`. */
 export type SendVerificationEmailAPIReturn = AuthActionAPIReturn<SendVerificationEmailData>
 
+export type SendVerificationEmailAPI = (
+    email: string,
+    options?: SendVerificationEmailAPIOptions
+) => Promise<SendVerificationEmailAPIReturn>
+
 export type VerifyEmailData = APIFunctionReturnData
 
 /** Programmatic options for `verifyEmail` API. */
@@ -295,6 +351,8 @@ export type VerifyEmailAPIOptions = APIOptionsWithRequest & APIOptionsWithRedire
 /** Programmatic result for `verifyEmail` API with response metadata and `toResponse()`. */
 export type VerifyEmailAPIReturn = AuthActionAPIReturn<VerifyEmailData>
 
+export type VerifyEmailAPI = (token: string, options?: VerifyEmailAPIOptions) => Promise<VerifyEmailAPIReturn>
+
 export type ForgotPasswordData = APIFunctionReturnData
 
 /** Programmatic options for `forgotPassword` API. */
@@ -302,6 +360,8 @@ export type ForgotPasswordAPIOptions = APIOptionsWithRequest & APIOptionsWithRed
 
 /** Programmatic result for `forgotPassword` API with response metadata and `toResponse()`. */
 export type ForgotPasswordAPIReturn = AuthActionAPIReturn<ForgotPasswordData>
+
+export type ForgotPasswordAPI = (email: string, options?: ForgotPasswordAPIOptions) => Promise<ForgotPasswordAPIReturn>
 
 export type ResetPasswordData = APIFunctionReturnData
 
@@ -316,6 +376,8 @@ export type ResetPasswordAPIOptions = APIOptionsWithRequest &
 
 /** Programmatic result for `resetPassword` API with response metadata and `toResponse()`. */
 export type ResetPasswordAPIReturn = AuthActionAPIReturn<ResetPasswordData>
+
+export type ResetPasswordAPI = (options: ResetPasswordAPIOptions) => Promise<ResetPasswordAPIReturn>
 
 export type ChangePasswordData = APIFunctionReturnData
 
@@ -332,6 +394,8 @@ export type ChangePasswordAPIOptions = APIOptionsWithRequest &
 /** Programmatic result for `changePassword` API with response metadata and `toResponse()`. */
 export type ChangePasswordAPIReturn = AuthActionAPIReturn<ChangePasswordData>
 
+export type ChangePasswordAPI = (options: ChangePasswordAPIOptions) => Promise<ChangePasswordAPIReturn>
+
 export type ChangeEmailData = APIFunctionReturnData
 
 /** Programmatic options for `changeEmail` API. */
@@ -347,6 +411,8 @@ export type ChangeEmailAPIOptions = APIOptionsWithRequest &
 /** Programmatic result for `changeEmail` API with response metadata and `toResponse()`. */
 export type ChangeEmailAPIReturn = AuthActionAPIReturn<ChangeEmailData>
 
+export type ChangeEmailAPI = (options: ChangeEmailAPIOptions) => Promise<ChangeEmailAPIReturn>
+
 export type VerifyEmailChangeData = APIFunctionReturnData
 
 /** Programmatic options for `verifyEmailChange` API. */
@@ -361,6 +427,8 @@ export type VerifyEmailChangeAPIOptions = APIOptionsWithRequest &
 /** Programmatic result for `verifyEmailChange` API with response metadata and `toResponse()`. */
 export type VerifyEmailChangeAPIReturn = AuthActionAPIReturn<VerifyEmailChangeData>
 
+export type VerifyEmailChangeAPI = (options: VerifyEmailChangeAPIOptions) => Promise<VerifyEmailChangeAPIReturn>
+
 export type CancelEmailChangeData = APIFunctionReturnData
 
 /** Programmatic options for `cancelEmailChange` API. */
@@ -371,6 +439,8 @@ export type CancelEmailChangeAPIOptions = APIOptionsWithRequest &
 /** Programmatic result for `cancelEmailChange` API with response metadata and `toResponse()`. */
 export type CancelEmailChangeAPIReturn = AuthActionAPIReturn<CancelEmailChangeData>
 
+export type CancelEmailChangeAPI = (options: CancelEmailChangeAPIOptions) => Promise<CancelEmailChangeAPIReturn>
+
 export type SendMagicLinkData = APIFunctionReturnData
 
 /** Programmatic options for `sendMagicLink` API. */
@@ -379,6 +449,8 @@ export type SendMagicLinkAPIOptions = APIOptionsWithRequest & APIOptionsWithRedi
 /** Programmatic result for `sendMagicLink` API with response metadata and `toResponse()`. */
 export type SendMagicLinkAPIReturn = AuthActionAPIReturn<SendMagicLinkData>
 
+export type SendMagicLinkAPI = (email: string, options?: SendMagicLinkAPIOptions) => Promise<SendMagicLinkAPIReturn>
+
 export type VerifyMagicLinkData = SendMagicLinkData
 
 /** Programmatic options for `verifyMagicLink` API. */
@@ -386,6 +458,8 @@ export type VerifyMagicLinkAPIOptions = APIOptionsWithRequest & APIOptionsWithRe
 
 /** Programmatic result for `verifyMagicLink` API with response metadata and `toResponse()`. */
 export type VerifyMagicLinkAPIReturn = AuthActionAPIReturn<VerifyMagicLinkData>
+
+export type VerifyMagicLinkAPI = (token: string, options?: VerifyMagicLinkAPIOptions) => Promise<VerifyMagicLinkAPIReturn>
 
 export type OAuthCallbackAPIOptions = APIOptionsWithRequest & {
     payload: {
@@ -396,3 +470,5 @@ export type OAuthCallbackAPIOptions = APIOptionsWithRequest & {
 }
 
 export type OAuthCallbackAPIReturn = AuthActionAPIReturn<{ success: true } | { success: false }>
+
+export type OAuthCallbackAPI = (options: OAuthCallbackAPIOptions) => Promise<OAuthCallbackAPIReturn>

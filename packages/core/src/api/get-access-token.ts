@@ -1,20 +1,19 @@
 import { getProviderTokens } from "@/api/get-provider-tokens.ts"
 import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
-import type { FunctionAPIContext } from "@/@types/internal.ts"
-import type { AccessTokenAPIOptions, AccessTokenAPIReturn, LiteralUnion, BuiltInOAuthProvider } from "@/@types/index.ts"
+import type { AccessTokenAPI, AccessTokenAPIReturn } from "@/@types/api.ts"
+import type { RouterGlobalContext } from "@/@types/internal.ts"
 
-export const getAccessToken = async (
-    oauth: LiteralUnion<BuiltInOAuthProvider>,
-    ctx: FunctionAPIContext<AccessTokenAPIOptions>
-): Promise<AccessTokenAPIReturn> => {
-    const { success, tokens, headers, toResponse, ...error } = await getProviderTokens(oauth, ctx)
-    const status = toResponse().status
+export const getAccessToken = (ctx: RouterGlobalContext<any, any>): AccessTokenAPI => {
+    return async (oauth, options) => {
+        const { success, tokens, headers, toResponse, ...error } = await getProviderTokens(ctx)(oauth, options)
+        const status = toResponse().status
 
-    return toAPIResponse<AccessTokenAPIReturn>({
-        success,
-        headers,
-        ...error,
-        accessToken: success ? tokens.accessToken : null,
-        status,
-    })
+        return toAPIResponse<AccessTokenAPIReturn>({
+            success,
+            headers,
+            ...error,
+            accessToken: success ? tokens.accessToken : null,
+            status,
+        })
+    }
 }

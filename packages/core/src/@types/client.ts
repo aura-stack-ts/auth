@@ -1,7 +1,7 @@
 import type { Session, User } from "@/@types/session.ts"
 import type { createAuthInstance } from "@/config/router.ts"
 import type { Awaitable, ClientOptions, Prettify } from "@aura-stack/router/types"
-import type { CredentialsPayload, DeepPartial } from "@/@types/index.ts"
+import type { BuiltInOAuthProvider, CredentialsPayload, DeepPartial, LiteralUnion } from "@/@types/index.ts"
 import type {
     CancelEmailChangeData,
     ChangeEmailData,
@@ -131,6 +131,11 @@ export type SignInReturn<Options extends SignInOptions> = ResolveOptionsWithRedi
     Options,
     ClientActionReturn<SignInReturnData>
 >
+
+export type SignIn = <Options extends SignInOptions>(
+    oauth: LiteralUnion<BuiltInOAuthProvider>,
+    options?: Options
+) => Promise<SignInReturn<Options>>
 
 export interface SignInCredentialsOptions extends OptionsWithRedirectTo {
     /**

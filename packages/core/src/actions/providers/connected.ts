@@ -17,8 +17,7 @@ export const connectedAction = (oauth: OAuthProviderRecord) => {
         "GET",
         "/providers/:oauth",
         async (ctx) => {
-            const { toResponse } = await isProviderConnected(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await isProviderConnected(ctx.context)(ctx.params.oauth, {
                 headers: ctx.request.headers,
                 request: ctx.request,
             })
