@@ -1,8 +1,8 @@
 import type { ClientContext } from "@/client/context.ts"
-import type { BuiltInOAuthProvider, LiteralUnion } from "@/@types/index.ts"
+import type { IsProviderConnectedClient } from "@/@types/index.ts"
 
-export const isProviderConnected = ({ client }: ClientContext) => {
-    return async (oauth: LiteralUnion<BuiltInOAuthProvider>): Promise<boolean> => {
+export const isProviderConnected = ({ client }: ClientContext): IsProviderConnectedClient => {
+    return async (oauth) => {
         try {
             const response = await client.get("/providers/:oauth", { params: { oauth } })
             const json = await response.json()

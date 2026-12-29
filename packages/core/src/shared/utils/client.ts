@@ -52,11 +52,11 @@ export const createRedirectErrorPayload = ({
     }
 }
 
-export const redirectIfConfigured = async <T>(
+export const redirectIfConfigured = async <T extends (...args: any) => void>(
     ctx: ClientContext,
     options: OptionsWithRedirectTo | undefined,
     json: Record<string, unknown>
-): Promise<T> => {
+): Promise<ReturnType<T>> => {
     const name = Object.hasOwn(json, "signInURL") ? "signInURL" : "redirectURL"
 
     const shouldRedirect =
@@ -67,16 +67,16 @@ export const redirectIfConfigured = async <T>(
 
     const redirectURL = json[name]
     if (!shouldRedirect || !redirectURL) {
-        return json as T
+        return json as ReturnType<T>
     }
 
     try {
         await ctx.redirectFn(redirectURL as string)
-        return { ...json, redirect: true, [name]: null } as T
+        return { ...json, redirect: true, [name]: null } as ReturnType<T>
     } catch (error) {
         console.error("Error during client-side redirect:", error)
     }
-    return json as T
+    return json as ReturnType<T>
 }
 
 export const getSafeRedirectTo = ({

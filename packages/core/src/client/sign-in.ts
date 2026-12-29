@@ -18,7 +18,7 @@ export const signIn = (ctx: ClientContext): SignIn => {
                 },
             })
             const payload = await parseJsonResponse(response, defaultPayload)
-            return (await redirectIfConfigured(ctx, options, payload)) as ReturnType<SignIn>
+            return await redirectIfConfigured<SignIn>(ctx, options, payload)
         } catch (error) {
             console.error("Error during sign-in:", error)
             return defaultPayload

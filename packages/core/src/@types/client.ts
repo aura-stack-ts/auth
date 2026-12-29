@@ -137,6 +137,8 @@ export type SignIn = <Options extends SignInOptions>(
     options?: Options
 ) => Promise<SignInReturn<Options>>
 
+export type GetSessionClient<DefaultUser extends User = User> = () => Promise<Session<DefaultUser> | null>
+
 export interface SignInCredentialsOptions extends OptionsWithRedirectTo {
     /**
      * Credentials payload validated by the configured `credentials.authorize` function.
@@ -155,6 +157,10 @@ export type SignInCredentialsReturn<Options extends SignInCredentialsOptions> = 
     ClientActionReturn<SignInCredentialsReturnData>
 >
 
+export type SignInCredentialsClient = <Options extends SignInCredentialsOptions>(
+    options: Options
+) => Promise<SignInCredentialsReturn<Options>>
+
 /** Client-side sign-out options. */
 export interface SignOutOptions extends OptionsWithRedirectTo {}
 
@@ -163,6 +169,8 @@ export type SignOutReturn<Options extends SignOutOptions> = ResolveOptionsWithRe
     Options,
     ClientActionReturn<SignOutReturnData>
 >
+
+export type SignOutClient = <Options extends SignOutOptions>(options?: Options) => Promise<SignOutReturn<Options>>
 
 /** Client-side `updateSession` options: partial session payload plus optional redirect behavior. */
 export interface UpdateSessionOptions<DefaultUser extends User = User> extends OptionsWithRedirectTo {
@@ -182,6 +190,9 @@ export type UpdateSessionReturn<
       ? void
       : Extract<ClientActionReturn<UpdateSessionReturnData<DefaultUser>>, { redirect: false }>
 
+export type UpdateSessionClient<DefaultUser extends User = User> = <Options extends UpdateSessionOptions<DefaultUser>>(
+    options: Options
+) => Promise<UpdateSessionReturn<Options, DefaultUser>>
 /**
  * Client-side `signUp` options: payload plus optional redirect behavior.
  */
@@ -200,10 +211,30 @@ export type SignUpReturn<Options extends SignUpOptions> = ResolveOptionsWithRedi
     ClientActionReturn<SignUpReturnData>
 >
 
+export type SignUpClient<SignUpPayload extends Record<string, any> = Record<string, any>> = <
+    Options extends SignUpOptions<SignUpPayload>,
+>(
+    options: Options
+) => Promise<SignUpReturn<Options>>
+
 /**
  * Client-side `getProviderTokens` return type.
  */
 export type GetProviderTokensReturn = ClientActionReturn<GetProviderTokensData>
+
+export type GetProviderTokensClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<GetProviderTokensReturn>
+
+export type GetAccessTokenClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<string | null>
+
+export type RefreshUserInfoClient<DefaultUser extends User = User> = (
+    oauth: LiteralUnion<BuiltInOAuthProvider>
+) => Promise<Session<DefaultUser> | null>
+
+export type RevokeTokenClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
+
+export type DisconnectProviderClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
+
+export type IsProviderConnectedClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
 
 /** Client-side options for `sendVerificationEmail` API. */
 export type SendVerificationEmailOptions = OptionsWithRedirectTo
@@ -214,6 +245,11 @@ export type SendVerificationEmailReturn<Options extends SendVerificationEmailOpt
     ClientActionReturn<SendVerificationEmailData>
 >
 
+export type SendVerificationEmailClient = <Options extends SendVerificationEmailOptions>(
+    email: string,
+    options?: Options
+) => Promise<SendVerificationEmailReturn<Options>>
+
 /** Client-side options for `verifyEmail` API. */
 export type VerifyEmailOptions = OptionsWithRedirectTo
 
@@ -223,6 +259,11 @@ export type VerifyEmailReturn<Options extends VerifyEmailOptions> = ResolveOptio
     ClientActionReturn<VerifyEmailData>
 >
 
+export type VerifyEmailClient = <Options extends VerifyEmailOptions>(
+    token: string,
+    options?: Options
+) => Promise<VerifyEmailReturn<Options>>
+
 /** Client-side options for `forgotPassword` API. */
 export type ForgotPasswordOptions = OptionsWithRedirectTo
 
@@ -231,6 +272,11 @@ export type ForgotPasswordReturn<Options extends ForgotPasswordOptions> = Resolv
     Options,
     ClientActionReturn<ForgotPasswordData>
 >
+
+export type ForgotPasswordClient = <Options extends ForgotPasswordOptions>(
+    email: string,
+    options?: Options
+) => Promise<ForgotPasswordReturn<Options>>
 
 /** Client-side options for `resetPassword` API. */
 export type ResetPasswordOptions = OptionsWithRedirectTo & {
@@ -244,6 +290,10 @@ export type ResetPasswordReturn<Options extends ResetPasswordOptions> = ResolveO
     Options,
     ClientActionReturn<ResetPasswordData>
 >
+
+export type ResetPasswordClient = <Options extends ResetPasswordOptions>(
+    options: Options
+) => Promise<ResetPasswordReturn<Options>>
 
 /** Client-side options for `changePassword` API. */
 export type ChangePasswordOptions = OptionsWithRedirectTo & {
@@ -259,6 +309,10 @@ export type ChangePasswordReturn<Options extends ChangePasswordOptions> = Resolv
     ClientActionReturn<ChangePasswordData>
 >
 
+export type ChangePasswordClient = <Options extends ChangePasswordOptions>(
+    options: Options
+) => Promise<ChangePasswordReturn<Options>>
+
 /** Client-side options for `changeEmail` API. */
 export type ChangeEmailOptions = OptionsWithRedirectTo & {
     payload: {
@@ -273,6 +327,8 @@ export type ChangeEmailReturn<Options extends ChangeEmailOptions> = ResolveOptio
     ClientActionReturn<ChangeEmailData>
 >
 
+export type ChangeEmailClient = <Options extends ChangeEmailOptions>(options: Options) => Promise<ChangeEmailReturn<Options>>
+
 /** Client-side options for `verifyEmailChange` API. */
 export type VerifyEmailChangeOptions = OptionsWithRedirectTo & {
     payload: {
@@ -285,6 +341,10 @@ export type VerifyEmailChangeReturn<Options extends VerifyEmailChangeOptions> = 
     Options,
     ClientActionReturn<VerifyEmailChangeData>
 >
+
+export type VerifyEmailChangeClient = <Options extends VerifyEmailChangeOptions>(
+    options: Options
+) => Promise<VerifyEmailChangeReturn<Options>>
 
 /** Client-side options for `cancelEmailChange` API. */
 export type CancelEmailChangeOptions = OptionsWithRedirectTo & {
@@ -299,6 +359,10 @@ export type CancelEmailChangeReturn<Options extends CancelEmailChangeOptions> = 
     ClientActionReturn<CancelEmailChangeData>
 >
 
+export type CancelEmailChangeClient = <Options extends CancelEmailChangeOptions>(
+    options: Options
+) => Promise<CancelEmailChangeReturn<Options>>
+
 /** Client-side options for `sendMagicLink` API. */
 export type SendMagicLinkOptions = OptionsWithRedirectTo
 
@@ -308,6 +372,11 @@ export type SendMagicLinkReturn<Options extends SendMagicLinkOptions> = ResolveO
     ClientActionReturn<SendMagicLinkData>
 >
 
+export type SendMagicLinkClient = <Options extends SendMagicLinkOptions>(
+    email: string,
+    options: Options
+) => Promise<SendMagicLinkReturn<Options>>
+
 /** Client-side options for `verifyMagicLink` API. */
 export type VerifyMagicLinkOptions = OptionsWithRedirectTo
 
@@ -316,3 +385,8 @@ export type VerifyMagicLinkReturn<Options extends VerifyMagicLinkOptions> = Reso
     Options,
     ClientActionReturn<VerifyMagicLinkData>
 >
+
+export type VerifyMagicLinkClient = <Options extends VerifyMagicLinkOptions>(
+    email: string,
+    options: Options
+) => Promise<VerifyMagicLinkReturn<Options>>

@@ -1,10 +1,12 @@
 import { getCSRFToken } from "@/client/get-csrf-token.ts"
 import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
+import type { SignUpClient } from "@/@types/client.ts"
 import type { ClientContext } from "@/client/context.ts"
-import type { SignUpOptions, SignUpReturn } from "@/@types/client.ts"
 
-export const signUp = <SignUpPayload extends Record<string, any> = Record<string, any>>(ctx: ClientContext) => {
-    return async <Options extends SignUpOptions<SignUpPayload>>(options: Options): Promise<SignUpReturn<Options>> => {
+export const signUp = <SignUpPayload extends Record<string, any> = Record<string, any>>(
+    ctx: ClientContext
+): SignUpClient<SignUpPayload> => {
+    return async (options) => {
         const defaultPayload = createRedirectErrorPayload({})
         try {
             const csrfToken = await getCSRFToken(ctx)
@@ -22,10 +24,10 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
             })
             // @ts-ignore
             const payload = await parseJsonResponse(response, defaultPayload)
-            return await redirectIfConfigured<SignUpReturn<Options>>(ctx, options, payload)
+            return await redirectIfConfigured<SignUpClient<SignUpPayload>>(ctx, options, payload)
         } catch (error) {
             console.error("Error during sign-up:", error)
-            return defaultPayload as unknown as SignUpReturn<Options>
+            return defaultPayload as unknown as SignUpClient<SignUpPayload>
         }
     }
 }

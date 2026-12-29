@@ -17,7 +17,7 @@ export const getProviderTokens = (ctx: RouterGlobalContext<any, any>): GetProvid
                 .execute()
 
             if (rateLimit) {
-                return rateLimit as unknown as GetProviderTokensAPIReturn
+                return rateLimit
             }
             const { tokens, headers } = await ctx.session.strategy.getProviderTokens({
                 oauthId,
