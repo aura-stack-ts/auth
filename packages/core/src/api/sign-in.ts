@@ -50,7 +50,7 @@ export const signIn = (ctx: RouterGlobalContext<any, any>): SignInAPI => {
                 headers: initHeaders,
             })
 
-            return toAPIResponse({
+            return toAPIResponse<ReturnType<SignInAPI>>({
                 success,
                 redirect: true,
                 signInURL,
@@ -62,7 +62,7 @@ export const signIn = (ctx: RouterGlobalContext<any, any>): SignInAPI => {
             const { errors } = handleApiError(error, "AUTH_SIGN_IN_FAILED", "An error occurred during the sign-in process.")
             const headers = getAuraAuthHeaders(error, initHeaders)
 
-            return toAPIResponse({
+            return toAPIResponse<ReturnType<SignInAPI>>({
                 success: false,
                 redirect: false,
                 signInURL: null,

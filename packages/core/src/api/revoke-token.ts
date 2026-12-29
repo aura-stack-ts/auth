@@ -2,7 +2,7 @@ import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, getInitialHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
-import type { RevokeTokenAPI, RevokeTokenAPIReturn } from "@/@types/api.ts"
+import type { RevokeTokenAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const revokeToken = (ctx: RouterGlobalContext<any, any>, internal?: { disconnect?: boolean }): RevokeTokenAPI => {
@@ -29,7 +29,7 @@ export const revokeToken = (ctx: RouterGlobalContext<any, any>, internal?: { dis
                 headers: getInitialHeaders(options.request, options.headers),
                 rawSession,
             })
-            return toAPIResponse<RevokeTokenAPIReturn>({ success: true, headers })
+            return toAPIResponse<ReturnType<RevokeTokenAPI>>({ success: true, headers })
         } catch (error) {
             errorToLogMessage(error, "REVOKE_TOKEN_ERROR", ctx.logger)
             const { errors, statusCode } = handleApiError(
@@ -38,7 +38,7 @@ export const revokeToken = (ctx: RouterGlobalContext<any, any>, internal?: { dis
                 "Failed to revoke token for the OAuth provider"
             )
             const headers = getAuraAuthHeaders(error, initHeaders)
-            return toAPIResponse<RevokeTokenAPIReturn>({
+            return toAPIResponse<ReturnType<RevokeTokenAPI>>({
                 success: false,
                 error: errors,
                 headers,

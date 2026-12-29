@@ -2,7 +2,7 @@ import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, getInitialHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
-import type { GetProviderTokensAPI, GetProviderTokensAPIReturn } from "@/@types/api.ts"
+import type { GetProviderTokensAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const getProviderTokens = (ctx: RouterGlobalContext<any, any>): GetProviderTokensAPI => {
@@ -26,7 +26,7 @@ export const getProviderTokens = (ctx: RouterGlobalContext<any, any>): GetProvid
                 cookieStore,
                 headers: getInitialHeaders(options?.request, options?.headers),
             })
-            return toAPIResponse<GetProviderTokensAPIReturn>({
+            return toAPIResponse<ReturnType<GetProviderTokensAPI>>({
                 success: true,
                 tokens,
                 headers,
@@ -36,7 +36,7 @@ export const getProviderTokens = (ctx: RouterGlobalContext<any, any>): GetProvid
             const { errors, statusCode } = handleApiError(error, "PROVIDER_TOKENS_ERROR", "Failed to get provider tokens")
 
             const headers = getAuraAuthHeaders(error, new Headers(secureApiHeaders))
-            return toAPIResponse<GetProviderTokensAPIReturn>({
+            return toAPIResponse<ReturnType<GetProviderTokensAPI>>({
                 success: false,
                 tokens: null,
                 error: errors,

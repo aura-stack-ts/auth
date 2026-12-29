@@ -2,11 +2,11 @@ import { HeadersBuilder } from "@aura-stack/router"
 import { createCSRF } from "@/exports/crypto.ts"
 import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
-import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
+import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { SignUpAPI, SignUpAPIReturn } from "@/@types/api.ts"
+import type { SignUpAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const signUp = <SignUpPayload extends Record<string, any> = Record<string, any>>(
@@ -23,7 +23,7 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
                 .execute()
 
             if (rateLimit) {
-                return rateLimit as SignUpAPIReturn
+                return rateLimit
             }
 
             const user = await signUp?.onCreateUser({
@@ -52,7 +52,7 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
             })
 
             const toHeaders = builder.toHeaders()
-            return toAPIResponse<SignUpAPIReturn>({
+            return toAPIResponse<ReturnType<SignUpAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -64,7 +64,7 @@ export const signUp = <SignUpPayload extends Record<string, any> = Record<string
             const { errors, statusCode } = handleApiError(error, "SIGN_UP_ERROR", "An error occurred during sign-up.")
 
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<SignUpAPIReturn>({
+            return toAPIResponse<ReturnType<SignUpAPI>>({
                 success: false,
                 error: errors,
                 headers: outHeaders,

@@ -4,7 +4,7 @@ import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
 import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
-import type { ChangeEmailAPI, ChangeEmailAPIReturn } from "@/@types/api.ts"
+import type { ChangeEmailAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const changeEmail = (ctx: RouterGlobalContext<any, any>): ChangeEmailAPI => {
@@ -48,7 +48,7 @@ export const changeEmail = (ctx: RouterGlobalContext<any, any>): ChangeEmailAPI 
                 request,
             })
 
-            return toAPIResponse<ChangeEmailAPIReturn>({
+            return toAPIResponse<ReturnType<ChangeEmailAPI>>({
                 success: true,
                 headers,
                 redirect,
@@ -63,7 +63,7 @@ export const changeEmail = (ctx: RouterGlobalContext<any, any>): ChangeEmailAPI 
                 "An error occurred while changing the email address."
             )
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<ChangeEmailAPIReturn>({
+            return toAPIResponse<ReturnType<ChangeEmailAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

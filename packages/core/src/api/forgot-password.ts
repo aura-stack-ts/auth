@@ -3,7 +3,7 @@ import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { ForgotPasswordAPI, ForgotPasswordAPIReturn } from "@/@types/api.ts"
+import type { ForgotPasswordAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const forgotPassword = (ctx: RouterGlobalContext<any, any>): ForgotPasswordAPI => {
@@ -16,7 +16,7 @@ export const forgotPassword = (ctx: RouterGlobalContext<any, any>): ForgotPasswo
                 .execute()
 
             if (rateLimit) {
-                return rateLimit as ForgotPasswordAPIReturn
+                return rateLimit
             }
             const { token, url } = await ctx.session.strategy.forgotPassword({ email, origin })
             await ctx.passwordReset?.sendPasswordResetEmail?.({ email, token, url })
@@ -28,7 +28,7 @@ export const forgotPassword = (ctx: RouterGlobalContext<any, any>): ForgotPasswo
                 request,
             })
 
-            return toAPIResponse<ForgotPasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ForgotPasswordAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -44,7 +44,7 @@ export const forgotPassword = (ctx: RouterGlobalContext<any, any>): ForgotPasswo
             )
             const outHeaders = getAuraAuthHeaders(error, headers)
 
-            return toAPIResponse<ForgotPasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ForgotPasswordAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

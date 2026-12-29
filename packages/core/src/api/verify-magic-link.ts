@@ -5,7 +5,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { VerifyMagicLinkAPI, VerifyMagicLinkAPIReturn } from "@/@types/api.ts"
+import type { VerifyMagicLinkAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const verifyMagicLink = (ctx: RouterGlobalContext<any, any>): VerifyMagicLinkAPI => {
@@ -35,7 +35,7 @@ export const verifyMagicLink = (ctx: RouterGlobalContext<any, any>): VerifyMagic
                 request,
                 headers: builder,
             })
-            return toAPIResponse<VerifyMagicLinkAPIReturn>({
+            return toAPIResponse<ReturnType<VerifyMagicLinkAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -51,7 +51,7 @@ export const verifyMagicLink = (ctx: RouterGlobalContext<any, any>): VerifyMagic
             )
 
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<VerifyMagicLinkAPIReturn>({
+            return toAPIResponse<ReturnType<VerifyMagicLinkAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

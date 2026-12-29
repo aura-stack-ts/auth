@@ -3,7 +3,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { SignOutAPI, SignOutAPIReturn } from "@/@types/api.ts"
+import type { SignOutAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const signOut = (ctx: RouterGlobalContext<any, any>): SignOutAPI => {
@@ -35,7 +35,7 @@ export const signOut = (ctx: RouterGlobalContext<any, any>): SignOutAPI => {
                 status: 202,
             })
 
-            return toAPIResponse<SignOutAPIReturn>({
+            return toAPIResponse<ReturnType<SignOutAPI>>({
                 success: true,
                 headers,
                 redirect,
@@ -46,7 +46,7 @@ export const signOut = (ctx: RouterGlobalContext<any, any>): SignOutAPI => {
             errorToLogMessage(error, "SIGN_OUT_FAILED", ctx.logger)
             const { errors, statusCode } = handleApiError(error, "SIGN_OUT_FAILED", "Failed to sign-out session")
             const headers = getAuraAuthHeaders(error, initHeaders)
-            return toAPIResponse<SignOutAPIReturn>({
+            return toAPIResponse<ReturnType<SignOutAPI>>({
                 success: false,
                 headers,
                 redirect: false,

@@ -3,7 +3,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { ResetPasswordAPI, ResetPasswordAPIReturn } from "@/@types/api.ts"
+import type { ResetPasswordAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const resetPassword = (ctx: RouterGlobalContext<any, any>): ResetPasswordAPI => {
@@ -28,7 +28,7 @@ export const resetPassword = (ctx: RouterGlobalContext<any, any>): ResetPassword
                 headers,
             })
 
-            return toAPIResponse<ResetPasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ResetPasswordAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -44,7 +44,7 @@ export const resetPassword = (ctx: RouterGlobalContext<any, any>): ResetPassword
             )
 
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<ResetPasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ResetPasswordAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

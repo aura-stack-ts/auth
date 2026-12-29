@@ -5,7 +5,7 @@ import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, getInitialHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
-import type { RefreshUserInfoAPI, RefreshUserInfoAPIReturn } from "@/@types/api.ts"
+import type { RefreshUserInfoAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 import type { User } from "@/@types/index.ts"
 
@@ -25,7 +25,7 @@ export const refreshUserInfo = <DefaultUser extends User = User>(
                 .execute()
 
             if (rateLimit) {
-                return rateLimit as RefreshUserInfoAPIReturn<DefaultUser>
+                return rateLimit
             }
 
             const { success, tokens } = await getProviderTokens(ctx)(oauth, {
@@ -53,7 +53,7 @@ export const refreshUserInfo = <DefaultUser extends User = User>(
                 ctx.logger
             )
 
-            ctx.logger?.("OAUTH_USERINFO_SUCCESS", {
+            ctx.logger("OAUTH_USERINFO_SUCCESS", {
                 provider: oauth,
                 userId: userInfo.sub,
             })
@@ -64,7 +64,7 @@ export const refreshUserInfo = <DefaultUser extends User = User>(
                 user: userInfo,
                 cookieStore,
             })
-            return toAPIResponse<RefreshUserInfoAPIReturn<DefaultUser>>({
+            return toAPIResponse<ReturnType<RefreshUserInfoAPI<DefaultUser>>>({
                 success: !!session,
                 headers,
                 session: session,
@@ -78,7 +78,7 @@ export const refreshUserInfo = <DefaultUser extends User = User>(
             )
 
             const headers = getAuraAuthHeaders(error, initHeaders)
-            return toAPIResponse<RefreshUserInfoAPIReturn<DefaultUser>>({
+            return toAPIResponse<ReturnType<RefreshUserInfoAPI<DefaultUser>>>({
                 success: false,
                 headers,
                 error: errors,

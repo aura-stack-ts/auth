@@ -4,7 +4,7 @@ import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { SendVerificationEmailAPI, SendVerificationEmailAPIReturn } from "@/@types/api.ts"
+import type { SendVerificationEmailAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const sendVerificationEmail = (ctx: RouterGlobalContext<any, any>): SendVerificationEmailAPI => {
@@ -38,7 +38,7 @@ export const sendVerificationEmail = (ctx: RouterGlobalContext<any, any>): SendV
                 request,
             })
 
-            return toAPIResponse<SendVerificationEmailAPIReturn>({
+            return toAPIResponse<ReturnType<SendVerificationEmailAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -53,7 +53,7 @@ export const sendVerificationEmail = (ctx: RouterGlobalContext<any, any>): SendV
                 "An error occurred while sending the verification email."
             )
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<SendVerificationEmailAPIReturn>({
+            return toAPIResponse<ReturnType<SendVerificationEmailAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

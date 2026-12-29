@@ -3,7 +3,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { CancelEmailChangeAPI, CancelEmailChangeAPIReturn } from "@/@types/api.ts"
+import type { CancelEmailChangeAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const cancelEmailChange = (ctx: RouterGlobalContext<any, any>): CancelEmailChangeAPI => {
@@ -50,7 +50,7 @@ export const cancelEmailChange = (ctx: RouterGlobalContext<any, any>): CancelEma
                 request: resolvedRequest,
             })
 
-            return toAPIResponse<CancelEmailChangeAPIReturn>({
+            return toAPIResponse<ReturnType<CancelEmailChangeAPI>>({
                 success: true,
                 headers,
                 status,
@@ -65,7 +65,7 @@ export const cancelEmailChange = (ctx: RouterGlobalContext<any, any>): CancelEma
                 "An error occurred while canceling the email change."
             )
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<CancelEmailChangeAPIReturn>({
+            return toAPIResponse<ReturnType<CancelEmailChangeAPI>>({
                 success: false,
                 status: statusCode,
                 error: errors,

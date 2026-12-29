@@ -56,6 +56,7 @@ import type {
     TrustedProxyHeadersSource,
 } from "@/@types/config.ts"
 import type { AuraErrorCode } from "@/shared/errors/catalog.ts"
+import type { OptionsWithRedirectTo } from "@/@types/client.ts"
 
 /**
  * Runtime context passed into auth actions and API handlers: OAuth map, cookies, JWT, session strategy, trusted origins, etc.
@@ -195,6 +196,37 @@ export type AuthActionAPIReturn<Body extends object, ErrorCodes = AuraErrorCode>
           error: { code: ErrorCodes; message: string }
           toResponse: () => AuthResponse<Exclude<Body, { success: true }> & { error: { code: ErrorCodes; message: string } }>
       })
+
+export type APIFunctionReturnData =
+    /** redirect: true & redirectTo: string */
+    | { success: true; redirect: true; redirectURL: null }
+    /** redirect: false & redirectTo: string */
+    | { success: true; redirect: false; redirectURL: string }
+    /** redirect: true & redirectTo: null | undefined (not set) */
+    /** redirect: false & redirectTo: null | undefined (not set) */
+    | { success: true; redirect: false; redirectURL: null }
+    /** Failed */
+    | { success: false; redirect: false; redirectURL: null }
+
+export type InternalUpdateSessionReturnData<DefaultUser extends User = User> =
+    /** redirect: true & redirectTo: string */
+    | { success: true; session: Session<DefaultUser>; redirect: true; redirectURL: null }
+    /** redirect: false & redirectTo: string */
+    | { success: true; session: Session<DefaultUser>; redirect: false; redirectURL: string }
+    /** redirect: false & redirectTo: null | undefined (not set) */
+    | { success: true; session: Session<DefaultUser>; redirect: false; redirectURL: null }
+    /** Failed session update */
+    | { success: false; session: null; redirect: false; redirectURL: null }
+
+export type InternalResolveOptionsWithRedirect<
+    Options extends OptionsWithRedirectTo,
+    ReturnData extends { redirect: boolean },
+    DefaultRedirectValue = void,
+> = Options extends { redirect: false }
+    ? Extract<ReturnData, { redirect: false }>
+    : Options extends { redirectTo: any }
+      ? DefaultRedirectValue
+      : Extract<ReturnData, { redirect: false }>
 
 // #region Client
 

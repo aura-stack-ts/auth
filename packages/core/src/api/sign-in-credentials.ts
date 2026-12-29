@@ -7,7 +7,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
-import type { SignInCredentialsAPI, SignInCredentialsAPIReturn } from "@/@types/api.ts"
+import type { SignInCredentialsAPI } from "@/@types/api.ts"
 
 export const signInCredentials = (ctx: RouterGlobalContext<any, any>): SignInCredentialsAPI => {
     return async (options) => {
@@ -57,7 +57,7 @@ export const signInCredentials = (ctx: RouterGlobalContext<any, any>): SignInCre
             })
 
             const toHeaders = builder.toHeaders()
-            return toAPIResponse<SignInCredentialsAPIReturn>({
+            return toAPIResponse<ReturnType<SignInCredentialsAPI>>({
                 success: true,
                 headers: toHeaders,
                 redirect,
@@ -73,7 +73,7 @@ export const signInCredentials = (ctx: RouterGlobalContext<any, any>): SignInCre
                 "An error occurred during credentials sign-in.",
                 401
             )
-            return toAPIResponse<SignInCredentialsAPIReturn>({
+            return toAPIResponse<ReturnType<SignInCredentialsAPI>>({
                 success: false,
                 error: errors,
                 headers: outHeaders,

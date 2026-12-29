@@ -3,7 +3,7 @@ import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { ChangePasswordAPI, ChangePasswordAPIReturn } from "@/@types/api.ts"
+import type { ChangePasswordAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const changePassword = (ctx: RouterGlobalContext<any, any>): ChangePasswordAPI => {
@@ -36,7 +36,7 @@ export const changePassword = (ctx: RouterGlobalContext<any, any>): ChangePasswo
                 headers,
             })
 
-            return toAPIResponse<ChangePasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ChangePasswordAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -52,7 +52,7 @@ export const changePassword = (ctx: RouterGlobalContext<any, any>): ChangePasswo
             )
             const outHeaders = getAuraAuthHeaders(error, headers)
 
-            return toAPIResponse<ChangePasswordAPIReturn>({
+            return toAPIResponse<ReturnType<ChangePasswordAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

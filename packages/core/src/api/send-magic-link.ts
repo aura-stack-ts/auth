@@ -4,7 +4,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { SendMagicLinkAPI, SendMagicLinkAPIReturn } from "@/@types/api.ts"
+import type { SendMagicLinkAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const sendMagicLink = (ctx: RouterGlobalContext<any, any>): SendMagicLinkAPI => {
@@ -21,7 +21,7 @@ export const sendMagicLink = (ctx: RouterGlobalContext<any, any>): SendMagicLink
                 .verifyCSRFToken()
                 .execute()
             if (rateLimit) {
-                return rateLimit as SendMagicLinkAPIReturn
+                return rateLimit
             }
             const { token, url } = await session.strategy.sendMagicLink({
                 email,
@@ -38,7 +38,7 @@ export const sendMagicLink = (ctx: RouterGlobalContext<any, any>): SendMagicLink
                 headers,
                 request,
             })
-            return toAPIResponse<SendMagicLinkAPIReturn>({
+            return toAPIResponse<ReturnType<SendMagicLinkAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -53,7 +53,7 @@ export const sendMagicLink = (ctx: RouterGlobalContext<any, any>): SendMagicLink
              * For security reasons, we always return a 200 status code to avoid leaking information
              * about the existence of the email address or enumeration attacks.
              */
-            return toAPIResponse<SendMagicLinkAPIReturn>({
+            return toAPIResponse<ReturnType<SendMagicLinkAPI>>({
                 success: false,
                 error: errors,
                 redirect: false,

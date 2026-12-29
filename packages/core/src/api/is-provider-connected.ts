@@ -2,7 +2,7 @@ import { toAPIResponse } from "@/shared/utils/to-api-response.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { getAuraAuthHeaders, getInitialHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
-import type { ProviderConnectedAPI, ProviderConnectedAPIReturn } from "@/@types/api.ts"
+import type { ProviderConnectedAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const isProviderConnected = (ctx: RouterGlobalContext<any, any>): ProviderConnectedAPI => {
@@ -26,12 +26,12 @@ export const isProviderConnected = (ctx: RouterGlobalContext<any, any>): Provide
                 headers: getInitialHeaders(options.request, options.headers),
                 rawSession,
             })
-            ctx.logger?.("OAUTH_ACCESS_TOKEN_RESOLVED", {
+            ctx.logger("OAUTH_ACCESS_TOKEN_RESOLVED", {
                 provider: oauthId,
                 connected,
             })
 
-            return toAPIResponse<ProviderConnectedAPIReturn>({
+            return toAPIResponse<ReturnType<ProviderConnectedAPI>>({
                 success: true,
                 connected,
                 headers,
@@ -41,7 +41,7 @@ export const isProviderConnected = (ctx: RouterGlobalContext<any, any>): Provide
             const { errors, statusCode } = handleApiError(error, "OAUTH_PROVIDER_CONNECTED_ERROR", "Provider connected error.")
 
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<ProviderConnectedAPIReturn>({
+            return toAPIResponse<ReturnType<ProviderConnectedAPI>>({
                 success: false,
                 connected: false,
                 error: errors,

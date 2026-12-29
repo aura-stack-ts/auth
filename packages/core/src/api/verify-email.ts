@@ -3,7 +3,7 @@ import { getAuraAuthHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getRedirectResponse } from "@/shared/utils/get-redirect-response.ts"
-import type { VerifyEmailAPI, VerifyEmailAPIReturn } from "@/@types/api.ts"
+import type { VerifyEmailAPI } from "@/@types/api.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
 export const verifyEmail = (ctx: RouterGlobalContext<any, any>): VerifyEmailAPI => {
@@ -16,7 +16,7 @@ export const verifyEmail = (ctx: RouterGlobalContext<any, any>): VerifyEmailAPI 
                 .verifyRateLimit("verifyEmail")
                 .execute()
             if (rateLimit) {
-                return rateLimit as VerifyEmailAPIReturn
+                return rateLimit
             }
 
             await session.strategy.verifyEmail({ token })
@@ -28,7 +28,7 @@ export const verifyEmail = (ctx: RouterGlobalContext<any, any>): VerifyEmailAPI 
                 headers,
             })
 
-            return toAPIResponse<VerifyEmailAPIReturn>({
+            return toAPIResponse<ReturnType<VerifyEmailAPI>>({
                 success: true,
                 redirect,
                 redirectURL,
@@ -44,7 +44,7 @@ export const verifyEmail = (ctx: RouterGlobalContext<any, any>): VerifyEmailAPI 
             )
 
             const outHeaders = getAuraAuthHeaders(error, headers)
-            return toAPIResponse<VerifyEmailAPIReturn>({
+            return toAPIResponse<ReturnType<VerifyEmailAPI>>({
                 success: false,
                 redirect: false,
                 redirectURL: null,

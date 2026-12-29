@@ -3,7 +3,7 @@ import { getCookieStore } from "@/shared/utils/get-cookie-store.ts"
 import { errorToLogMessage, handleApiError } from "@/shared/utils/handle-messages.ts"
 import { getAuraAuthHeaders, getInitialHeaders, secureApiHeaders } from "@/shared/http/headers.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
-import type { GetSessionAPI, GetSessionAPIReturn, User } from "@/@types/index.ts"
+import type { GetSessionAPI, User } from "@/@types/index.ts"
 
 export const getSession = <DefaultUser extends User = User>(ctx: RouterGlobalContext<any, any>): GetSessionAPI<DefaultUser> => {
     return async ({ headers: headersInit }) => {
@@ -14,7 +14,7 @@ export const getSession = <DefaultUser extends User = User>(ctx: RouterGlobalCon
                 headers: initHeaders,
                 cookieStore,
             })
-            return toAPIResponse<GetSessionAPIReturn<DefaultUser>>({
+            return toAPIResponse<ReturnType<GetSessionAPI<DefaultUser>>>({
                 success: true,
                 session,
                 headers,
@@ -28,7 +28,7 @@ export const getSession = <DefaultUser extends User = User>(ctx: RouterGlobalCon
             )
             const headers = getAuraAuthHeaders(error, new Headers(secureApiHeaders))
 
-            return toAPIResponse<GetSessionAPIReturn<DefaultUser>>({
+            return toAPIResponse<ReturnType<GetSessionAPI<DefaultUser>>>({
                 success: false,
                 session: null,
                 headers,
