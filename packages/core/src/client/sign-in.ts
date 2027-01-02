@@ -1,8 +1,8 @@
 import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
-import type { SignIn } from "@/@types/index.ts"
+import type { SignInClient } from "@/@types/index.ts"
 import type { ClientContext } from "@/client/context.ts"
 
-export const signIn = (ctx: ClientContext): SignIn => {
+export const signIn = (ctx: ClientContext): SignInClient => {
     return async (oauth, options) => {
         const defaultPayload = createRedirectErrorPayload({ redirect: "signInURL" })
         try {
@@ -18,7 +18,7 @@ export const signIn = (ctx: ClientContext): SignIn => {
                 },
             })
             const payload = await parseJsonResponse(response, defaultPayload)
-            return await redirectIfConfigured<SignIn>(ctx, options, payload)
+            return await redirectIfConfigured<SignInClient>(ctx, options, payload)
         } catch (error) {
             console.error("Error during sign-in:", error)
             return defaultPayload

@@ -173,7 +173,7 @@ export type GetProviderTokensAPI = (
     options?: Pick<APIOptionsWithRequest, "headers" | "request">
 ) => Promise<AuthActionAPIReturn<{ success: true; tokens: OAuthTokenPayload } | { success: false; tokens: null }>>
 
-export type AccessTokenAPI = (
+export type GetAccessTokenAPI = (
     oauthId: LiteralUnion<BuiltInOAuthProvider>,
     options?: Pick<APIOptionsWithRequest, "headers" | "request">
 ) => Promise<AuthActionAPIReturn<{ success: true; accessToken: string } | { success: false; accessToken: null }>>
@@ -193,7 +193,7 @@ export type DisconnectProviderAPI = (
     options?: APIOptionsWithRequest & APIOptionsWithSkipCSRFCheck
 ) => Promise<AuthActionAPIReturn<{ success: true } | { success: false }>>
 
-export type ProviderConnectedAPI = (
+export type IsProviderConnectedAPI = (
     oauthId: LiteralUnion<BuiltInOAuthProvider>,
     options?: APIOptionsWithRequest
 ) => Promise<AuthActionAPIReturn<{ success: true; connected: boolean } | { success: false; connected: false }>>

@@ -188,14 +188,21 @@ export type AuthResponse<Body = unknown> = Prettify<
  * - Both branches expose `headers` so callers can forward cookies and auth-related headers.
  */
 export type AuthActionAPIReturn<Body extends object, ErrorCodes = AuraErrorCode> =
-    | (Extract<Body, { success: true }> & { headers: Headers; toResponse: () => AuthResponse<Exclude<Body, { success: false }>> })
-    | (Extract<Body, { success: false }> & {
-          success: false
-          headers: Headers
-          /** @todo: Add `docs` property */
-          error: { code: ErrorCodes; message: string }
-          toResponse: () => AuthResponse<Exclude<Body, { success: true }> & { error: { code: ErrorCodes; message: string } }>
-      })
+    | Prettify<
+          Extract<Body, { success: true }> & {
+              headers: Headers
+              toResponse: () => AuthResponse<Exclude<Body, { success: false }>>
+          }
+      >
+    | Prettify<
+          Extract<Body, { success: false }> & {
+              success: false
+              headers: Headers
+              /** @todo: Add `docs` property */
+              error: { code: ErrorCodes; message: string }
+              toResponse: () => AuthResponse<Exclude<Body, { success: true }> & { error: { code: ErrorCodes; message: string } }>
+          }
+      >
 
 export type APIFunctionReturnData =
     /** redirect: true & redirectTo: string */
@@ -225,7 +232,7 @@ export type InternalResolveOptionsWithRedirect<
 > = Options extends { redirect: false }
     ? Extract<ReturnData, { redirect: false }>
     : Options extends { redirectTo: any }
-      ? DefaultRedirectValue
+      ? DefaultRedirectValue | Extract<ReturnData, { redirect: true }> | Extract<ReturnData, { success: false }>
       : Extract<ReturnData, { redirect: false }>
 
 // #region Client
@@ -234,13 +241,15 @@ export type InternalAuthClient = ReturnType<typeof createClient>
 
 export type ClientActionReturn<Body extends object, ErrorCodes = AuraErrorCode> =
     | Extract<Body, { success: true }>
-    | (Extract<Body, { success: false }> & {
-          success: false
-          error: {
-              code: ErrorCodes
-              message: string
+    | Prettify<
+          Extract<Body, { success: false }> & {
+              success: false
+              error: {
+                  code: ErrorCodes
+                  message: string
+              }
           }
-      })
+      >
 
 // #region Config
 export type InternalCookieStoreConfig = Record<CookieName, { name: string; attributes: CookieStrategyAttributes }>

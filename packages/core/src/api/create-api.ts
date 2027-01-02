@@ -26,11 +26,61 @@ import type { ZodObject } from "zod"
 import type { InferSchema, RemoveIndexSignature, SchemaTypes, User, Wrap } from "@/@types/index.ts"
 import type { RouterGlobalContext } from "@/@types/internal.ts"
 
+import type {
+    GetAccessTokenAPI,
+    CancelEmailChangeAPI,
+    ChangeEmailAPI,
+    ChangePasswordAPI,
+    DisconnectProviderAPI,
+    ForgotPasswordAPI,
+    GetProviderTokensAPI,
+    GetSessionAPI,
+    IsProviderConnectedAPI,
+    RefreshUserInfoAPI,
+    ResetPasswordAPI,
+    RevokeTokenAPI,
+    SendMagicLinkAPI,
+    SendVerificationEmailAPI,
+    SignInAPI,
+    SignInCredentialsAPI,
+    SignOutAPI,
+    SignUpAPI,
+    UpdateSessionAPI,
+    VerifyEmailAPI,
+    VerifyEmailChangeAPI,
+    VerifyMagicLinkAPI,
+} from "@/@types/api.ts"
+
 type InferSignUp<T> = Wrap<RemoveIndexSignature<InferSchema<T>>>
+
+export type AuthAPI<DefaultUser extends User = User, SignUpPayload extends Record<string, any> = Record<string, any>> = {
+    cancelEmailChange: CancelEmailChangeAPI
+    changeEmail: ChangeEmailAPI
+    changePassword: ChangePasswordAPI
+    disconnectProvider: DisconnectProviderAPI
+    forgotPassword: ForgotPasswordAPI
+    getAccessToken: GetAccessTokenAPI
+    getProviderTokens: GetProviderTokensAPI
+    getSession: GetSessionAPI<DefaultUser>
+    isProviderConnected: IsProviderConnectedAPI
+    refreshUserInfo: RefreshUserInfoAPI<DefaultUser>
+    resetPassword: ResetPasswordAPI
+    revokeToken: RevokeTokenAPI
+    sendMagicLink: SendMagicLinkAPI
+    sendVerificationEmail: SendVerificationEmailAPI
+    signInCredentials: SignInCredentialsAPI
+    signIn: SignInAPI
+    signOut: SignOutAPI
+    signUp: SignUpAPI<SignUpPayload>
+    updateSession: UpdateSessionAPI<DefaultUser>
+    verifyEmailChange: VerifyEmailChangeAPI
+    verifyEmail: VerifyEmailAPI
+    verifyMagicLink: VerifyMagicLinkAPI
+}
 
 export const createAuthAPI = <DefaultUser extends User = User, SignUpSchema extends SchemaTypes = ZodObject<any>>(
     ctx: RouterGlobalContext<any, any>
-) => {
+): AuthAPI<DefaultUser, InferSignUp<SignUpSchema>> => {
     return {
         /**
          * Retrieves the current session data from the server-side.

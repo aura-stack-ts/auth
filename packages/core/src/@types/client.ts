@@ -93,7 +93,7 @@ export interface OptionsWithRedirectTo {
     fallbackRedirectTo?: string
 }
 
-export type SignIn = <Options extends OptionsWithRedirectTo>(
+export type SignInClient = <Options extends OptionsWithRedirectTo>(
     oauth: LiteralUnion<BuiltInOAuthProvider>,
     options?: Options
 ) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
@@ -120,24 +120,6 @@ export type SignOutClient = <Options extends OptionsWithRedirectTo>(
     options?: Options
 ) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side `updateSession` options: partial session payload plus optional redirect behavior. */
-export interface UpdateSessionOptions<DefaultUser extends User = User> extends OptionsWithRedirectTo {
-    /** Partial session data to merge into the current session. */
-    session: DeepPartial<Session<DefaultUser>>
-}
-
-/** Client-side `updateSession` return type. */
-export type UpdateSessionReturn<
-    Options extends UpdateSessionOptions<DefaultUser>,
-    DefaultUser extends User = User,
-> = Options extends {
-    redirect: false
-}
-    ? Extract<ClientActionReturn<InternalUpdateSessionReturnData<DefaultUser>>, { redirect: false }>
-    : Options extends { redirectTo: any }
-      ? void
-      : Extract<ClientActionReturn<InternalUpdateSessionReturnData<DefaultUser>>, { redirect: false }>
-
 export type UpdateSessionClient<DefaultUser extends User = User> = <
     Options extends OptionsWithRedirectTo & {
         /** Partial session data to merge into the current session. */
@@ -145,7 +127,7 @@ export type UpdateSessionClient<DefaultUser extends User = User> = <
     },
 >(
     options: Options
-) => Promise<UpdateSessionReturn<Options, DefaultUser>>
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<InternalUpdateSessionReturnData<DefaultUser>>>>
 
 export type SignUpClient<SignUpPayload extends Record<string, any> = Record<string, any>> = <
     Options extends OptionsWithRedirectTo & {
@@ -241,10 +223,10 @@ export type CancelEmailChangeClient = <
 
 export type SendMagicLinkClient = <Options extends OptionsWithRedirectTo>(
     email: string,
-    options: Options
+    options?: Options
 ) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
 export type VerifyMagicLinkClient = <Options extends OptionsWithRedirectTo>(
     email: string,
-    options: Options
+    options?: Options
 ) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>

@@ -24,11 +24,8 @@ export const createAuth = <
     SignUpSchema extends SchemaTypes = ZodObject<any>,
 >(
     config: AuthConfig<Identity, SignUpSchema>
-) => {
-    const auth = createAuthInstance<Identity, SignUpSchema>(config) as unknown as AuthInstance<
-        FromShapeToObject<Identity>,
-        SignUpSchema
-    >
+): AuthInstance<FromShapeToObject<Identity>, SignUpSchema> => {
+    const auth = createAuthInstance(config) as unknown as AuthInstance<FromShapeToObject<Identity>, SignUpSchema>
     auth.handlers.ALL = auth.handlers.handle
     return auth
 }
