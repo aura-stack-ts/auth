@@ -19,12 +19,10 @@ export const callbackAction = (oauth: OAuthProviderRecord) => {
         async (ctx) => {
             const {
                 request,
-                context,
                 params: { oauth: oauthId },
                 searchParams: { code, state },
             } = ctx
-            const { toResponse } = await oauthCallback({
-                ctx: context,
+            const { toResponse } = await oauthCallback(ctx.context)({
                 payload: {
                     oauthId,
                     code,

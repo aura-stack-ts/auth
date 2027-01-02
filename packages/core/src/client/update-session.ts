@@ -1,19 +1,17 @@
 import { getCSRFToken } from "@/client/get-csrf-token.ts"
 import { createRedirectErrorPayload, parseJsonResponse, redirectIfConfigured } from "@/shared/utils/client.ts"
 import type { ClientContext } from "@/client/context.ts"
-import type { UpdateSessionOptions, UpdateSessionReturn, User } from "@/@types/index.ts"
+import type { UpdateSessionClient, User } from "@/@types/index.ts"
 
-export const updateSession = <DefaultUser extends User = User>(ctx: ClientContext) => {
-    return async <Options extends UpdateSessionOptions<DefaultUser>>(
-        options: Options
-    ): Promise<UpdateSessionReturn<Options, DefaultUser>> => {
+export const updateSession = <DefaultUser extends User = User>(ctx: ClientContext): UpdateSessionClient<DefaultUser> => {
+    return async (options) => {
         const defaultPayload = createRedirectErrorPayload({ session: null })
         try {
             const csrfToken = await getCSRFToken(ctx)
             const { session } = options ?? {}
             const redirectTo = ctx.getSafeRedirect(options)
             if (!session) {
-                return defaultPayload as UpdateSessionReturn<Options, DefaultUser>
+                return defaultPayload
             }
             const user = session.user ?? {}
             const response = await ctx.client.patch("/session", {
@@ -33,10 +31,10 @@ export const updateSession = <DefaultUser extends User = User>(ctx: ClientContex
                 },
             })
             const payload = await parseJsonResponse(response, defaultPayload)
-            return await redirectIfConfigured<UpdateSessionReturn<Options, DefaultUser>>(ctx, options, payload)
+            return await redirectIfConfigured<UpdateSessionClient<DefaultUser>>(ctx, options, payload)
         } catch (error) {
             console.error("Error updating session:", error)
-            return defaultPayload as UpdateSessionReturn<Options, DefaultUser>
+            return defaultPayload as unknown as UpdateSessionClient<DefaultUser>
         }
     }
 }

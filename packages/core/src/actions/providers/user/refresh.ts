@@ -17,8 +17,7 @@ export const refreshAction = (oauth: OAuthProviderRecord) => {
         "POST",
         "/providers/:oauth/user/refresh",
         async (ctx) => {
-            const { toResponse } = await refreshUserInfo(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await refreshUserInfo(ctx.context)(ctx.params.oauth, {
                 headers: ctx.request.headers,
                 request: ctx.request,
                 skipCSRFCheck: false,

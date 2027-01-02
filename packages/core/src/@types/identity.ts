@@ -3,7 +3,7 @@ import type { TProperties, TObject, TSchema } from "typebox"
 import type { ZodObject, ZodRawShape, ZodTypeAny, infer as Infer } from "zod/v4"
 import type { ObjectSchema, BaseSchema, AnySchema as AnyValibotSchema, ObjectEntries, InferOutput } from "valibot"
 import type { User } from "@/@types/session.ts"
-import type { Merge, Wrap } from "@/@types/utility.ts"
+import type { Merge, Prettify, Wrap } from "@/@types/utility.ts"
 import type { IdentityShape as ZodShape } from "@/identity/zod.ts"
 import type { IdentityShape as ArkTypeShape } from "@/identity/arktype.ts"
 import type { IdentityShape as TypeboxShape } from "@/identity/typebox.ts"
@@ -54,11 +54,11 @@ export type Identities =
  * Infers the runtime object type from a Zod `shape` and intersects it with {@link User}
  * so identity fields always include the base user contract.
  */
-export type ZodShapeToObject<S extends ZodRawShape = ZodRawShape> = Merge<Infer<ZodObject<S>>, User>
+export type ZodShapeToObject<S extends ZodRawShape = ZodRawShape> = Prettify<Merge<Infer<ZodObject<S>>, User>>
 
-export type ValibotShapeToObject<S extends ObjectEntries> = Merge<InferOutput<ObjectSchema<S, undefined>>, User>
+export type ValibotShapeToObject<S extends ObjectEntries> = Prettify<Merge<InferOutput<ObjectSchema<S, undefined>>, User>>
 
-export type ArktypeShapeToObject<S extends Type> = S extends Type<infer Shape> ? Wrap<Merge<Shape, User>> : never
+export type ArktypeShapeToObject<S extends Type> = S extends Type<infer Shape> ? Prettify<Wrap<Merge<Shape, User>>> : never
 
 export type TypeboxShapeToObject<S> = Wrap<Merge<S, User>>
 

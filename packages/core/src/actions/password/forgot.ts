@@ -17,8 +17,7 @@ export const forgotPasswordAction = () => {
         "POST",
         "/password/forgot",
         async (ctx) => {
-            const { toResponse } = await forgotPassword(ctx.body.email, {
-                ctx: ctx.context,
+            const { toResponse } = await forgotPassword(ctx.context)(ctx.body.email, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,

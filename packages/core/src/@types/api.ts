@@ -2,10 +2,15 @@ import type { DeepPartial } from "@/@types/utility.ts"
 import type { CredentialsPayload } from "@/@types/config.ts"
 import type { LiteralUnion, RequestHeaders } from "@aura-stack/router/types"
 import type { OAuthTokenPayload, Session, User } from "@/@types/session.ts"
-import type { AuthActionAPIReturn, RequiredKeys } from "@/@types/internal.ts"
-import type { BuiltInOAuthProvider } from "./oauth.ts"
+import type {
+    APIFunctionReturnData,
+    AuthActionAPIReturn,
+    InternalUpdateSessionReturnData,
+    RequiredKeys,
+} from "@/@types/internal.ts"
+import type { BuiltInOAuthProvider } from "@/@types/oauth.ts"
 
-export type { ResolveOptionsWithRedirect as ResolveAPIOptionsWithRedirect } from "@/@types/client.ts"
+export type { InternalResolveOptionsWithRedirect as ResolveAPIOptionsWithRedirect } from "@/@types/internal.ts"
 
 export interface APIOptionsWithRedirectTo {
     /**
@@ -97,302 +102,179 @@ export interface APIOptionsWithSkipCSRFCheck {
     doubleSubmitToken?: string
 }
 
-/** Options to get the current session. */
-export interface GetSessionAPIOptions {
-    /** The headers containing the `session_token` cookie */
+export type GetSessionAPI<DefaultUser extends User = User> = (options: {
     headers: HeadersInit | RequestHeaders
-}
+}) => Promise<AuthActionAPIReturn<{ success: true; session: Session<DefaultUser> } | { success: false; session: null }>>
 
-/** Programmatic `getSession` result with session payload and `toResponse()` metadata. */
-export type GetSessionAPIReturn<DefaultUser extends User = User> = AuthActionAPIReturn<
-    { success: true; session: Session<DefaultUser> } | { success: false; session: null }
+export type SignInAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo
+) => Promise<
+    AuthActionAPIReturn<
+        /** redirect: true & redirectTo: string */
+        | { success: true; redirect: true; signInURL: string }
+        | { success: true; redirect: true; signInURL: null }
+        /** redirect: false & redirectTo: string */
+        | { success: true; redirect: false; signInURL: string }
+        /** redirect: false & redirectTo: null | undefined (not set) */
+        | { success: false; redirect: false; signInURL: null }
+    >
 >
 
-export type SignInReturnData =
-    /** redirect: true & redirectTo: string */
-    | { success: true; redirect: true; signInURL: string }
-    | { success: true; redirect: true; signInURL: null }
-    /** redirect: false & redirectTo: string */
-    | { success: true; redirect: false; signInURL: string }
-    /** redirect: false & redirectTo: null | undefined (not set) */
-    | { success: false; redirect: false; signInURL: null }
+export type SignInCredentialsAPI = (
+    options: {
+        /**
+         * Credentials payload validated by the configured `credentials.authorize` function.
+         * @example
+         * {
+         *   username: "johndoe",
+         *   password: "1234567890"
+         * }
+         */
+        payload: CredentialsPayload
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/**
- * Server/programmatic options for `signIn` API.
- */
-export interface SignInAPIOptions extends APIOptionsWithRequest, APIOptionsWithRedirectTo {}
+export type SignOutAPI = (
+    options: RequiredKeys<APIOptionsWithRequest, "headers"> & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/**
- * Server/programmatic `signIn` result.
- *
- * Includes `signInURL` and response metadata to support both framework-managed redirects
- * and custom response handling through `toResponse()`.
- */
-export type SignInAPIReturn = AuthActionAPIReturn<SignInReturnData>
+export type UpdateSessionAPI<DefaultUser extends User = User> = (
+    options: {
+        /**
+         * Partial session payload used to update the current session.
+         * @see Session
+         * @example
+         * session: {
+         *   user: {
+         *     name: "John Doe",
+         *     email: "john.doe@example.com"
+         *   }
+         * }
+         */
+        session: DeepPartial<Session<DefaultUser>>
+    } & RequiredKeys<APIOptionsWithRequest, "headers"> &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<InternalUpdateSessionReturnData<DefaultUser>>>
 
-export type APIFunctionReturnData =
-    /** redirect: true & redirectTo: string */
-    | { success: true; redirect: true; redirectURL: null }
-    /** redirect: false & redirectTo: string */
-    | { success: true; redirect: false; redirectURL: string }
-    /** redirect: true & redirectTo: null | undefined (not set) */
-    /** redirect: false & redirectTo: null | undefined (not set) */
-    | { success: true; redirect: false; redirectURL: null }
-    /** Failed */
-    | { success: false; redirect: false; redirectURL: null }
+export type SignUpAPI<Payload extends Record<string, any> = Record<string, any>> = (
+    options: {
+        payload: Payload
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-export type ClientSideReturnData = APIFunctionReturnData
+export type GetProviderTokensAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: Pick<APIOptionsWithRequest, "headers" | "request">
+) => Promise<AuthActionAPIReturn<{ success: true; tokens: OAuthTokenPayload } | { success: false; tokens: null }>>
 
-export type SignInCredentialsReturnData = APIFunctionReturnData
+export type GetAccessTokenAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: Pick<APIOptionsWithRequest, "headers" | "request">
+) => Promise<AuthActionAPIReturn<{ success: true; accessToken: string } | { success: false; accessToken: null }>>
 
-/** Server/programmatic credentials sign-in options. */
-export interface SignInCredentialsAPIOptions
-    extends APIOptionsWithRequest, APIOptionsWithRedirectTo, APIOptionsWithSkipCSRFCheck {
-    /**
-     * Credentials payload validated by the configured `credentials.authorize` function.
-     * @example
-     * {
-     *   username: "johndoe",
-     *   password: "1234567890"
-     * }
-     */
-    payload: CredentialsPayload
-}
+export type RefreshUserInfoAPI<DefaultUser extends User = User> = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<{ success: true; session: Session<DefaultUser> } | { success: false; session: null }>>
 
-/** Programmatic credentials sign-in result with response metadata and `toResponse()`. */
-export type SignInCredentialsAPIReturn = AuthActionAPIReturn<SignInCredentialsReturnData>
+export type RevokeTokenAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<{ success: true } | { success: false }>>
 
-export type SignOutReturnData = APIFunctionReturnData
+export type DisconnectProviderAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<{ success: true } | { success: false }>>
 
-/** Server/programmatic options for `signOut` API. */
-export interface SignOutAPIOptions
-    extends RequiredKeys<APIOptionsWithRequest, "headers">, APIOptionsWithRedirectTo, APIOptionsWithSkipCSRFCheck {}
+export type IsProviderConnectedAPI = (
+    oauthId: LiteralUnion<BuiltInOAuthProvider>,
+    options?: APIOptionsWithRequest
+) => Promise<AuthActionAPIReturn<{ success: true; connected: boolean } | { success: false; connected: false }>>
 
-/** Programmatic sign-out result with redirect metadata and `toResponse()`. */
-export type SignOutAPIReturn = AuthActionAPIReturn<SignOutReturnData>
+export type SendVerificationEmailAPI = (
+    email: string,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-export type UpdateSessionReturnData<DefaultUser extends User = User> =
-    /** redirect: true & redirectTo: string */
-    | { success: true; session: Session<DefaultUser>; redirect: true; redirectURL: null }
-    /** redirect: false & redirectTo: string */
-    | { success: true; session: Session<DefaultUser>; redirect: false; redirectURL: string }
-    /** redirect: false & redirectTo: null | undefined (not set) */
-    | { success: true; session: Session<DefaultUser>; redirect: false; redirectURL: null }
-    /** Failed session update */
-    | { success: false; session: null; redirect: false; redirectURL: null }
+export type VerifyEmailAPI = (
+    token: string,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Server/programmatic options for `updateSession` API. */
-export interface UpdateSessionAPIOptions<DefaultUser extends User = User>
-    extends RequiredKeys<APIOptionsWithRequest, "headers">, APIOptionsWithRedirectTo, APIOptionsWithSkipCSRFCheck {
-    /**
-     * Partial session payload used to update the current session.
-     * @see Session
-     * @example
-     * session: {
-     *   user: {
-     *     name: "John Doe",
-     *     email: "john.doe@example.com"
-     *   }
-     * }
-     */
-    session: DeepPartial<Session<DefaultUser>>
-}
+export type ForgotPasswordAPI = (
+    email: string,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic session update result with redirect metadata and `toResponse()`. */
-export type UpdateSessionAPIReturn<DefaultUser extends User = User> = AuthActionAPIReturn<UpdateSessionReturnData<DefaultUser>>
-
-export interface SignUpAPIOptions<Payload extends Record<string, any> = Record<string, any>>
-    extends APIOptionsWithRequest, APIOptionsWithRedirectTo, APIOptionsWithSkipCSRFCheck {
-    payload: Payload
-}
-
-export type SignUpReturnData = APIFunctionReturnData
-
-/** Programmatic sign-up result with redirect metadata and `toResponse()`. */
-export type SignUpAPIReturn = AuthActionAPIReturn<SignUpReturnData>
-
-/**
- * Programmatic options for `getProviderTokens` API.
- */
-export interface GetProviderTokensAPIOptions extends Pick<APIOptionsWithRequest, "headers" | "request"> {}
-
-export type GetProviderTokensData = { success: true; tokens: OAuthTokenPayload } | { success: false; tokens: null }
-
-/**
- * Programmatic result for `getProviderTokens` API with response metadata and `toResponse()`.
- */
-export type GetProviderTokensAPIReturn = AuthActionAPIReturn<GetProviderTokensData>
-
-/**
- * Programmatic options for `getAccessToken` API.
- */
-export type AccessTokenAPIOptions = GetProviderTokensAPIOptions
-
-export type AccessTokenData = { success: true; accessToken: string } | { success: false; accessToken: null }
-
-/**
- * Programmatic result for `getAccessToken` API with response metadata and `toResponse()`.
- */
-export type AccessTokenAPIReturn = AuthActionAPIReturn<AccessTokenData>
-
-/**
- * Programmatic options for `refreshUserInfo` API.
- */
-export interface RefreshUserInfoAPIOptions extends APIOptionsWithRequest, APIOptionsWithSkipCSRFCheck {}
-
-export type RefreshUserInfoData<DefaultUser extends User = User> =
-    | { success: true; session: Session<DefaultUser> }
-    | { success: false; session: null }
-
-/**
- * Programmatic result for `refreshUserInfo` API with response metadata and `toResponse()`.
- */
-export type RefreshUserInfoAPIReturn<DefaultUser extends User = User> = AuthActionAPIReturn<RefreshUserInfoData<DefaultUser>>
-
-/**
- * Programmatic options for `revokeToken` API.
- */
-export interface RevokeTokenAPIOptions extends APIOptionsWithRequest, APIOptionsWithSkipCSRFCheck {}
-
-export type RevokeTokenData = { success: true } | { success: false }
-
-/**
- * Programmatic result for `revokeToken` API with response metadata and `toResponse()`.
- */
-export type RevokeTokenAPIReturn = AuthActionAPIReturn<RevokeTokenData>
-
-/**
- * Programmatic options for `disconnectProvider` API.
- */
-export interface DisconnectProviderAPIOptions extends APIOptionsWithRequest, APIOptionsWithSkipCSRFCheck {}
-
-export type DisconnectProviderData = { success: true } | { success: false }
-
-/**
- * Programmatic result for `disconnectProvider` API with response metadata and `toResponse()`.
- */
-export type DisconnectProviderAPIReturn = AuthActionAPIReturn<DisconnectProviderData>
-
-export type ProviderConnectedAPIOptions = APIOptionsWithRequest
-
-export type ProviderConnectedData = { success: true; connected: boolean } | { success: false; connected: false }
-
-export type ProviderConnectedAPIReturn = AuthActionAPIReturn<ProviderConnectedData>
-
-export type SendVerificationEmailData = APIFunctionReturnData
-
-/** Programmatic options for `sendVerificationEmail` API. */
-export type SendVerificationEmailAPIOptions = APIOptionsWithRequest & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck
-
-/** Programmatic result for `sendVerificationEmail` API with response metadata and `toResponse()`. */
-export type SendVerificationEmailAPIReturn = AuthActionAPIReturn<SendVerificationEmailData>
-
-export type VerifyEmailData = APIFunctionReturnData
-
-/** Programmatic options for `verifyEmail` API. */
-export type VerifyEmailAPIOptions = APIOptionsWithRequest & APIOptionsWithRedirectTo
-
-/** Programmatic result for `verifyEmail` API with response metadata and `toResponse()`. */
-export type VerifyEmailAPIReturn = AuthActionAPIReturn<VerifyEmailData>
-
-export type ForgotPasswordData = APIFunctionReturnData
-
-/** Programmatic options for `forgotPassword` API. */
-export type ForgotPasswordAPIOptions = APIOptionsWithRequest & APIOptionsWithRedirectTo
-
-/** Programmatic result for `forgotPassword` API with response metadata and `toResponse()`. */
-export type ForgotPasswordAPIReturn = AuthActionAPIReturn<ForgotPasswordData>
-
-export type ResetPasswordData = APIFunctionReturnData
-
-/** Programmatic options for `resetPassword` API. */
-export type ResetPasswordAPIOptions = APIOptionsWithRequest &
-    APIOptionsWithRedirectTo & {
+export type ResetPasswordAPI = (
+    options: {
         payload: {
             token: string
             newPassword: string
         }
-    }
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic result for `resetPassword` API with response metadata and `toResponse()`. */
-export type ResetPasswordAPIReturn = AuthActionAPIReturn<ResetPasswordData>
-
-export type ChangePasswordData = APIFunctionReturnData
-
-/** Programmatic options for `changePassword` API. */
-export type ChangePasswordAPIOptions = APIOptionsWithRequest &
-    APIOptionsWithRedirectTo &
-    APIOptionsWithSkipCSRFCheck & {
+export type ChangePasswordAPI = (
+    options: {
         payload: {
             currentPassword: string
             newPassword: string
         }
-    }
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic result for `changePassword` API with response metadata and `toResponse()`. */
-export type ChangePasswordAPIReturn = AuthActionAPIReturn<ChangePasswordData>
-
-export type ChangeEmailData = APIFunctionReturnData
-
-/** Programmatic options for `changeEmail` API. */
-export type ChangeEmailAPIOptions = APIOptionsWithRequest &
-    APIOptionsWithRedirectTo &
-    APIOptionsWithSkipCSRFCheck & {
+export type ChangeEmailAPI = (
+    options: {
         payload: {
             currentPassword: string
             newEmail: string
         }
-    }
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic result for `changeEmail` API with response metadata and `toResponse()`. */
-export type ChangeEmailAPIReturn = AuthActionAPIReturn<ChangeEmailData>
-
-export type VerifyEmailChangeData = APIFunctionReturnData
-
-/** Programmatic options for `verifyEmailChange` API. */
-export type VerifyEmailChangeAPIOptions = APIOptionsWithRequest &
-    APIOptionsWithRedirectTo &
-    APIOptionsWithSkipCSRFCheck & {
+export type VerifyEmailChangeAPI = (
+    options: {
         payload: {
             token: string
         }
-    }
+    } & APIOptionsWithRequest &
+        APIOptionsWithRedirectTo &
+        APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic result for `verifyEmailChange` API with response metadata and `toResponse()`. */
-export type VerifyEmailChangeAPIReturn = AuthActionAPIReturn<VerifyEmailChangeData>
+export type CancelEmailChangeAPI = (
+    options: APIOptionsWithRequest & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck & { payload?: { token: string } }
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-export type CancelEmailChangeData = APIFunctionReturnData
+export type SendMagicLinkAPI = (
+    email: string,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic options for `cancelEmailChange` API. */
-export type CancelEmailChangeAPIOptions = APIOptionsWithRequest &
-    APIOptionsWithRedirectTo &
-    APIOptionsWithSkipCSRFCheck & { payload?: { token: string } }
+export type VerifyMagicLinkAPI = (
+    token: string,
+    options?: APIOptionsWithRequest & APIOptionsWithRedirectTo
+) => Promise<AuthActionAPIReturn<APIFunctionReturnData>>
 
-/** Programmatic result for `cancelEmailChange` API with response metadata and `toResponse()`. */
-export type CancelEmailChangeAPIReturn = AuthActionAPIReturn<CancelEmailChangeData>
-
-export type SendMagicLinkData = APIFunctionReturnData
-
-/** Programmatic options for `sendMagicLink` API. */
-export type SendMagicLinkAPIOptions = APIOptionsWithRequest & APIOptionsWithRedirectTo & APIOptionsWithSkipCSRFCheck
-
-/** Programmatic result for `sendMagicLink` API with response metadata and `toResponse()`. */
-export type SendMagicLinkAPIReturn = AuthActionAPIReturn<SendMagicLinkData>
-
-export type VerifyMagicLinkData = SendMagicLinkData
-
-/** Programmatic options for `verifyMagicLink` API. */
-export type VerifyMagicLinkAPIOptions = APIOptionsWithRequest & APIOptionsWithRedirectTo
-
-/** Programmatic result for `verifyMagicLink` API with response metadata and `toResponse()`. */
-export type VerifyMagicLinkAPIReturn = AuthActionAPIReturn<VerifyMagicLinkData>
-
-export type OAuthCallbackAPIOptions = APIOptionsWithRequest & {
-    payload: {
-        oauthId: LiteralUnion<BuiltInOAuthProvider>
-        state: string
-        code: string
-    }
-}
-
-export type OAuthCallbackAPIReturn = AuthActionAPIReturn<{ success: true } | { success: false }>
+export type OAuthCallbackAPI = (
+    options: {
+        payload: {
+            oauthId: LiteralUnion<BuiltInOAuthProvider>
+            state: string
+            code: string
+        }
+    } & APIOptionsWithRequest
+) => Promise<AuthActionAPIReturn<{ success: true } | { success: false }>>

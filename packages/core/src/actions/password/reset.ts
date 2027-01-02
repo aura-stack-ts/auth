@@ -29,8 +29,7 @@ export const resetPasswordAction = () => {
         "POST",
         "/password/reset",
         async (ctx) => {
-            const { toResponse } = await resetPassword({
-                ctx: ctx.context,
+            const { toResponse } = await resetPassword(ctx.context)({
                 payload: ctx.body,
                 request: ctx.request,
                 headers: ctx.request.headers,

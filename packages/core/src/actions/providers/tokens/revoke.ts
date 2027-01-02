@@ -17,8 +17,7 @@ export const revokeAction = (oauth: OAuthProviderRecord) => {
         "POST",
         "/providers/:oauth/tokens/revoke",
         async (ctx) => {
-            const { toResponse } = await revokeToken(ctx.params.oauth, {
-                ctx: ctx.context,
+            const { toResponse } = await revokeToken(ctx.context)(ctx.params.oauth, {
                 headers: ctx.request.headers,
                 request: ctx.request,
                 skipCSRFCheck: false,

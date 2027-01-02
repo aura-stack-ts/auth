@@ -1,26 +1,13 @@
 import type { Session, User } from "@/@types/session.ts"
 import type { createAuthInstance } from "@/config/router.ts"
 import type { Awaitable, ClientOptions, Prettify } from "@aura-stack/router/types"
-import type { CredentialsPayload, DeepPartial } from "@/@types/index.ts"
+import type { BuiltInOAuthProvider, CredentialsPayload, DeepPartial, LiteralUnion, OAuthTokenPayload } from "@/@types/index.ts"
 import type {
-    CancelEmailChangeData,
-    ChangeEmailData,
-    ChangePasswordData,
-    ForgotPasswordData,
-    GetProviderTokensData,
-    ResetPasswordData,
-    SendMagicLinkData,
-    SendVerificationEmailData,
-    SignInCredentialsReturnData,
-    SignInReturnData,
-    SignOutReturnData,
-    SignUpReturnData,
-    UpdateSessionReturnData,
-    VerifyEmailChangeData,
-    VerifyEmailData,
-    VerifyMagicLinkData,
-} from "@/@types/api.ts"
-import type { ClientActionReturn } from "@/@types/internal.ts"
+    ClientActionReturn,
+    APIFunctionReturnData,
+    InternalUpdateSessionReturnData,
+    InternalResolveOptionsWithRedirect as ResolveOptionsWithRedirect,
+} from "@/@types/internal.ts"
 
 /**
  * HTTP route handlers exposed by the auth instance (`GET`, `POST`, `PATCH`, `ALL`) for mounting on your app router.
@@ -74,16 +61,6 @@ export type AuthClientOptions = Prettify<
     }
 >
 
-export type ResolveOptionsWithRedirect<
-    Options extends OptionsWithRedirectTo,
-    ReturnData extends { redirect: boolean },
-    DefaultRedirectValue = void,
-> = Options extends { redirect: false }
-    ? Extract<ReturnData, { redirect: false }>
-    : Options extends { redirectTo: any }
-      ? DefaultRedirectValue
-      : Extract<ReturnData, { redirect: false }>
-
 export interface OptionsWithRedirectTo {
     /**
      * Optional `redirect` flag used by `createAuthClient` to control client-side navigation behavior.
@@ -116,198 +93,140 @@ export interface OptionsWithRedirectTo {
     fallbackRedirectTo?: string
 }
 
-/**
- * Client-side options for `createAuthClient().signIn(...)`.
- */
-export interface SignInOptions extends OptionsWithRedirectTo {}
+export type SignInClient = <Options extends OptionsWithRedirectTo>(
+    oauth: LiteralUnion<BuiltInOAuthProvider>,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/**
- * Client-side `signIn` return type.
- *
- * - Redirect mode (`redirect: true`): returns `void` because navigation is handled by the client.
- * - Manual mode (`redirect: false`): returns `signInURL` for caller-controlled navigation.
- */
-export type SignInReturn<Options extends SignInOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SignInReturnData>
->
+export type GetSessionClient<DefaultUser extends User = User> = () => Promise<Session<DefaultUser> | null>
 
-export interface SignInCredentialsOptions extends OptionsWithRedirectTo {
-    /**
-     * Credentials payload validated by the configured `credentials.authorize` function.
-     * @example
-     * {
-     *   username: "johndoe",
-     *   password: "1234567890"
-     * }
-     */
-    payload: CredentialsPayload
-}
+export type SignInCredentialsClient = <
+    Options extends OptionsWithRedirectTo & {
+        /**
+         * Credentials payload validated by the configured `credentials.authorize` function.
+         * @example
+         * {
+         *   username: "johndoe",
+         *   password: "1234567890"
+         * }
+         */
+        payload: CredentialsPayload
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side credentials sign-in return type (redirect mode or manual redirect data). */
-export type SignInCredentialsReturn<Options extends SignInCredentialsOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SignInCredentialsReturnData>
->
+export type SignOutClient = <Options extends OptionsWithRedirectTo>(
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side sign-out options. */
-export interface SignOutOptions extends OptionsWithRedirectTo {}
+export type UpdateSessionClient<DefaultUser extends User = User> = <
+    Options extends OptionsWithRedirectTo & {
+        /** Partial session data to merge into the current session. */
+        session: DeepPartial<Session<DefaultUser>>
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<InternalUpdateSessionReturnData<DefaultUser>>>>
 
-/** Client-side sign-out return type (redirect mode or manual redirect data). */
-export type SignOutReturn<Options extends SignOutOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SignOutReturnData>
->
+export type SignUpClient<SignUpPayload extends Record<string, any> = Record<string, any>> = <
+    Options extends OptionsWithRedirectTo & {
+        payload: SignUpPayload
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side `updateSession` options: partial session payload plus optional redirect behavior. */
-export interface UpdateSessionOptions<DefaultUser extends User = User> extends OptionsWithRedirectTo {
-    /** Partial session data to merge into the current session. */
-    session: DeepPartial<Session<DefaultUser>>
-}
+export type GetProviderTokensClient = (
+    oauth: LiteralUnion<BuiltInOAuthProvider>
+) => Promise<ClientActionReturn<{ success: true; tokens: OAuthTokenPayload } | { success: false; tokens: null }>>
 
-/** Client-side `updateSession` return type. */
-export type UpdateSessionReturn<
-    Options extends UpdateSessionOptions<DefaultUser>,
-    DefaultUser extends User = User,
-> = Options extends {
-    redirect: false
-}
-    ? Extract<ClientActionReturn<UpdateSessionReturnData<DefaultUser>>, { redirect: false }>
-    : Options extends { redirectTo: any }
-      ? void
-      : Extract<ClientActionReturn<UpdateSessionReturnData<DefaultUser>>, { redirect: false }>
+export type GetAccessTokenClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<string | null>
 
-/**
- * Client-side `signUp` options: payload plus optional redirect behavior.
- */
-export type SignUpOptions<SignUpSchema extends Record<string, any> = Record<string, any>> = OptionsWithRedirectTo & {
-    payload: SignUpSchema
-}
+export type RefreshUserInfoClient<DefaultUser extends User = User> = (
+    oauth: LiteralUnion<BuiltInOAuthProvider>
+) => Promise<Session<DefaultUser> | null>
 
-/**
- * Client-side `signUp` return type.
- *
- * - Redirect mode (`redirect: true`): returns `void` because navigation is handled by the client.
- * - Manual mode (`redirect: false`): returns `redirectURL` for caller-controlled navigation.
- */
-export type SignUpReturn<Options extends SignUpOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SignUpReturnData>
->
+export type RevokeTokenClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
 
-/**
- * Client-side `getProviderTokens` return type.
- */
-export type GetProviderTokensReturn = ClientActionReturn<GetProviderTokensData>
+export type DisconnectProviderClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
 
-/** Client-side options for `sendVerificationEmail` API. */
-export type SendVerificationEmailOptions = OptionsWithRedirectTo
+export type IsProviderConnectedClient = (oauth: LiteralUnion<BuiltInOAuthProvider>) => Promise<boolean>
 
-/** Client-side return type for `sendVerificationEmail` API. */
-export type SendVerificationEmailReturn<Options extends SendVerificationEmailOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SendVerificationEmailData>
->
+export type SendVerificationEmailClient = <Options extends OptionsWithRedirectTo>(
+    email: string,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side options for `verifyEmail` API. */
-export type VerifyEmailOptions = OptionsWithRedirectTo
+export type VerifyEmailClient = <Options extends OptionsWithRedirectTo>(
+    token: string,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side return type for `verifyEmail` API. */
-export type VerifyEmailReturn<Options extends VerifyEmailOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<VerifyEmailData>
->
+export type ForgotPasswordClient = <Options extends OptionsWithRedirectTo>(
+    email: string,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side options for `forgotPassword` API. */
-export type ForgotPasswordOptions = OptionsWithRedirectTo
+export type ResetPasswordClient = <
+    Options extends OptionsWithRedirectTo & {
+        payload: {
+            token: string
+            newPassword: string
+        }
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side return type for `forgotPassword` API. */
-export type ForgotPasswordReturn<Options extends ForgotPasswordOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<ForgotPasswordData>
->
+export type ChangePasswordClient = <
+    Options extends OptionsWithRedirectTo & {
+        payload: {
+            currentPassword: string
+            newPassword: string
+        }
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side options for `resetPassword` API. */
-export type ResetPasswordOptions = OptionsWithRedirectTo & {
-    payload: {
-        token: string
-        newPassword: string
-    }
-}
-/** Client-side return type for `resetPassword` API. */
-export type ResetPasswordReturn<Options extends ResetPasswordOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<ResetPasswordData>
->
+export type ChangeEmailClient = <
+    Options extends OptionsWithRedirectTo & {
+        payload: {
+            currentPassword: string
+            newEmail: string
+        }
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side options for `changePassword` API. */
-export type ChangePasswordOptions = OptionsWithRedirectTo & {
-    payload: {
-        currentPassword: string
-        newPassword: string
-    }
-}
+export type VerifyEmailChangeClient = <
+    Options extends OptionsWithRedirectTo & {
+        payload: {
+            token: string
+        }
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side return type for `changePassword` API. */
-export type ChangePasswordReturn<Options extends ChangePasswordOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<ChangePasswordData>
->
+export type CancelEmailChangeClient = <
+    Options extends OptionsWithRedirectTo & {
+        payload?: {
+            token: string
+        }
+    },
+>(
+    options: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side options for `changeEmail` API. */
-export type ChangeEmailOptions = OptionsWithRedirectTo & {
-    payload: {
-        currentPassword: string
-        newEmail: string
-    }
-}
+export type SendMagicLinkClient = <Options extends OptionsWithRedirectTo>(
+    email: string,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>
 
-/** Client-side return type for `changeEmail` API. */
-export type ChangeEmailReturn<Options extends ChangeEmailOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<ChangeEmailData>
->
-
-/** Client-side options for `verifyEmailChange` API. */
-export type VerifyEmailChangeOptions = OptionsWithRedirectTo & {
-    payload: {
-        token: string
-    }
-}
-
-/** Client-side return type for `verifyEmailChange` API. */
-export type VerifyEmailChangeReturn<Options extends VerifyEmailChangeOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<VerifyEmailChangeData>
->
-
-/** Client-side options for `cancelEmailChange` API. */
-export type CancelEmailChangeOptions = OptionsWithRedirectTo & {
-    payload?: {
-        token: string
-    }
-}
-
-/** Client-side return type for `cancelEmailChange` API. */
-export type CancelEmailChangeReturn<Options extends CancelEmailChangeOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<CancelEmailChangeData>
->
-
-/** Client-side options for `sendMagicLink` API. */
-export type SendMagicLinkOptions = OptionsWithRedirectTo
-
-/** Client-side return type for `sendMagicLink` API. */
-export type SendMagicLinkReturn<Options extends SendMagicLinkOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<SendMagicLinkData>
->
-
-/** Client-side options for `verifyMagicLink` API. */
-export type VerifyMagicLinkOptions = OptionsWithRedirectTo
-
-/** Client-side return type for `verifyMagicLink` API. */
-export type VerifyMagicLinkReturn<Options extends VerifyMagicLinkOptions> = ResolveOptionsWithRedirect<
-    Options,
-    ClientActionReturn<VerifyMagicLinkData>
->
+export type VerifyMagicLinkClient = <Options extends OptionsWithRedirectTo>(
+    email: string,
+    options?: Options
+) => Promise<ResolveOptionsWithRedirect<Options, ClientActionReturn<APIFunctionReturnData>>>

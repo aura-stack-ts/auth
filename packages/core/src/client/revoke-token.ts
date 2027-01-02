@@ -1,9 +1,9 @@
 import { getCSRFToken } from "@/client/get-csrf-token.ts"
 import type { ClientContext } from "@/client/context.ts"
-import type { BuiltInOAuthProvider, LiteralUnion } from "@/@types/index.ts"
+import type { RevokeTokenClient } from "@/@types/index.ts"
 
-export const revokeToken = (ctx: ClientContext) => {
-    return async (oauth: LiteralUnion<BuiltInOAuthProvider>): Promise<boolean> => {
+export const revokeToken = (ctx: ClientContext): RevokeTokenClient => {
+    return async (oauth) => {
         try {
             const csrfToken = await getCSRFToken(ctx)
             const response = await ctx.client.post("/providers/:oauth/tokens/revoke", {

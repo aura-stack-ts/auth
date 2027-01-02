@@ -23,8 +23,7 @@ export const signInCredentialsAction = createEndpoint(
     "/signIn/credentials",
     async (ctx) => {
         const payload = ctx.body
-        const { toResponse } = await signInCredentials({
-            ctx: ctx.context,
+        const { toResponse } = await signInCredentials(ctx.context)({
             payload,
             request: ctx.request,
             headers: ctx.request.headers,

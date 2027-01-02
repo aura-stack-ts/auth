@@ -32,8 +32,7 @@ export const verifyEmailChangeAction = () => {
         "GET",
         "/email/change/verify",
         async (ctx) => {
-            const { toResponse } = await verifyEmailChange({
-                ctx: ctx.context,
+            const { toResponse } = await verifyEmailChange(ctx.context)({
                 payload: {
                     token: ctx.searchParams.token,
                 },
@@ -41,6 +40,7 @@ export const verifyEmailChangeAction = () => {
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,
                 redirectTo: ctx.searchParams.redirectTo,
+                skipCSRFCheck: false,
             })
             return toResponse()
         },

@@ -32,8 +32,7 @@ export const signUpAction = <Identity extends Identities, SignUpSchema extends S
         async (ctx) => {
             // @ts-ignore - Deep generic inference with router body type is currently too expensive.
             const payload = ctx.body as any
-            const { toResponse } = await signUp({
-                ctx: ctx.context,
+            const { toResponse } = await signUp(ctx.context)({
                 payload: payload,
                 request: ctx.request,
                 headers: ctx.request.headers,

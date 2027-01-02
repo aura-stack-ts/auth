@@ -20,8 +20,7 @@ export const updateSessionAction = (identity: SchemaRegistryContext) => {
         "/session",
         async (ctx) => {
             const session = ctx.body
-            const { toResponse } = await updateSession({
-                ctx: ctx.context,
+            const { toResponse } = await updateSession(ctx.context)({
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,

@@ -3,15 +3,16 @@ import { CSRF_TOKEN } from "@test/setup/auth.ts"
 import { createContext } from "@/config/context.ts"
 import { AuraAuthError } from "@/shared/errors/aura-error.ts"
 import { createValidation } from "@/shared/utils/create-validation.ts"
-import type { FunctionAPIContext } from "@/@types/internal.ts"
+import type { RouterGlobalContext } from "@/@types/internal.ts"
 import type { APIOptionsWithRequest, APIOptionsWithSkipCSRFCheck } from "@/@types/api.ts"
 
 describe("verifyCSRFToken", () => {
     const validator = async (
-        ctx: FunctionAPIContext<APIOptionsWithSkipCSRFCheck & APIOptionsWithRequest>,
+        values: { ctx: RouterGlobalContext<any, any> } & APIOptionsWithSkipCSRFCheck & APIOptionsWithRequest,
         generateToken: boolean = false
     ) => {
-        return await createValidation(ctx).buildRequest("/validator").verifyCSRFToken(generateToken).execute()
+        const { ctx, ...options } = values
+        return await createValidation(ctx, options).buildRequest("/validator").verifyCSRFToken(generateToken).execute()
     }
 
     describe("Without generation token", () => {

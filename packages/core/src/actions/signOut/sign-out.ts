@@ -16,8 +16,7 @@ export const signOutAction = createEndpoint(
     "POST",
     "/signOut",
     async (ctx) => {
-        const { toResponse } = await signOut({
-            ctx: ctx.context,
+        const { toResponse } = await signOut(ctx.context)({
             request: ctx.request,
             headers: ctx.request.headers,
             redirect: ctx.searchParams.redirect,

@@ -21,12 +21,12 @@ export const sendVerificationEmailAction = () => {
         "POST",
         "/emailVerification/send",
         async (ctx) => {
-            const { toResponse } = await sendVerificationEmail(ctx.body.email, {
-                ctx: ctx.context,
+            const { toResponse } = await sendVerificationEmail(ctx.context)(ctx.body.email, {
                 request: ctx.request,
                 headers: ctx.request.headers,
                 redirect: ctx.searchParams.redirect,
                 redirectTo: ctx.searchParams.redirectTo,
+                skipCSRFCheck: false,
             })
             return toResponse()
         },

@@ -12,7 +12,7 @@ import { verifyDoubleSubmitCSRFTokenFromRequest } from "@/shared/utils/verify-cs
 import { verifyStatefulSessionToken, verifyStatelessSessionToken } from "@/shared/utils/verify-session-token.ts"
 import type { RoutePattern } from "@aura-stack/router"
 import type { AuraErrorCode } from "@/shared/errors/catalog.ts"
-import type { FunctionAPIContext, InternalCookieStoreConfig, RuntimeOAuthProvider } from "@/@types/internal.ts"
+import type { InternalCookieStoreConfig, RouterGlobalContext, RuntimeOAuthProvider } from "@/@types/internal.ts"
 import type {
     APIOptionsWithRequest,
     APIOptionsWithSkipCSRFCheck,
@@ -24,7 +24,7 @@ import type {
     User,
 } from "@/@types/index.ts"
 
-export const createValidation = <Context extends FunctionAPIContext<object>>(context: Context) => {
+export const createValidation = (ctx: RouterGlobalContext<any, any>, options?: unknown) => {
     const steps: Array<() => Promise<void>> = []
     const output: {
         provider?: RuntimeOAuthProvider
@@ -41,11 +41,9 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
     const builder = {
         verifyOAuthProvider: (oauth: LiteralUnion<BuiltInOAuthProvider>) => {
             steps.push(async () => {
-                const provider = context.ctx.oauth[oauth]
+                const provider = ctx.oauth[oauth]
                 if (!provider) {
-                    context.ctx?.logger("INVALID_OAUTH_CONFIGURATION", {
-                        provider: oauth,
-                    })
+                    ctx.logger("INVALID_OAUTH_CONFIGURATION", { provider: oauth })
                     throw new AuraAuthError({ code: "UNSUPPORTED_OAUTH_CONFIGURATION" })
                 }
                 output.provider = provider
@@ -53,18 +51,18 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
             return builder
         },
         buildRequest(path: RoutePattern) {
-            const local = context as FunctionAPIContext<any> as FunctionAPIContext<APIOptionsWithRequest>
+            const local = options as APIOptionsWithRequest
             steps.push(async () => {
-                let request = local.request
-                const headers = getInitialHeaders(local.request, local.headers)
+                let request = local?.request
+                const headers = getInitialHeaders(local?.request, local?.headers)
                 if (!request) {
-                    const origin = await getBaseURL({ ctx: local.ctx, headers })
-                    const url = `${origin}${local.ctx.basePath}${path}`
+                    const origin = await getBaseURL({ ctx, headers })
+                    const url = `${origin}${ctx.basePath}${path}`
                     request = new Request(url, { headers })
                 }
-                output.origin = await getOriginURL(request, local.ctx)
+                output.origin = await getOriginURL(request, ctx)
                 output.request = request
-                output.cookieStore = getCookieStore({ ctx: local.ctx, request })
+                output.cookieStore = getCookieStore({ ctx, request })
             })
             return builder
         },
@@ -73,7 +71,7 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
                 if (!output.request) {
                     throw new Error("buildRequest must be called before verifyRateLimit")
                 }
-                const rateLimit = await verifyRateLimit(context.ctx, output.request, action)
+                const rateLimit = await verifyRateLimit(ctx, output.request, action)
                 if (rateLimit) {
                     output.rateLimit = rateLimit
                 }
@@ -82,21 +80,21 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
         },
         verifySession: () => {
             steps.push(async () => {
-                const local = context as FunctionAPIContext<any> as FunctionAPIContext<APIOptionsWithRequest>
+                const local = options as APIOptionsWithRequest
                 const headers = getInitialHeaders(local.request, local.headers)
-                const outHeaders = local.ctx.cookies.manager.clear(output.cookieStore!)
-                if (isStatelessStrategy(local.ctx.session.config)) {
+                const outHeaders = ctx.cookies.manager.clear(output.cookieStore!)
+                if (isStatelessStrategy(ctx.session.config)) {
                     const { session, sessionToken } = await verifyStatelessSessionToken({
                         headers,
                         cookies: output.cookieStore!,
-                        jwt: local.ctx.jose.manager,
+                        jwt: ctx.jose.manager,
                         outHeaders,
                     })
                     output.rawSession = session
                     output.sessionToken = sessionToken
                 } else {
                     const { session, sessionToken } = await verifyStatefulSessionToken({
-                        context: local,
+                        context: { ctx, headers: outHeaders },
                         headers,
                         cookies: output.cookieStore!,
                     })
@@ -114,29 +112,27 @@ export const createValidation = <Context extends FunctionAPIContext<object>>(con
                 if (!output.rawSession) {
                     throw new AuraAuthError({ code: "SESSION_NOT_FOUND" })
                 }
-                if (isStatelessStrategy(context.ctx.session.config)) return
+                if (isStatelessStrategy(ctx.session.config)) return
                 const session = output.rawSession as SessionWithUserEntity
-                assertUserStatus(session.user, { error, headers: context.ctx.cookies.manager.clear(output.cookieStore!) })
+                assertUserStatus(session.user, { error, headers: ctx.cookies.manager.clear(output.cookieStore!) })
             })
             return builder
         },
         verifyCSRFToken(generateToken: boolean = false) {
             steps.push(async () => {
-                const local = context as FunctionAPIContext<any> as FunctionAPIContext<
-                    APIOptionsWithSkipCSRFCheck & APIOptionsWithRequest
-                >
-                context.ctx?.logger("CSRF_TOKEN_VALIDATION", {
-                    skipCSRFCheck: local.skipCSRFCheck ?? false,
-                    doubleSubmitToken: local.doubleSubmitToken ? "provided" : "not_provided",
+                const local = options as APIOptionsWithSkipCSRFCheck & APIOptionsWithRequest
+                ctx.logger("CSRF_TOKEN_VALIDATION", {
+                    skipCSRFCheck: local?.skipCSRFCheck ?? true,
+                    doubleSubmitToken: local?.doubleSubmitToken ? "provided" : "not_provided",
                 })
-                const headers = getInitialHeaders(local.request, local.headers)
+                const headers = getInitialHeaders(local?.request, local?.headers)
 
                 const token = getOptionalCookie(headers, output.cookieStore!.csrfToken.name!)
-                const csrfTokenValue = generateToken ? await createCSRF(local.ctx.jose.instance, token) : token
+                const csrfTokenValue = generateToken ? await createCSRF(ctx.jose.instance, token) : token
                 await verifyDoubleSubmitCSRFTokenFromRequest({
-                    ctx: local.ctx,
+                    ctx,
                     headers,
-                    skipCSRFCheck: local.skipCSRFCheck || false,
+                    skipCSRFCheck: local.skipCSRFCheck ?? true,
                     doubleSubmitToken: local.doubleSubmitToken,
                     csrfTokenValue,
                     cookieStore: output.cookieStore!,
